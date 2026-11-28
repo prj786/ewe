@@ -21,6 +21,12 @@ import "sections"
 //             live now (agents, what needs a look, what plays), quick
 //             actions, and the chat
 //
+// With no bar at the top (the bar hidden, or ewe's merged bar, which sits
+// at the bottom: Shell.barMerged, ewe 0.52) the notch hangs from the
+// screen's top edge instead, its fillets into the edge, like a laptop's
+// notch. Under the merged bar it was left one bar-height down with nothing
+// above it: "Shaun is in the air" (owner, 2026-11-28).
+//
 // One window per screen on the Top layer, like the bar: a fullscreen window
 // covers it, nothing steals focus, and the input mask is the notch alone.
 // Opened by hand, a Hyprland focus grab closes it on a click outside.
@@ -193,7 +199,9 @@ Scope {
 
             // ── sizes: tokens, and none of them follows the pointer ──
             readonly property int edgeGap: Theme.spaceS + Theme.spaceXs
-            readonly property int barH: Globals.barVisible ? Theme.barHeight : 0
+            // the top bar's height, 0 when there is none at the top (see the
+            // header). Shell.barMerged is undefined before ewe 0.52: falsy
+            readonly property int barH: Globals.barVisible && !Shell.barMerged ? Theme.barHeight : 0
             readonly property int fil: Theme.r(Theme.radiusRounded)       // the fillet into the bar
             readonly property int corner: Theme.r(Theme.radiusRounded)    // the notch's own corners
             readonly property int headH: Theme.controlLg
