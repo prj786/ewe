@@ -4,7 +4,9 @@
 [ewe-companion](https://github.com/prj786/ewe-companion) (RFC-007). A tab of
 the bar's own glass hangs from the bar's centre while something runs (an
 agent at work, a card, a line to say, a question, game mode), and is gone
-otherwise; **Super+A** brings it out. It is one size whatever it says:
+otherwise; **Super+A** brings it out. With no bar at the top (the bar
+hidden, or ewe's merged bar at the bottom) it hangs from the top edge of the
+screen instead. It is one size whatever it says:
 
 - **The indicator:** a state dot plus a word (*Needs you*, *Working*,
   *Stopped*, *Game mode*), how many cards wait, what the agent is doing

@@ -641,7 +641,11 @@ written. Called live by Settings → Theme, at shell startup, and by phase 60.
   counts a filled slot (else Places/Music's "auto" bar widgets doubled).
   `Shell.anchorFor` answers a one-edge window by its edge. Top-bar
   assumptions read `Globals.barMerged` (AnchoredPopup topGap, TrayMenu,
-  QuickSettings rises bottom-right, DesktopWidgets chips). Globals reads
+  QuickSettings rises bottom-right, DesktopWidgets chips) — plugins read
+  `Shell.barMerged`: Shaun's notch kept a top bar's height above itself and
+  hung in the air until ewe.companion 0.7.1 (0.52.1); a top-anchored
+  overlay's top gap is `Globals.barVisible && !Shell.barMerged ?
+  Theme.barHeight : 0`. Globals reads
   `barLayout` SYNCHRONOUSLY once (`FileView` + blockLoading) so the bars open
   on the right edge — the async `_themeLoad` would move a bar already on
   screen. Never read a slot child's `visible` (effective visibility = the
