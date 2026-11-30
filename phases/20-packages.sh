@@ -173,10 +173,13 @@ phase_packages() {
     # handler, the Mail plugin's one source. Tauri like the apps above; a
     # dependency of the ewe PACKAGE; this covers get.sh.
     install_release_pkg ewe-mail prj786/ewe-mail https://github.com/prj786/ewe-mail.git
-    # eep — the app manager (RFC-010, 0.49): every app is a card in
-    # ~/Applications — eep's own (from the Nix binary cache) and every app
-    # already on the machine. A dependency of the ewe PACKAGE (it pulls
-    # extra/nix); this covers get.sh. Its install script sets Nix up.
+    # eep — the app manager (RFC-010, 0.49): apps live in /Applications
+    # (eep 0.5, ewe 0.53) — a folder per app eep installed, a card for every
+    # app already on the machine. ewe needs 0.5 or newer: the ewe PACKAGE
+    # depends on eep>=0.5.0beta (it pulls extra/nix); this covers get.sh with
+    # the newest release, and phase 90 checks the version. eep's package
+    # makes /Applications and its install script sets Nix up; ewe never
+    # makes the folder.
     install_release_pkg eep prj786/eep https://github.com/prj786/eep.git
     _install_themes
     ok "package phase done"
