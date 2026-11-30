@@ -28,6 +28,9 @@ phase_postcheck() {
     _check "fully Wayland: no xorg-server"         sh -c '! pacman -Qq xorg-server 2>/dev/null'
     _check "apps: ewe Files"                       sh -c 'command -v ewe-files-app'
     _check "apps: ewe Player + ewe Viewer"         sh -c 'command -v ewe-player && command -v ewe-viewer'
+    # apps live in /Applications (ewe 0.53): eep 0.5 or newer, whose package
+    # makes the folder (an older eep keeps its cards in ~/Applications)
+    _check "apps: eep 0.5+ and /Applications"      sh -c '[ "$(vercmp "$(pacman -Q eep 2>/dev/null | awk "{print \$2}")" 0.5.0beta)" -ge 0 ] && test -d /Applications'
     _check "codecs: FFmpeg in GStreamer (gst-libav)" sh -c 'gst-inspect-1.0 avdec_h264 >/dev/null 2>&1'
     _check "theming: qt6ct fallback present"       sh -c 'pacman -Qq qt6ct'
     _check "theming: Reversal icons installed"     test -d /usr/share/icons/Reversal-blue-dark

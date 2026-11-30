@@ -426,23 +426,33 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   app also generates `hypr/generated/input.lua` and `wallpapers.conf`. See
   `docs/SETTINGS-BACKEND.md` for the full write-through contract.
 
-**Apps are cards (0.49, RFC-010):** `ewe` depends on **eep** (`prj786/eep`
-→ `/usr/bin/eep`, pulls `extra/nix`). Every app in the launcher has a card
-in `~/Applications`: eep's own apps (from the Nix binary cache) and every
+**Apps are cards (0.49, RFC-010); apps live in `/Applications` (0.53, eep
+0.5):** `ewe` depends on **eep ≥ 0.5** (`prj786/eep` → `/usr/bin/eep`,
+pulls `extra/nix`; the PKGBUILD says `eep>=0.5.0beta`, phase 90 checks it).
+`/Applications` is one folder for the whole computer, made by eep's package
+(root's, 1777, sticky) — ewe never makes it. Everything in it is
+`<Name>.eep`: an app eep installed (from Arch's repositories or an
+AppImage) is a root-owned FOLDER with a `card.toml` and the app's own files
+— ONE app, never a folder to walk into; an app from the Nix cache and every
 app already installed (pacman, Komble's AppImages, Steam games, the user's
-own entries, ewe's apps — `source = "system"` cards, `sys-<desktop id>`).
-Removing a found app's card HIDES it (eep writes a `NoDisplay` copy of its
-entry marked `X-Eep-Hides=<id>` into `~/.local/share/applications`; file
-types keep opening with it); restoring the card shows it again. The
-launcher's file search leaves `~/Applications/*.eep` out (the app is
-already a result); a card elsewhere opens through `application/x-eep` →
-`eep open --ask`: an installed app starts, any other card goes to ewe
-Files' small Install window (`ewe-files-app --install=<card>` — icon and
-name over an Install button, which moves the card into `~/Applications`;
-eep says how far the install is). hyprland.lua's `eep-install` rule floats
-that window, centred, 400×380 — it matches the title the window OPENS with
-(`Install an app`, ewe-apps `INSTALL_TITLE`); change one, change both. The
-contract is `eep/docs/CARD.md`.
+own entries, ewe's apps — `source = "system"` cards, `sys-<desktop id>`) is
+a small card FILE. Removing a found app's card HIDES it (eep writes a
+`NoDisplay` copy of its entry marked `X-Eep-Hides=<id>` into
+`~/.local/share/applications`; file types keep opening with it); restoring
+the card shows it again. The launcher's file search is home-scoped, so
+nothing in `/Applications` is a result (the app already is one); it also
+drops anything inside a `*.eep/` folder and — a MIGRATION, drop it once no
+eep older than 0.5 is left — the cards in `~/Applications`, the apps folder
+until eep 0.5 (eep moves them over by itself). A card elsewhere opens
+through `application/x-eep` → `eep open --ask`: an installed app starts,
+any other card goes to ewe Files' small Install window (`ewe-files-app
+--install=<card>` — icon and name over an Install button, which hands the
+card to `eep add`: it moves into `/Applications`, eep asks for the
+password and says how far the install is). hyprland.lua's `eep-install`
+rule floats that window, centred, 400×380 — it matches the title the
+window OPENS with (`Install an app`, ewe-apps `INSTALL_TITLE`); change one,
+change both. The contract is `eep/docs/CARD.md` (and `eep/docs/SOURCES.md`
+for how an app gets into its folder).
 
 Two first-party apps live in their own repos and are installed by phase 20 from
 prebuilt GitHub releases: **Komble** (`prj786/komble-arch` — THE software
