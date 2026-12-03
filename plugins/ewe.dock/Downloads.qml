@@ -3,16 +3,21 @@ import Quickshell
 import Quickshell.Io
 import qs
 
-// Downloads (dock 1.2.0) — the ewe browser's downloads, on the dock.
+// Downloads (dock 1.2.0) — the ewe browsers' downloads, on the dock.
 //
-// The source is the browser's own record, `$XDG_CONFIG_HOME/ewe-browser/
-// downloads.json` ({version: 1, entries: [{id, url, filename, path, mime,
-// received, total, speed, status, started, ended}]}, newest first, times in
-// ms). The browser writes it atomically, at most once a second while
-// anything runs; a FileView watches it, so the dock spends nothing while
-// nothing downloads — no poll, no process. (The browser's CLI,
-// `ewe-browser downloads`, prints the same list but starts Electron's Node
-// for every call: fine for a script, far too heavy for a progress ring.)
+// The source is each browser's own record — the Electron ewe Browser's
+// `$XDG_CONFIG_HOME/ewe-browser/downloads.json` and, since 1.7.0, ewe Web's
+// `$XDG_CONFIG_HOME/ewe-web/downloads.json` (the Firefox-based browser,
+// installed beside it from eep) — the same format in both ({version: 1,
+// entries: [{id, url, filename, path, mime, received, total, speed, status,
+// started, ended}]}, newest first, times in ms). Each browser writes its own
+// atomically, at most once a second while anything runs; a FileView watches
+// each, so the dock spends nothing while nothing downloads — no poll, no
+// process. The two lists are merged, newest first, and every row remembers
+// whose it is: a click on a running one brings that browser forward.
+// (The Electron browser's CLI, `ewe-browser downloads`, prints the same list
+// but starts Electron's Node for every call: fine for a script, far too
+// heavy for a progress ring.)
 //
 // The dock button shows while a download runs (with a progress ring) or one
 // finished in the last day; "Clear" hides those that are there now — the
@@ -32,30 +37,64 @@ Scope {
     property real now: Date.now()
     Timer { interval: dl.minute; running: true; repeat: true; onTriggered: dl.now = Date.now() }
 
-    property var entries: []
+    // what each browser's record holds, and the two merged (each entry
+    // tagged with its browser's window class: `app`)
+    property var browserEntries: []
+    property var webEntries: []
+    readonly property var entries: {
+        var all = []
+        var add = function (list, app) {
+            for (var i = 0; i < list.length; i++) {
+                var e = list[i]
+                if (!e || typeof e !== "object") continue
+                var c = {}
+                for (var k in e) c[k] = e[k]
+                c.app = app
+                all.push(c)
+            }
+        }
+        add(dl.browserEntries, "ewe-browser")
+        add(dl.webEntries, "ewe-web")
+        all.sort(function (a, b) { return (b.started || 0) - (a.started || 0) })
+        return all
+    }
     property real clearedAt: 0
 
+    function parse(t) {
+        var o = null
+        try { o = JSON.parse(t) } catch (e) { o = null }
+        dl.now = Date.now()
+        return (o && Array.isArray(o.entries)) ? o.entries : []
+    }
+
+    // the Electron ewe Browser's record
     FileView {
         id: record
         path: dl.configDir + "/ewe-browser/downloads.json"
         watchChanges: true
         printErrors: false
         onFileChanged: record.reload()
-        onLoaded: { dl.missing = false; dl.parse(record.text()) }
-        onLoadFailed: { dl.missing = true; dl.entries = [] }
+        onLoaded: { dl.missing = false; dl.browserEntries = dl.parse(record.text()) }
+        onLoadFailed: { dl.missing = true; dl.browserEntries = [] }
     }
-    // A watch needs the file: until the browser's first download writes it,
+    // ewe Web's (1.7.0)
+    FileView {
+        id: webRecord
+        path: dl.configDir + "/ewe-web/downloads.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: webRecord.reload()
+        onLoaded: { dl.webMissing = false; dl.webEntries = dl.parse(webRecord.text()) }
+        onLoadFailed: { dl.webMissing = true; dl.webEntries = [] }
+    }
+    // A watch needs the file: until a browser's first download writes it,
     // look again every few seconds (a failed open, nothing more); from then
     // on the watch carries it.
     property bool missing: false
+    property bool webMissing: false
     readonly property int retryMs: 5 * 1000
-    Timer { interval: dl.retryMs; running: dl.missing; repeat: true; onTriggered: record.reload() }
-    function parse(t) {
-        var o = null
-        try { o = JSON.parse(t) } catch (e) { o = null }
-        dl.entries = (o && Array.isArray(o.entries)) ? o.entries : []
-        dl.now = Date.now()
-    }
+    Timer { interval: dl.retryMs; running: dl.missing || dl.webMissing; repeat: true
+            onTriggered: { if (dl.missing) record.reload(); if (dl.webMissing) webRecord.reload() } }
 
     FileView {
         id: mark
@@ -155,8 +194,8 @@ Scope {
         pop.close()
     }
     function openFolder() { Quickshell.execDetached(["xdg-open", dl.downloadsDir]); pop.close() }
-    // a running download: the browser has the controls
-    function toBrowser() { Shell.focusApp(["ewe-browser"]); pop.close() }
+    // a running download: the browser it runs in has the controls
+    function toBrowser(e) { Shell.focusApp([(e && e.app) || "ewe-browser"]); pop.close() }
 
     readonly property bool open: pop.open
     function toggleAt(a) { pop.toggleAt(a) }
@@ -206,7 +245,7 @@ Scope {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: row.failed ? Qt.ArrowCursor : Qt.PointingHandCursor
-                        onClicked: row.done ? dl.openFile(row.modelData) : row.running ? dl.toBrowser() : undefined
+                        onClicked: row.done ? dl.openFile(row.modelData) : row.running ? dl.toBrowser(row.modelData) : undefined
                     }
                     Image {
                         id: fileIcon
