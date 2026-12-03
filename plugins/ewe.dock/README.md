@@ -34,13 +34,16 @@ half of one full-width taskbar (see *In the merged bar*):
   dock on screen captures the picture (1.3.1): the other displays' docks
   are hidden windows, where a grab has no scene and the capture was a GPU
   copy for nothing.
-- **Downloads** (1.2.0) — ewe Browser's downloads: a progress ring round
+- **Downloads** (1.2.0) — the ewe browsers' downloads: a progress ring round
   the glyph while one runs; a click lists the running ones and the day's
-  finished ones (open the file, show it in its folder, Clear). Shown only
-  while there is something to list. It reads the browser's own record,
-  `$XDG_CONFIG_HOME/ewe-browser/downloads.json`, through a file watch — no
-  polling, no process; "Clear" is a local mark in
-  `~/.local/state/ewe/dock-downloads.json`, never ewe.conf.
+  finished ones (open the file, show it in its folder, Clear; a running one
+  brings forward the browser it runs in). Shown only while there is
+  something to list. It reads each browser's own record through a file
+  watch — no polling, no process: the Electron ewe Browser's
+  `$XDG_CONFIG_HOME/ewe-browser/downloads.json` and (1.7.0) ewe Web's
+  `$XDG_CONFIG_HOME/ewe-web/downloads.json`, the same format, merged newest
+  first. "Clear" is a local mark in `~/.local/state/ewe/dock-downloads.json`,
+  never ewe.conf.
 
 ## Which screens (1.5.0)
 

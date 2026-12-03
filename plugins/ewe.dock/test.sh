@@ -84,8 +84,13 @@ grep -q 'WlrLayershell.namespace: "quickshell:launcher"' PinnedApps.qml && ok "n
 grep -q 'name: "downloads"' Downloads.qml && ok "namespace quickshell:downloads" || bad "namespace quickshell:downloads"
 # Minimize: hyprland.lua sends windows to special:minimized; the Pen's are kept
 grep -q '"special:minimized"' Dock.qml && grep -q '"special:pen"' Dock.qml && ok "minimized = special:minimized + the Pen" || bad "minimized workspaces"
-# Downloads: the ewe browser's own record (a cross-repo contract)
+# Downloads: each ewe browser's own record (a cross-repo contract) — the
+# Electron ewe Browser's and, since 1.7.0, ewe Web's; a running row brings
+# forward the browser it came from
 grep -q '/ewe-browser/downloads.json' Downloads.qml && ok "reads ewe-browser/downloads.json" || bad "downloads.json path"
+grep -q '/ewe-web/downloads.json' Downloads.qml && grep -q 'add(dl.webEntries, "ewe-web")' Downloads.qml \
+  && grep -q 'Shell.focusApp(\[(e && e.app) || "ewe-browser"\])' Downloads.qml \
+  && ok "reads ewe-web/downloads.json too, focuses the row's browser" || bad "ewe Web's downloads"
 # a minimized window's tile captures ONE frame, shrinks it (grabToImage)
 # and drops the capture — no live capture sits in the dock
 grep -q 'captureSource: (win.onScreen && mini.capturing && mini.modelData.wayland)' Dock.qml && grep -q 'sc.grabToImage' Dock.qml \
