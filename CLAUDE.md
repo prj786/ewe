@@ -584,6 +584,18 @@ written. Called live by Settings → Theme, at shell startup, and by phase 60.
 
 ### Key design decisions (don't relitigate)
 
+- **The browser is ewe Web (0.54, RFC-013's cut-over)** — `prj786/ewe-web`
+  (Firefox's engine + ewe's chrome + a Rust sidecar), pacman package
+  `ewe-web` in `[ewe]`, a dependency of `ewe` in place of the Electron
+  `ewe-browser` (which stays in `[ewe]`, no longer pulled in). Desktop id,
+  binary, WM class `ewe-web`; profile `~/.mozilla/ewe-web`. Seeded as the
+  default browser and moved over ONCE from `ewe-browser.desktop`
+  (`default-browser-ewe-web.done`; the dock pin likewise, `pin-ewe-web.done`)
+  by `packaging/ewe-setup` and phase 60; a browser the user picked is left
+  alone. Super+B falls back to `ewe-web`; its four-finger swipe sends
+  Ctrl+Alt+→/← (`hl.dsp.send_shortcut`), the Electron one keeps its CLI;
+  RemoteState's "Browse from" runs `ewe-web --ewe-remote-workspace <id>`.
+
 - **Folders, media and documents are ewe's own apps (0.44, decision 56)** — ewe
   Files (`ewe-files-app`), ewe Player (`ewe-player`), ewe Viewer (`ewe-viewer`),
   repo `prj786/ewe-apps` (Tauri + Solid, ewe Browser's UI), package `ewe-apps`, a
