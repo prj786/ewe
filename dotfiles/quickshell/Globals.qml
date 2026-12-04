@@ -30,7 +30,7 @@ QtObject {
     // Project version — the shell's runtime copy. Keep in sync with the repo-root
     // VERSION file (the canonical source used for git tags / releases). Semver, with
     // an -alpha/-beta pre-release suffix until the first stable cut.
-    readonly property string version: "0.53.1-beta"
+    readonly property string version: "0.54.0-beta"
 
     // ── event sounds (GNOME-style; the freedesktop sound theme, one toggle) ──
     // playSound("message-new-instant") etc — names are theme event ids from
@@ -713,9 +713,11 @@ QtObject {
     // Helium the browser until 0.26) names an entry that is gone, so the
     // dock's apps box showed no browser at all while `ewe-browser` ran fine
     // from a terminal. Once the pins and the desktop entries are both in, a
-    // dead browser pin becomes ewe-browser.desktop in its place — once, and
-    // only while ewe browser is installed and not pinned already.
-    readonly property var _oldBrowserPins: ["helium.desktop", "firefox.desktop", "firefox-esr.desktop", "org.mozilla.firefox.desktop"]
+    // dead browser pin becomes ewe's browser in its place — ewe Web since
+    // 0.54, else the Electron ewe Browser — once, and only while that browser
+    // is installed and not pinned already. (A LIVE ewe Browser pin moves to
+    // ewe Web once in ewe-setup / phase 60, marker pin-ewe-web.done.)
+    readonly property var _oldBrowserPins: ["helium.desktop", "firefox.desktop", "firefox-esr.desktop", "org.mozilla.firefox.desktop", "ewe-browser.desktop"]
     property bool _pinsLoaded: false
     property bool _browserPinChecked: false
     function _migrateBrowserPin() {
@@ -724,11 +726,12 @@ QtObject {
         var a = (g.pinnedApps || []).slice()
         if (all.length === 0 || a.length === 0) return   // a later reload may bring the pins
         g._browserPinChecked = true
-        if (a.indexOf("ewe-browser.desktop") >= 0 || !DesktopEntries.byId("ewe-browser")) return
+        var ours = DesktopEntries.byId("ewe-web") ? "ewe-web" : "ewe-browser"
+        if (a.indexOf(ours + ".desktop") >= 0 || !DesktopEntries.byId(ours)) return
         for (var i = 0; i < a.length; i++) {
             if (g._oldBrowserPins.indexOf(a[i]) < 0) continue
             if (DesktopEntries.byId(a[i].replace(/\.desktop$/, ""))) continue
-            a[i] = "ewe-browser.desktop"
+            a[i] = ours + ".desktop"
             g._writePins(a)
             return
         }

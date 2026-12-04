@@ -18,7 +18,7 @@ phase_userconfig() {
         if _desktop_ok "$cur_browser"; then
             info "default browser: keeping your choice ($cur_browser)"
         else
-            for b in ewe-browser.desktop helium.desktop firefox.desktop firefox-esr.desktop org.mozilla.firefox.desktop; do
+            for b in ewe-web.desktop ewe-browser.desktop helium.desktop firefox.desktop firefox-esr.desktop org.mozilla.firefox.desktop; do
                 [ -r "/usr/share/applications/$b" ] && { run xdg-settings set default-web-browser "$b" && break; }
             done
         fi
@@ -117,6 +117,34 @@ phase_userconfig() {
               video/3gpp video/x-ms-wmv audio/mpeg audio/flac audio/ogg audio/x-vorbis+ogg audio/opus audio/x-opus+ogg \
               audio/wav audio/x-wav audio/mp4 audio/x-m4a audio/aac audio/x-ms-wma audio/x-ape audio/webm
             if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${apps_stamp%/*}"; touch "$apps_stamp"; fi
+        fi
+        # 0.54: ewe Web is ewe's browser (RFC-013's cut-over). A default still
+        # on the Electron ewe Browser — ewe's own earlier default — moves to
+        # ewe Web once (marker below); a browser you picked is left alone.
+        local web_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/default-browser-ewe-web.done"
+        if [ ! -e "$web_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ]; then
+            _mime_take ewe-browser.desktop ewe-web.desktop x-scheme-handler/http x-scheme-handler/https \
+              text/html application/xhtml+xml
+            [ "$(xdg-settings get default-web-browser 2>/dev/null)" = ewe-browser.desktop ] \
+                && run xdg-settings set default-web-browser ewe-web.desktop
+            if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${web_stamp%/*}"; touch "$web_stamp"; fi
+        fi
+        # 0.54: the dock's ewe Browser pin moves to ewe Web with the default
+        # browser, once (marker below), in its place; a pin list without it, or
+        # one that has ewe Web already, is left as it is.
+        local pin_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/pin-ewe-web.done"
+        if [ ! -e "$pin_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ] && command -v ewe-conf >/dev/null 2>&1; then
+            local pins="$(ewe-conf get apps.pinned 2>/dev/null | python3 -c '
+import json, sys
+try:
+    a = json.load(sys.stdin)
+except ValueError:
+    sys.exit()
+if isinstance(a, list) and "ewe-browser.desktop" in a and "ewe-web.desktop" not in a:
+    print(json.dumps(["ewe-web.desktop" if p == "ewe-browser.desktop" else p for p in a]))
+')"
+            [ -n "$pins" ] && run ewe-conf set apps.pinned "$pins" >/dev/null 2>&1
+            if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${pin_stamp%/*}"; touch "$pin_stamp"; fi
         fi
     fi
 

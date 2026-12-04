@@ -100,6 +100,10 @@ Then reboot, pick **Ewe** at the greeter, and you're in —
 - **ewe's own apps** — ewe Files (folders, archives), ewe Player (video and
   music) and ewe Viewer (PDFs, books, documents, pictures), in the ewe Browser
   look, plus kitty and Zed; defaults managed in one `mimeapps.list`.
+- **ewe Web** — the browser (0.54): Firefox's engine in ewe's window, with
+  workspaces (one can browse from another of your computers, ewe Share),
+  split view by dragging a tab onto the page, and Safe filling, suggesting
+  and saving passwords ([prj786/ewe-web](https://github.com/prj786/ewe-web)).
 - **Komble + ewe Settings** — first-party software manager and settings app.
 - **Top bar and dock, or one bar** — the bar on top and the dock below, or,
   in ewe Settings → Layout → Top bar, **Merged**: one full-width bar at the

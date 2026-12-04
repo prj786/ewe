@@ -160,11 +160,12 @@ phase_packages() {
     # (the plugin `requires` it and Komble installs it with the plugin); the
     # get.sh path keeps installing it, it is small.
     install_release_pkg ewe-cast prj786/ewe-cast https://github.com/prj786/ewe-cast.git
-    # ewe browser — THE browser (web, files, PDFs, music). Electron with its
-    # own castlabs runtime for Widevine, so the prebuilt release matters even
-    # more than for the Tauri apps: the source fallback downloads ~100 MB and
-    # builds with pnpm. A dependency of the ewe PACKAGE; this covers get.sh.
-    install_release_pkg ewe-browser prj786/ewe-browser https://github.com/prj786/ewe-browser.git
+    # ewe Web — THE browser since 0.54 (RFC-013's cut-over: Firefox's engine
+    # in ewe's window; the Electron ewe-browser before it). Only its prebuilt
+    # release can install it: Firefox does not build from source here (an
+    # hour, 30 GB), so the source fallback below is expected to fail without
+    # one. A dependency of the ewe PACKAGE; this covers get.sh.
+    install_release_pkg ewe-web prj786/ewe-web https://github.com/prj786/ewe-web.git
     # ewe-apps — ewe Files, ewe Player, ewe Viewer (0.44): the folder, media and
     # document defaults (Nemo, mpv, Zathura and imv left the lists). Tauri, like
     # the apps above; a dependency of the ewe PACKAGE; this covers get.sh.

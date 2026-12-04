@@ -32,7 +32,7 @@ status=0
 for url in "$@"; do
     gio open "$url" 2>/dev/null && continue
     # no default browser at all: the shipped one
-    for d in ewe-browser.desktop helium.desktop; do
+    for d in ewe-web.desktop ewe-browser.desktop helium.desktop; do
         [ -f "/usr/share/applications/$d" ] && gio launch "/usr/share/applications/$d" "$url" && continue 2
     done
     status=1
