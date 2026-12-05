@@ -171,6 +171,15 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   AppImage instead of starting a second copy) all go through it — never add
   another `heuristicLookup(class)` beside them. In the nest `HS_DATA=<dir>`
   drops test `.desktop` files + icons into the sandbox.
+  **An app's icon (0.55):** `Globals.appIconPath(name, fallback)` (plugins:
+  `Shell.appIconPath`; `iconForClass` uses it) is the ONE Icon= → image
+  source. Qt reads an icon theme's `icon-theme.cache` once per process and
+  never sees an icon installed later (ewe Web after the 0.54 upgrade showed
+  a generic icon until the next sign-in); `scripts/desktop-entries.py`
+  (re-run on every app-list change) maps each entry's Icon name to its
+  hicolor/pixmaps file, used when `Quickshell.iconPath(name, true)` is
+  empty. Never `Quickshell.iconPath(e.icon, …)` for an app directly. A nest
+  repro needs an `icon-theme.cache` in the sandbox hicolor at start.
 - **`Theme.qml`** — the palette/metrics; `accent` binds to `Globals.accentColor`
   so changing the accent recolours the whole shell live. Values come from
   `bin/ewe-theme` (scheme + accent in `ewe.conf` → every token of the Ewe
@@ -425,6 +434,31 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   `hyprctl eval 'hl.monitor{…}'`, re-assert on hotplug/AC events. The Settings
   app also generates `hypr/generated/input.lua` and `wallpapers.conf`. See
   `docs/SETTINGS-BACKEND.md` for the full write-through contract.
+  **0.55 (decision 89):** Hyprland 0.57's `hl.monitor()` MERGES into the
+  rule it holds, so `luaArgs` says `disabled = false`, `transform` and
+  `mirror` (`""` ends one) for every enabled output — the saved layout
+  never relit a panel the lid had blanked. Hyprland's `FALLBACK` output
+  (no real output on) is no display (`isPlaceholder`: not in a key, not an
+  external, never saved). `Lid.qml` never leaves the desk dark: a blanked
+  panel is lit before a sleep (`Logind.holdSleep()`/`releaseSleep()`;
+  `sleepReady()` waits for the end of the event-loop turn), 1.5 s after the
+  last external goes and on a wake with the lid open (`reopenIfDark`,
+  Resume step 3), and checked again 1.2 s after an open. The "crash screen"
+  after a wake was `lockdead.png` (no lock surface on an output), not a
+  crash; `misc.allow_session_lock_restore` + `Lock.qml` retaking the lock
+  under logind's LockedHint cover a shell that dies while locked. Test:
+  `tests/ewe-lid-nest-test.sh` — nested outputs cannot be disabled, so the
+  driver fakes them (`HS_FAKE_MONITORS`: `hyprctl monitors -j` from a file,
+  `eval` logged, never run), logind (`HS_FAKE_LOGIND`, events through the
+  FIFO `$HS_WORK/logind.ctl`) and the lid sensor (`EWE_LID_STATE`); always
+  with `HS_NO_SYSTEMCTL=1` (a lid close on battery runs `zzz.sh`).
+- **Hibernation (0.55, decision 90):** `system/tuning/70-ewe-hibernate.tmpfiles.conf`
+  (through `apply.sh`: phase 60 + the package scriptlets) sets the
+  compressor to lz4 and `/sys/power/image_size` to a third of THIS
+  machine's RAM — a lid shut longer than `HibernateDelaySec` (2 h) wrote a
+  12.5 GB LZO image. The Electron ewe Browser's own "Start with ewe" entry
+  (`ewe-browser --background` in `apps.startup`) is dropped once
+  (`startup-ewe-browser.done`, ewe-setup + phase 60).
 
 **Apps are cards (0.49, RFC-010); apps live in `/Applications` (0.53, eep
 0.5):** `ewe` depends on **eep ≥ 0.5** (`prj786/eep` → `/usr/bin/eep`,
