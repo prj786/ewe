@@ -265,7 +265,7 @@ Scope {
             var e = a[i]
             out.push({ type: "app", entry: e, name: e.name || "",
                        sub: e.genericName || e.comment || "",
-                       iconSource: Quickshell.iconPath(e.icon, "application-x-executable") })
+                       iconSource: Globals.appIconPath(e.icon, "application-x-executable") })
         }
         var f = root.fileResults
         for (var j = 0; j < f.length; j++) out.push(f[j])

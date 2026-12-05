@@ -281,7 +281,8 @@ Scope {
                                         width: Theme.controlXl; height: Theme.controlXl
                                         sourceSize.width: 2 * Theme.controlXl; sourceSize.height: 2 * Theme.controlXl
                                         mipmap: true
-                                        source: Quickshell.iconPath(modelData.icon || "application-x-executable", "application-x-executable")   // a generic app icon when the entry names none
+                                        source: ("appIconPath" in Shell) ? Shell.appIconPath(modelData.icon, "application-x-executable")   // ewe 0.55: sees icons installed after the shell started
+                                                : Quickshell.iconPath(modelData.icon || "application-x-executable", "application-x-executable")   // a generic app icon when the entry names none
                                     }
                                     Text {
                                         width: tile.width - 2 * Theme.spaceS

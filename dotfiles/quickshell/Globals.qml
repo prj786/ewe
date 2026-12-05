@@ -30,7 +30,7 @@ QtObject {
     // Project version — the shell's runtime copy. Keep in sync with the repo-root
     // VERSION file (the canonical source used for git tags / releases). Semver, with
     // an -alpha/-beta pre-release suffix until the first stable cut.
-    readonly property string version: "0.54.0-beta"
+    readonly property string version: "0.55.0-beta"
 
     // ── event sounds (GNOME-style; the freedesktop sound theme, one toggle) ──
     // playSound("message-new-instant") etc — names are theme event ids from
@@ -260,7 +260,7 @@ QtObject {
         var e = g.entryForClass("ewe-mobile")
         if (!e || !e.icon) return ""
         // C4's entries carry an absolute icon path: a file, not a theme name
-        return String(e.icon).charAt(0) === "/" ? "file://" + e.icon : Quickshell.iconPath(e.icon, true)
+        return String(e.icon).charAt(0) === "/" ? "file://" + e.icon : g.appIconPath(e.icon, true)
     }
     // What a group of notifications is called, and what it is keyed by
     function noteAppName(n) { var p = g.phoneNote(n); return p ? p.app : String(n.appName || "Notification") }
@@ -360,11 +360,33 @@ QtObject {
     // LF copies of CRLF .desktop files (LinOffice's Word, Excel…: dropped by
     // Quickshell, so missing everywhere) in a folder qs-launch.sh puts in the
     // shell's XDG_DATA_DIRS, and the untranslated Name of every translated
-    // entry: the launcher matches "Files" on a Georgian desktop too.
+    // entry: the launcher matches "Files" on a Georgian desktop too. And the
+    // icon file of every entry's Icon name (appIcons, read by appIconPath).
     // Re-run whenever the app list changes (an install, a new CRLF file);
     // the script rewrites a copy only when it would change, so the rescan
     // its own write causes ends there.
     property var appEnglishNames: ({})
+    // The icon for an app's Icon= value (a theme name or a path). Qt reads the
+    // icon theme's cache once and never again, so an app installed while the
+    // shell runs (ewe Web by the 0.54 upgrade, anything Komble or eep adds)
+    // had no icon here until the next sign-in — `fallback` stood in for it
+    // in the dock, the launcher and the Overview. desktop-entries.py finds
+    // the file itself (hicolor, pixmaps) on every app-list change; the theme
+    // still wins when Qt has the icon. `fallback`: an icon name, or `true` =
+    // "" when nothing resolves (default "application-x-executable").
+    property var appIcons: ({})
+    function appIconPath(name, fallback) {
+        var n = String(name || "")
+        if (n !== "") {
+            var p = Quickshell.iconPath(n, true)
+            if (p !== "") return p
+            if (n.charAt(0) === "/") return "file://" + n
+            var f = g.appIcons[n]
+            if (f) return "file://" + f
+        }
+        if (fallback === true) return ""
+        return Quickshell.iconPath(String(fallback === undefined || fallback === null ? "application-x-executable" : fallback))
+    }
     function englishName(e) {
         var id = e && e.id ? String(e.id).replace(/\.desktop$/, "") : ""
         return id !== "" && Object.prototype.hasOwnProperty.call(g.appEnglishNames, id) ? g.appEnglishNames[id] : ""
@@ -377,6 +399,7 @@ QtObject {
                 try {
                     var j = JSON.parse(this.text)
                     if (j && j.english) g.appEnglishNames = j.english
+                    if (j && j.icons) g.appIcons = j.icons
                 } catch (err) {}
             }
         }
@@ -440,8 +463,8 @@ QtObject {
         var fb = (fallback === undefined || fallback === null) ? "application-x-executable" : fallback
         var c = String(cls || "")
         var e = g.entryForClass(c)
-        if (e && e.icon) return Quickshell.iconPath(e.icon, fb)
-        if (c !== "") return Quickshell.iconPath(c, fb)
+        if (e && e.icon) return g.appIconPath(e.icon, fb)
+        if (c !== "") return g.appIconPath(c, fb)
         return fb === true ? "" : Quickshell.iconPath(String(fb))
     }
 

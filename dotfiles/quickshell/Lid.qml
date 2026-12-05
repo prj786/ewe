@@ -44,7 +44,7 @@ QtObject {
     readonly property int externals: {
         var ms = HyprMon.monitors || [], n = 0
         for (var i = 0; i < ms.length; i++)
-            if (!HyprMon.isInternal(ms[i].name) && !ms[i].disabled) n++
+            if (!HyprMon.isInternal(ms[i].name) && !HyprMon.isPlaceholder(ms[i].name) && !ms[i].disabled) n++
         return n
     }
     readonly property bool docked: externals > 0
@@ -64,7 +64,7 @@ QtObject {
     // machine is running blind with no display at all. Either way re-run the
     // policy — after a grace period, because USB-C docks re-enumerate on their
     // own and a two-second monitor flap must not sleep the machine.
-    onExternalsChanged: _recheck()
+    onExternalsChanged: { _recheck(); if (lid.externals === 0) lid._lastExternalGone.restart(); else lid._lastExternalGone.stop() }
     property Connections _power: Connections {
         target: Globals
         function onOnBatteryChanged() { lid._recheck() }
@@ -72,6 +72,20 @@ QtObject {
 
     function _recheck() {
         if (lid.closed && lid.shouldSleep) lid._grace.restart()
+    }
+
+    // The panel is blanked (lid shut, kept working on the dock) and the last
+    // external just went: Hyprland now has NO output at all — only its own
+    // FALLBACK. Nothing can draw there: a lock started now has no surface, and
+    // when the panel comes back Hyprland paints its "lockscreen app died"
+    // picture over it (the "crash screen" after opening the laptop, 2026-12).
+    // So light the panel again — inside the closed lid, nobody sees it — and
+    // let the grace timer above decide about sleeping. A 1.5 s wait rides out
+    // a dock re-enumerating; if the dock comes back, the re-assert blanks the
+    // panel again (effectiveSpecs).
+    property Timer _lastExternalGone: Timer {
+        interval: 1500
+        onTriggered: if (lid.externals === 0) lid._relight("the last external display went", null)
     }
 
     // A wake that arrives with the lid still SHUT and no dock was not a person
@@ -101,8 +115,24 @@ QtObject {
         // hibernate transition (suspend-then-hibernate wakes for ~12 s to write
         // the image), so an 8 s grace armed by DP-1 dropping as we went down
         // fired the instant we came back up — and slept the machine again.
-        function onAboutToSleep() { lid._grace.stop(); lid._wakeGrace.stop() }
+        //
+        // And never go down with the built-in panel blanked. A dock unplugged
+        // while the machine sleeps leaves a wake with NO display: the lock has
+        // nowhere to draw, Hyprland shows "the lockscreen app died" when the
+        // panel returns, and the saved-layout path used to leave the panel
+        // black on top of that. Lit inside the closed lid it costs nothing; a
+        // wake that still finds the lid shut on the dock blanks it again
+        // (the resume re-assert, effectiveSpecs). The sleep waits for it:
+        // Logind.holdSleep() until the statement ran and the lock had a moment
+        // to put a surface on the panel (the bridge's timer is the backstop).
+        function onAboutToSleep() {
+            lid._grace.stop(); lid._wakeGrace.stop(); lid._lastExternalGone.stop()
+            if (!lid._anyInternalDisabled()) return
+            if (!Logind.holdSleep()) return
+            lid._relight("going to sleep with the built-in panel off", function () { lid._sleepRelease.restart() })
+        }
     }
+    property Timer _sleepRelease: Timer { interval: 600; onTriggered: Logind.releaseSleep() }
     property Timer _wakeGrace: Timer {
         interval: 30000
         onTriggered: lid._sleepIfStillClosed("still closed 30 s after an unexplained wake")
@@ -174,18 +204,82 @@ QtObject {
                 HyprMon.wakeIfAsleep()
                 return
             }
-            for (var k = 0; k < dark.length; k++) {
-                var m = dark[k], s = HyprMon.savedSpecFor(m)
-                if (s && !s.disabled) stmts.push("hl.monitor(" + HyprMon.luaArgs(s) + ")")
-                else {
-                    // no profile for this set (or it saved the panel off): the
-                    // only honest geometry is Hyprland's own default
-                    Log.warn("lid", "no saved layout for", m.name, "— re-enabling at preferred/auto")
+            for (var k = 0; k < dark.length; k++) stmts.push(lid._enableStmt(dark[k], "opened"))
+            HyprMon.runEvals(stmts, function () { HyprMon.wakeIfAsleep(); lid._verifyLit.restart() })
+        })
+    }
+
+    // The statement that lights one dark built-in panel: its SAVED spec when
+    // this monitor set has one that keeps it on (luaArgs says `disabled =
+    // false` out loud — see there), else Hyprland's own default. Logged at
+    // warn either way: which branch ran used to be invisible in the journal.
+    function _enableStmt(m, why) {
+        var s = HyprMon.savedSpecFor(m)
+        if (s && !s.disabled) {
+            Log.warn("lid", why, "— re-enabling", m.name, "with the saved layout")
+            return "hl.monitor(" + HyprMon.luaArgs(s) + ")"
+        }
+        // no profile for this set (or it saved the panel off): the only honest
+        // geometry is Hyprland's own default
+        Log.warn("lid", why, "— no saved layout for", m.name, "— re-enabling at preferred/auto")
+        return 'hl.monitor({ output = "' + lid._outputId(m) + '", disabled = false, mode = "preferred", position = "auto" })'
+    }
+
+    // Trust, but look: after an open, ask Hyprland again. A panel that is still
+    // disabled gets the plain enable — whatever the saved spec did or did not
+    // do — and an error in the journal, because that is a bug to chase.
+    property Timer _verifyLit: Timer {
+        interval: 1200
+        onTriggered: {
+            if (lid.closed) return
+            HyprMon.query(function (ms) {
+                var stmts = []
+                for (var i = 0; i < ms.length; i++) {
+                    var m = ms[i]
+                    if (!HyprMon.isInternal(m.name) || !m.disabled) continue
+                    Log.error("lid", "opened, but", m.name, "is still disabled — forcing it on at preferred/auto")
                     stmts.push('hl.monitor({ output = "' + lid._outputId(m) + '", disabled = false, mode = "preferred", position = "auto" })')
                 }
+                if (stmts.length) HyprMon.runEvals(stmts, function () { HyprMon.wakeIfAsleep() })
+            })
+        }
+    }
+
+    function _anyInternalDisabled() {
+        var ms = HyprMon.monitors || []
+        for (var i = 0; i < ms.length; i++) if (HyprMon.isInternal(ms[i].name) && ms[i].disabled) return true
+        return false
+    }
+
+    // Light every disabled built-in panel (the lid may still be shut): the
+    // sleep guard and the last-external-gone guard above. `done` always runs.
+    function _relight(why, done) {
+        HyprMon.query(function (ms) {
+            var stmts = []
+            for (var i = 0; i < ms.length; i++)
+                if (HyprMon.isInternal(ms[i].name) && ms[i].disabled) stmts.push(lid._enableStmt(ms[i], why))
+            if (!stmts.length) { if (done) done(); return }
+            HyprMon.runEvals(stmts, function () { if (done) done() })
+        })
+    }
+
+    // After a wake with the lid OPEN: a built-in panel that is still disabled
+    // is lit — unless the person turned it off on purpose (Settings saved it
+    // off for this set) and an external is there to work on. Resume.qml step 3
+    // calls this, so a missed lid-open event (the bind did not fire across the
+    // resume, `qs ipc` failed in lid.sh) can no longer leave the laptop dark.
+    function reopenIfDark() {
+        if (lid.closed) return
+        HyprMon.query(function (ms) {
+            var stmts = []
+            for (var i = 0; i < ms.length; i++) {
+                var m = ms[i]
+                if (!HyprMon.isInternal(m.name) || !m.disabled) continue
+                var s = HyprMon.savedSpecFor(m)
+                if (s && s.disabled && lid.externals > 0) continue
+                stmts.push(lid._enableStmt(m, "woke with the lid open"))
             }
-            Log.info("lid", "opened — re-enabling", dark.map(function (m) { return m.name }).join(", "), "with the saved layout")
-            HyprMon.runEvals(stmts, function () { HyprMon.wakeIfAsleep() })
+            if (stmts.length) HyprMon.runEvals(stmts, function () { HyprMon.wakeIfAsleep(); lid._verifyLit.restart() })
         })
     }
 

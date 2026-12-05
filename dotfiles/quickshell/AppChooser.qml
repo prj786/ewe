@@ -43,7 +43,7 @@ Scope {
         for (var i = 0; i < ids.length; i++) {
             var e = DesktopEntries.byId(ids[i]) || DesktopEntries.heuristicLookup(ids[i])
             out.push({ id: ids[i], name: e && e.name ? e.name : ids[i],
-                       icon: e && e.icon ? Quickshell.iconPath(e.icon, true) : "" })
+                       icon: e && e.icon ? Globals.appIconPath(e.icon, true) : "" })
         }
         return out
     }

@@ -44,6 +44,11 @@ half of one full-width taskbar (see *In the merged bar*):
   `$XDG_CONFIG_HOME/ewe-web/downloads.json`, the same format, merged newest
   first. "Clear" is a local mark in `~/.local/state/ewe/dock-downloads.json`,
   never ewe.conf.
+- **App icons** (1.7.1) — the pinned-apps popup asks the shell for an
+  app's icon (`Shell.appIconPath`, ewe 0.55), so an app installed while the
+  shell runs shows its own icon, not a generic one: Qt reads the icon
+  theme's cache once per process and never sees a newer icon. On an older
+  shell it falls back to `Quickshell.iconPath` as before.
 
 ## Which screens (1.5.0)
 

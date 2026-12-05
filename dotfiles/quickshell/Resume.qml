@@ -92,6 +92,9 @@ QtObject {
         Log.info("resume", "3/6 displays")
         HyprMon.wakeIfAsleep()
         HyprMon.reassert(false)
+        // ...and a built-in panel the lid blanked must not stay dark because
+        // the lid-open event never reached us (Lid.reopenIfDark, 2026-12)
+        HyprMon.probeLid(function (closed) { if (!closed) Lid.reopenIfDark() })
 
         // 4. bridges — a helper whose bus connection died does not necessarily
         //    exit; it can sit there looking alive and reporting nothing. The

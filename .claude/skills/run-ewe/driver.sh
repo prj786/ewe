@@ -42,6 +42,15 @@
 #                                # notification server (the only way `notify` can reach it)
 #   HS_NO_SYSTEMCTL=1            # the nested shell sees a no-op systemctl (logged to $HS_WORK/systemctl.log):
 #                                # a flow that restarts ewe.service (Welcome's add-ons step) cannot reach the host's
+#   HS_FAKE_MONITORS=<file>      # the nested shell's `hyprctl monitors … -j` answers with this JSON (re-read on
+#                                # every call — rewrite it to "change" the displays) and its `hyprctl eval`
+#                                # statements are logged to $HS_WORK/hyprctl.log and answered `ok`, never run:
+#                                # nested outputs cannot really be disabled, so the lid/display logic is tested
+#                                # by what it ASKS for (use with HS_NO_SYSTEMCTL=1: a lid close may ask to sleep)
+#   HS_FAKE_LOGIND=1             # a stand-in logind bridge (fake-logind.py): what the shell sends goes to
+#                                # $HS_WORK/logind.log, a line written to the FIFO $HS_WORK/logind.ctl reaches the
+#                                # shell as an event ({"event":"sleep","starting":true}); HS_FAKE_LOCKED_HINT=1 =
+#                                # its hello says the session is locked
 #   HS_SANDBOX=0                 # old behaviour: the live HOME and config
 #
 # PARALLEL RUNS: HS_WORK=<dir> gives a run its own state, sandbox and logs
@@ -280,6 +289,36 @@ except Exception: pass" 2>/dev/null)"
     chmod +x "$sdir/systemctl"
     : > "$WORK/systemctl.log"
     qs_path="$sdir:$qs_path"
+  fi
+  if [ -n "${HS_FAKE_MONITORS:-}" ]; then
+    [ -f "$HS_FAKE_MONITORS" ] || die "HS_FAKE_MONITORS $HS_FAKE_MONITORS is not a file"
+    local hdir="$WORK/path-fakehyprctl" real fake
+    real="$(command -v hyprctl)"; fake="$(readlink -f "$HS_FAKE_MONITORS")"
+    rm -rf "$hdir"; mkdir -p "$hdir"; : > "$WORK/hyprctl.log"
+    cat > "$hdir/hyprctl" <<SHIM
+#!/bin/sh
+echo "\$(date +%s.%N) \$*" >> "$WORK/hyprctl.log"
+case "\$1" in
+  monitors) case " \$* " in *" -j "*) cat "$fake"; exit 0 ;; esac ;;
+  eval) echo ok; exit 0 ;;
+esac
+exec "$real" "\$@"
+SHIM
+    chmod +x "$hdir/hyprctl"
+    qs_path="$hdir:$qs_path"
+  fi
+  if [ "${HS_FAKE_LOGIND:-0}" = "1" ]; then
+    local ldir="$WORK/path-fakelogind" py
+    py="$(command -v python3)"
+    rm -rf "$ldir"; mkdir -p "$ldir"; : > "$WORK/logind.log"
+    rm -f "$WORK/logind.ctl"; mkfifo "$WORK/logind.ctl"
+    cat > "$ldir/python3" <<SHIM
+#!/bin/sh
+case "\$1" in */logind-bridge.py) HS_WORK="$WORK" HS_FAKE_LOCKED_HINT="${HS_FAKE_LOCKED_HINT:-0}" exec "$py" "$REPO/.claude/skills/run-ewe/fake-logind.py" ;; esac
+exec "$py" "\$@"
+SHIM
+    chmod +x "$ldir/python3"
+    qs_path="$ldir:$qs_path"
   fi
   ( sandbox_env
     export PATH="$qs_path"

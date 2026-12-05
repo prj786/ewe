@@ -44,4 +44,27 @@ run >/dev/null
 [ ! -e "$F/excel.desktop" ] && ok "a copy whose source is gone is removed" || no "stale excel copy kept"
 [ ! -e "$F/sub" ] && ok "a copy whose source was fixed is removed (and its empty folder)" || no "stale sub/ copy kept"
 [ "$(run --dir)" = "$S/cache/ewe/desktop-entries" ] && ok "--dir prints the copies' base" || no "--dir wrong"
+
+# icons: an entry's Icon name → the file hicolor (then pixmaps/) has, so the
+# shell can show an icon installed after Qt read the theme cache (0.55)
+H="$S/sys/icons/hicolor"; mkdir -p "$H/48x48/apps" "$H/256x256/apps" "$H/scalable/apps" "$S/sys/pixmaps" "$S/home/.local/share/icons/hicolor/64x64/apps"
+printf 'png' > "$H/48x48/apps/webby.png"; printf 'png' > "$H/256x256/apps/webby.png"
+printf 'svg' > "$H/scalable/apps/vecty.svg"; printf 'png' > "$H/48x48/apps/vecty.png"
+printf 'png' > "$S/sys/pixmaps/oldy.png"
+printf 'png' > "$S/home/.local/share/icons/hicolor/64x64/apps/mine.png"
+printf '[Desktop Entry]\nName=Webby\nIcon=webby\nType=Application\nExec=true\n' > "$SYS/webby.desktop"
+printf '[Desktop Entry]\nName=Vecty\nIcon=vecty\nType=Application\nExec=true\n[Desktop Action x]\nIcon=nope\n' > "$SYS/vecty.desktop"
+printf '[Desktop Entry]\nName=Oldy\nIcon=oldy\nType=Application\nExec=true\n' > "$SYS/oldy.desktop"
+printf '[Desktop Entry]\nName=Mine\nIcon=mine\nType=Application\nExec=true\n' > "$U/mine.desktop"
+printf '[Desktop Entry]\nName=Pathy\nIcon=/opt/pathy/icon.png\nType=Application\nExec=true\n' > "$SYS/pathy.desktop"
+printf '[Desktop Entry]\nName=Ghost\nIcon=ghost-icon\nType=Application\nExec=true\n' > "$SYS/ghost.desktop"
+icons="$(run | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["icons"]))')"
+ic() { echo "$icons" | python3 -c "import json,sys; print(json.load(sys.stdin).get('$1',''))"; }
+[ "$(ic webby)" = "$H/256x256/apps/webby.png" ] && ok "icons: the biggest hicolor bitmap" || no "icons: webby = $(ic webby)"
+[ "$(ic vecty)" = "$H/scalable/apps/vecty.svg" ] && ok "icons: scalable before any bitmap" || no "icons: vecty = $(ic vecty)"
+[ "$(ic oldy)" = "$S/sys/pixmaps/oldy.png" ] && ok "icons: pixmaps/ when hicolor has none" || no "icons: oldy = $(ic oldy)"
+[ "$(ic mine)" = "$S/home/.local/share/icons/hicolor/64x64/apps/mine.png" ] && ok "icons: the user's own icons folder" || no "icons: mine = $(ic mine)"
+[ -z "$(ic nope)" ] && ok "icons: an action's Icon is not the entry's" || no "icons: took an action's icon"
+[ -z "$(ic /opt/pathy/icon.png)" ] && ok "icons: a path is not looked up" || no "icons: looked up a path"
+[ -z "$(ic ghost-icon)" ] && ok "icons: a name nobody has is left out" || no "icons: ghost-icon = $(ic ghost-icon)"
 exit $fail

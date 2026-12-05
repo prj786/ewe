@@ -293,6 +293,33 @@ if isinstance(a, list) and "ewe-browser.desktop" in a and "ewe-web.desktop" not 
         mkdir -p "${_pin_stamp%/*}" && touch "$_pin_stamp"
     fi
     unset _pin_stamp _pins
+    # 0.55: the Electron ewe Browser's own "Start with ewe" entry (it wrote
+    # `ewe-browser --background` into apps.startup) kept that browser running
+    # at every login after ewe Web replaced it — ~740 MB doing nothing. Its
+    # startup entry goes, once (marker below); ewe-conf regenerates the file
+    # autostart.sh reads, and the account carries the removal to the other
+    # computers. The package stays — `pacman -Rns ewe-browser` drops it.
+    _sa_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/startup-ewe-browser.done"
+    if [ ! -e "$_sa_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ] && command -v ewe-conf >/dev/null 2>&1; then
+        _sa="$(ewe-conf get apps.startup 2>/dev/null | python3 -c '
+import json, sys
+try:
+    a = json.load(sys.stdin)
+except ValueError:
+    sys.exit()
+if not isinstance(a, list):
+    sys.exit()
+def old(e):
+    w = str(e.get("exec", "")).split()
+    return bool(w) and w[0].rsplit("/", 1)[-1] == "ewe-browser"
+b = [e for e in a if not (isinstance(e, dict) and old(e))]
+if len(b) != len(a):
+    print(json.dumps(b))
+')"
+        [ -n "$_sa" ] && ewe-conf set --no-hooks apps.startup "$_sa" >/dev/null 2>&1
+        mkdir -p "${_sa_stamp%/*}" && touch "$_sa_stamp"
+    fi
+    unset _sa_stamp _sa
 fi
 command -v update-desktop-database >/dev/null 2>&1 \
     && update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
