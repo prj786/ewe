@@ -194,6 +194,9 @@ QtObject {
     // older shell checks `("iconForClass" in Shell)` first.
     function entryForClass(cls) { return Globals.entryForClass(cls) }
     function iconForClass(cls, fallback) { return Globals.iconForClass(cls, fallback) }
+    // an app's Icon= value → an image source, icons installed after the shell
+    // started included (0.55); `fallback` as for iconForClass
+    function appIconPath(name, fallback) { return Globals.appIconPath(name, fallback) }
 
     // Actions: a plugin registers a named function (manifest dockItem.action
     // names one); the dock — or any other plugin — runs it with an anchor.

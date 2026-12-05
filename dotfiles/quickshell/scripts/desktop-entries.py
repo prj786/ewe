@@ -21,7 +21,21 @@ desktop-entry reader cannot do. One JSON line on stdout, exit 0 always.
    finds ewe Files on a Georgian desktop. `english` maps a desktop id to its
    plain Name, only for entries that carry a translated Name[…].
 
-Output: {"ok": true, "fixed": [<ids>], "english": {<id>: <Name>}, "dir": <copies' base>}
+3. Icons of apps installed while the shell runs. Qt reads an icon theme's
+   cache (icon-theme.cache) once, when the process looks up its first icon,
+   and keeps trusting that snapshot: an icon installed later is "not there"
+   even after gtk-update-icon-cache has run (proven with Qt 6 — only a new
+   theme search path drops the snapshot, and QML cannot set one). ewe Web,
+   installed by the 0.54 upgrade into a shell running since boot, showed a
+   generic icon in the dock, the launcher and the Overview until the next
+   sign-in; so did every app Komble or eep installed. `icons` maps every
+   entry's Icon name to the file the icon theme spec's hicolor fallback
+   would find (scalable first, then the biggest size; then pixmaps/). The
+   shell uses it only when Qt's own lookup comes back empty, so a themed
+   icon still wins (Globals.appIconPath).
+
+Output: {"ok": true, "fixed": [<ids>], "english": {<id>: <Name>},
+         "icons": {<Icon name>: <absolute file>}, "dir": <copies' base>}
 """
 import json
 import os
@@ -74,6 +88,67 @@ def entries(apps_dir):
 _GROUP = re.compile(r"^\[(.+)\]$")
 
 
+def icon_name(text):
+    """the Icon= of the [Desktop Entry] group, when it is a bare name"""
+    group = None
+    for line in text.splitlines():
+        line = line.strip()
+        m = _GROUP.match(line)
+        if m:
+            if group == "Desktop Entry":
+                break
+            group = m.group(1)
+            continue
+        if group == "Desktop Entry" and line.startswith("Icon") and "=" in line:
+            k, v = line.split("=", 1)
+            if k.strip() == "Icon":
+                v = v.strip()
+                # a path is used as it is; a name must be a plain file name
+                return v if v and "/" not in v else None
+    return None
+
+
+# hicolor's app icons, best first: scalable, then the biggest bitmap
+_SIZES = ["scalable"] + ["%dx%d" % (n, n) for n in (512, 256, 192, 128, 96, 72, 64, 48, 36, 32, 24, 22, 16)]
+
+
+def icon_bases():
+    """(icons/ folders, pixmaps/ folders) in the spec's order: ~/.icons,
+    $XDG_DATA_HOME/icons, then each $XDG_DATA_DIRS/icons"""
+    home = env_dir("XDG_DATA_HOME", os.path.join(HOME, ".local", "share"))
+    rest = os.environ.get("XDG_DATA_DIRS", "") or "/usr/local/share:/usr/share"
+    dirs, seen = [], set()
+    for d in [home] + rest.split(":"):
+        if not d or not os.path.isabs(d):
+            continue
+        d = os.path.normpath(d)
+        if d in seen or d == os.path.normpath(FIX_BASE):
+            continue
+        seen.add(d)
+        dirs.append(d)
+    icons = [os.path.join(HOME, ".icons")] + [os.path.join(d, "icons") for d in dirs]
+    return [i for i in icons if os.path.isdir(os.path.join(i, "hicolor"))], \
+           [p for p in (os.path.join(d, "pixmaps") for d in dirs) if os.path.isdir(p)]
+
+
+def find_icon(name, icons, pixmaps):
+    """the file hicolor (then pixmaps/) has for an icon name, or None"""
+    stem, ext = os.path.splitext(name)
+    names = [name] if ext.lower() in (".png", ".svg", ".xpm") else [name + ".svg", name + ".png"]
+    for size in _SIZES:
+        for base in icons:
+            for n in names:
+                f = os.path.join(base, "hicolor", size, "apps", n)
+                if os.path.isfile(f):
+                    return f
+    for base in pixmaps:
+        for n in names + ([] if ext else [name + ".xpm"]):
+            f = os.path.join(base, n)
+            if os.path.isfile(f):
+                return f
+    return None
+
+
 def english_name(text):
     """the plain Name of the [Desktop Entry] group, when a Name[…] exists"""
     group, name, translated = None, None, False
@@ -118,6 +193,7 @@ def write_if_changed(path, data):
 
 def main():
     seen, fixed, english, keep = set(), [], {}, set()
+    wanted = set()
     for apps in data_dirs():
         if not os.path.isdir(apps):
             continue
@@ -135,9 +211,13 @@ def main():
                 keep.add(rel)
                 write_if_changed(os.path.join(FIX_APPS, rel), fixed_bytes(data))
                 data = fixed_bytes(data)
-            name = english_name(data.decode("utf-8", "replace"))
+            text = data.decode("utf-8", "replace")
+            name = english_name(text)
             if name:
                 english[did] = name
+            icon = icon_name(text)
+            if icon:
+                wanted.add(icon)
     # copies whose source is gone, fixed, or shadowed now
     if os.path.isdir(FIX_APPS):
         for root, _dirs, files in os.walk(FIX_APPS, topdown=False):
@@ -153,14 +233,20 @@ def main():
                     os.rmdir(root)
                 except OSError:
                     pass
-    return {"ok": True, "fixed": fixed, "english": english, "dir": FIX_BASE}
+    icons = {}
+    bases, pixmaps = icon_bases()
+    for icon in sorted(wanted):
+        f = find_icon(icon, bases, pixmaps)
+        if f:
+            icons[icon] = f
+    return {"ok": True, "fixed": fixed, "english": english, "icons": icons, "dir": FIX_BASE}
 
 
 if __name__ == "__main__":
     try:
         res = main()
     except Exception as e:  # noqa: BLE001 — the shell only ever reads JSON
-        res = {"ok": False, "error": str(e), "fixed": [], "english": {}, "dir": FIX_BASE}
+        res = {"ok": False, "error": str(e), "fixed": [], "english": {}, "icons": {}, "dir": FIX_BASE}
     if "--dir" in sys.argv[1:]:
         print(FIX_BASE)
     else:

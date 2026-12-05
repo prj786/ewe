@@ -83,7 +83,7 @@ Scope {
     // bar can fall back to the bold name text (icon-instead-of-name design).
     function appIcon() {
         var e = Globals.entryForClass(bar.appClass())
-        return (e && e.icon) ? Quickshell.iconPath(e.icon, true) : ""
+        return (e && e.icon) ? Globals.appIconPath(e.icon, true) : ""
     }
     // ── calendar "something is near": a timed event starts within the hour
     //    (or is running right now). Re-checked on every clock tick — a binding

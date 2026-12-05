@@ -2147,7 +2147,7 @@ Scope {
                                         color: eMa.pressed ? Theme.surfacePressed : choice.isCur ? Theme.accentSubtle : eMa.containsMouse ? Theme.surfaceHover : "transparent"
                                         Row {
                                             anchors.left: parent.left; anchors.leftMargin: Theme.spaceS; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.spaceS + Theme.spaceXs
-                                            Image { anchors.verticalCenter: parent.verticalCenter; width: Theme.iconLg; height: Theme.iconLg; sourceSize.width: 2 * Theme.iconLg; sourceSize.height: 2 * Theme.iconLg; mipmap: true; source: choice.entry && choice.entry.icon ? Quickshell.iconPath(choice.entry.icon, "application-x-executable") : Quickshell.iconPath("application-x-executable") }
+                                            Image { anchors.verticalCenter: parent.verticalCenter; width: Theme.iconLg; height: Theme.iconLg; sourceSize.width: 2 * Theme.iconLg; sourceSize.height: 2 * Theme.iconLg; mipmap: true; source: Globals.appIconPath(choice.entry ? choice.entry.icon : "", "application-x-executable") }
                                             TBody { anchors.verticalCenter: parent.verticalCenter; text: choice.entry ? (choice.entry.name || choice.modelData) : choice.modelData; font.weight: choice.isCur ? Theme.fontWeightMedium : Theme.type.body.weight }
                                         }
                                         Text { anchors.right: parent.right; anchors.rightMargin: Theme.spaceS; anchors.verticalCenter: parent.verticalCenter; visible: choice.isCur; text: Theme.icCheck; font.family: Theme.fontIcons; font.pixelSize: Theme.iconMd; color: Theme.accentText }
@@ -3000,7 +3000,7 @@ Scope {
                                     anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                                     width: Theme.iconLg; height: Theme.iconLg
                                     visible: source !== ""
-                                    source: saRow.modelData.icon ? Quickshell.iconPath(saRow.modelData.icon, true) : ""
+                                    source: saRow.modelData.icon ? Globals.appIconPath(saRow.modelData.icon, true) : ""
                                     sourceSize.width: 2 * Theme.iconLg; sourceSize.height: 2 * Theme.iconLg; mipmap: true
                                 }
                                 Column {
@@ -3061,7 +3061,7 @@ Scope {
                                         id: saResIc
                                         anchors.left: parent.left; anchors.leftMargin: Theme.spaceS; anchors.verticalCenter: parent.verticalCenter
                                         width: Theme.iconLg; height: Theme.iconLg
-                                        source: saRes.modelData.icon ? Quickshell.iconPath(saRes.modelData.icon, true) : ""
+                                        source: saRes.modelData.icon ? Globals.appIconPath(saRes.modelData.icon, true) : ""
                                         sourceSize.width: 2 * Theme.iconLg; sourceSize.height: 2 * Theme.iconLg; mipmap: true
                                     }
                                     TBody {
