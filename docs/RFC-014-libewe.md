@@ -3,9 +3,10 @@
 **Status:** ACCEPTED 2026-12-05 (owner: "now i want you to work on toolkit like
 libewe which will be based on iced rust framework … follow [System76's]
 steps. but everything must be ewe specific. we need everything that toolkit
-can do. so will rebuild apps on it. later."). Phase 0 (the foundation) is
-BUILT in `prj786/libewe` (local, not pushed yet); Phase 1 (the rest of the
-components) is in progress on branches. No app is ported yet.
+can do. so will rebuild apps on it. later."). Phase 0 (the foundation) and
+Phase 1 (every app-side component, focus, motion, desktop integration) are
+BUILT and merged in `libewe` (local, not pushed yet; 187 tests). A review
+pass is running. No app is ported yet.
 **Repos touched:** a new repo `libewe` (two crates and a gallery). Nothing
 in `ewe` changes until an app is ported; this RFC and the vault are the only
 edits there.
@@ -138,17 +139,19 @@ Hebrew and CJK fall back to the system's Noto faces.
 
 ### 4.5 The components
 
-One module per card in `design/system/components/`. Built in Phase 0:
+One module per card in `design/system/components/`. **All built on
+2026-12-05** (Phase 0 by hand, Phase 1 by five parallel agents — Fable for
+the focus layer, Opus for the rest — then merged and reviewed). Phase 0:
 Button, Icon button (+ tooltip), List well, List row, Section header,
-Side navigation, Header bar, Page, App shell, the type scale, icons. Phase 1
-(in progress): form controls (TextField, SearchField, Textarea, Select,
+Side navigation, Header bar, Page, App shell, the type scale, icons. Phase 1: form controls (TextField, SearchField, Textarea, Select,
 Combobox, NumberStepper, Switch, Checkbox, Radio, Slider, SegmentedControl,
 ButtonGroup, ShortcutRecorder, AccentPicker), display (Badge, Tag, Kbd,
 Divider, InlineAlert, Card, EmptyState, Link, KeyValue, Avatar, Breadcrumb,
 Spinner, ProgressBar, ProgressRing, Meter, Skeleton, StepIndicator,
 Accordion, Tabs, Table), overlays (Menu, MenuButton, ContextMenu, Popover,
-rich Tooltip, Dialog, Sheet, Toast + Toaster, Calendar, DateTimePicker,
-FileDropZone), keyboard focus (rings, Tab, arrows, Enter/Space) and text
+rich Tooltip, Dialog + modal, Sheet, Toast + Toaster, Calendar, date and
+time pickers, FileDropZone — real anchored iced overlays that flip and
+clamp, escape scrollables, and block what is under a modal), keyboard focus (rings, Tab, arrows, Enter/Space) and text
 ellipsis — iced 0.14 has neither — and motion (a frame clock that only ticks
 while something animates; OutCubic/InOutCubic; Reduce motion = no motion).
 Shell-only cards (Bar, Dock, Lock, OSD, Overview, Quick settings …) are not
@@ -184,7 +187,7 @@ portal path, every IPC verb.
 | phase | what | check |
 |---|---|---|
 | **0 — foundation** (BUILT 2026-12-05) | tokens crate, Theme + every Catalog, fonts, icons, type scale, Button/IconButton/List/SideNav/HeaderBar/Page/AppShell, runtime, gallery, `ewe-shot` | 16 tests; the gallery in Ewe Dark and Light matches the cards |
-| **1 — every component** (in progress) | §4.5's list, focus + ellipsis, motion, desktop integration | each card's states in both schemes (shots), keyboard-only walk of the gallery, `iced_test` tests |
+| **1 — every component** (BUILT 2026-12-05; review pass running) | §4.5's list, focus + ellipsis, motion, desktop integration | each card's states in both schemes (shots), keyboard-only walk of the gallery, `iced_test` tests |
 | **2 — on a real desktop** (started 2026-12-05: §7) | run the gallery nested and on the dev box: idle RAM, start-up time, wgpu vs tiny-skia, fractional scale, a hidden-workspace Vulkan stall check, theme change live | numbers recorded in §7; owner looks at it |
 | **3 — the first app** | port **ewe Sync** first: smallest Svelte app, an App shell with a rail, no web content | feature parity list signed off; RAM/start-up before vs after |
 | **4 — the rest, one by one** | Settings, Komble, Safe, Mobile, then Files/Viewer; Mail and Player last (§8) | per app, same as 3 |
@@ -245,3 +248,26 @@ portal path, every IPC verb.
   cosmic-text 0.19, accesskit 0.22 fork.
 - Layer-shell on upstream iced exists (`iced_exwlshell` 0.21.4) — not needed.
 - Hyprland 0.57's xdg-decoration always answers `MODE_SERVER_SIDE`.
+
+## 11. What Phase 1 decided on the way (for the record)
+
+- **Keyboard focus is libewe's own layer** (`ewe::focus`): a `focusable`
+  wrapper that speaks iced's focus operations, a `scope` the runtime wraps
+  every view in (Tab/Shift+Tab/Escape run synchronously in the widget tree,
+  so `iced_test` can test them), and `group`s for arrow keys. Rings only for
+  keyboard focus.
+- **Text ellipsis** is a widget that measures with the renderer's paragraph
+  and cuts on a grapheme boundary (Georgian, CJK, emoji safe).
+- **Motion** (`ewe::motion`): a `Tween` on the token durations/easings and
+  self-animating canvases that ask for frames only while visible and moving;
+  Reduce motion stops what the cards say stops (shimmer) and slows what they
+  say slows (spinners).
+- **Translations are Fluent** (`ewe::tr!`), catalogues embedded with an
+  override folder `<data dir>/ewe/i18n/<lang>/<domain>.ftl`; libewe's own
+  strings ship in English and a Georgian draft (needs a native read). The
+  display language is the machine's locale, never `ewe.conf` (as the shell).
+- **Portals over zbus directly** (no `ashpd`: it would pull `url` + ICU).
+- **App state** (window size, last page) in `$XDG_STATE_HOME/<app id>/`;
+  what you want back after a restore goes in `ewe.conf` (through `ewe-conf`).
+- New dependencies: `jiff` (dates), `unicode-segmentation`, `toml`,
+  `fluent-bundle`, `roxmltree`, `percent-encoding`, `futures-lite`.
