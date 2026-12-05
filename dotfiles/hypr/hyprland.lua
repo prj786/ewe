@@ -196,6 +196,11 @@ hl.config({
         -- workspace. Token-less requests and every X11 app only mark the
         -- window urgent (the x11-activate-urgent-only rule below). 0.43.
         focus_on_activate = true,
+        -- A shell that dies or restarts while the session is locked may lock
+        -- it again (Lock.qml takes the lock back when logind says the session
+        -- is locked). Without this Hyprland refuses the new lock and the
+        -- "lockscreen app died" picture stays until a TTY rescue (2026-12).
+        allow_session_lock_restore = true,
     },
 
     -- Cursor on Lunar Lake / Arc 140V (`xe` driver). Two failure modes exist:

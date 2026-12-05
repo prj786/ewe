@@ -112,11 +112,13 @@ QtObject {
         case "sleep":
             if (e.starting) {
                 ld.preparingForSleep = true
+                ld._holds = 0; ld._readyAsked = false
                 if (e.delayMs) ld.delayMs = e.delayMs
                 Log.info("logind", "PrepareForSleep(true) — holding the delay for up to", ld.delayMs + "ms")
                 ld.aboutToSleep()
             } else {
                 ld.preparingForSleep = false
+                ld._holds = 0; ld._readyAsked = false
                 ld.inhibited = true          // the bridge re-takes it on resume
                 Log.info("logind", "PrepareForSleep(false) — resumed")
                 ld.resumed()
@@ -168,8 +170,31 @@ QtObject {
     // Tell logind we are done preparing and it may suspend now. Call this from
     // every aboutToSleep() consumer — the bridge's timer is a backstop, not a
     // plan (waiting it out delays the suspend by the full window every time).
+    //
+    // A consumer that needs a moment (Lid lights a blanked panel so the wake
+    // has a display) calls holdSleep() from its aboutToSleep() handler and
+    // releaseSleep() when done. sleepReady() therefore waits for the end of
+    // this event-loop turn — every handler of the signal has run, and taken
+    // its hold, by then — and for the last hold to go.
+    property int _holds: 0
+    property bool _readyAsked: false
     function sleepReady() {
         if (!ld.preparingForSleep) return
+        ld._readyAsked = true
+        Qt.callLater(ld._flushReady)
+    }
+    function holdSleep() {
+        if (!ld.preparingForSleep) return false
+        ld._holds++
+        return true
+    }
+    function releaseSleep() {
+        if (ld._holds > 0) ld._holds--
+        ld._flushReady()
+    }
+    function _flushReady() {
+        if (!ld.preparingForSleep || !ld._readyAsked || ld._holds > 0) return
+        ld._readyAsked = false
         ld.inhibited = false
         ld.send({ cmd: "sleepReady" })
     }

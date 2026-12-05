@@ -95,7 +95,24 @@ Scope {
             root.locked = true
             Logind.sleepReady()
         }
+        // A shell that starts while logind says the session is LOCKED is a
+        // shell that died (or reloaded) under its own lock: Hyprland keeps the
+        // session locked and paints "the lockscreen app died" until a lock
+        // client returns (misc.allow_session_lock_restore lets this one take it
+        // back). So lock again — once, on the bridge's first hello, never on a
+        // later echo of our own setLockedHint.
+        function onBridgeUpChanged() {
+            if (!Logind.bridgeUp || root._restoreChecked) return
+            root._restoreChecked = true
+            Qt.callLater(function () {   // hello sets lockedHint after bridgeUp
+                if (Logind.lockedHint && !root.locked) {
+                    Log.warn("lock", "logind says the session is locked — taking the lock back")
+                    root.locked = true
+                }
+            })
+        }
     }
+    property bool _restoreChecked: false
     // One source of truth for "is the screen locked": OUR property, which the
     // WlSessionLock follows via binding. quickshell 0.3.1's WlSessionLock.locked
     // reads back what you set but emits no change signal, so anything bound to

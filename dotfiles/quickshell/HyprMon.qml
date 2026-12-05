@@ -97,7 +97,7 @@ QtObject {
     // committed profile for this monitor set (primary is a shell concept —
     // Hyprland/Wayland have none; it anchors auto-arrange at 0,0).
     function snapshot() {
-        var out = (monitors || []).map(specFromMonitor)
+        var out = realMonitors().map(specFromMonitor)
         var prof = profiles[keyFor(out)]
         if (prof) {
             for (var i = 0; i < out.length; i++)
@@ -117,23 +117,38 @@ QtObject {
 
     function matchId(s) { return s.desc !== "" ? s.desc : s.name }
     function keyFor(specs) { return specs.map(matchId).sort().join(" || ") }
-    function currentKey() { return keyFor((monitors || []).map(specFromMonitor)) }
+    function currentKey() { return keyFor(realMonitors().map(specFromMonitor)) }
+    // Hyprland's stand-in while NO real output is enabled (`FALLBACK`, a
+    // headless output it makes itself): a wake into a dark desk — the panel
+    // blanked by the lid, the dock unplugged while asleep — lists it beside
+    // the panel. It is no display: it must not change the monitor set's key
+    // (the saved layout was missed), count as an external (Lid.docked), or
+    // be saved in a profile.
+    function isPlaceholder(name) { return String(name || "") === "FALLBACK" }
+    function realMonitors() { return (monitors || []).filter(function (m) { return !mgr.isPlaceholder(m.name) }) }
     function modeRes(mode) { return String(mode).split("@")[0] }
     function modeHz(mode) { var p = String(mode).split("@"); return p.length > 1 ? parseFloat(p[1]) : 60 }
 
     // ── Lua generation ────────────────────────────────────────────────────────
     function luaEsc(s) { return String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') }
-    // the argument table for hl.monitor{} — shared by live apply and monitors.lua
+    // the argument table for hl.monitor{} — shared by live apply and monitors.lua.
+    // Hyprland 0.57's hl.monitor() MERGES into the rule it already holds for
+    // that output: a key left out keeps its old value. So an enabled spec says
+    // `disabled = false` and its transform out loud — without them the saved
+    // layout could never relight a panel the lid had blanked (the rule kept
+    // `disabled = true`: the black built-in screen after opening a docked
+    // laptop, 2026-12), take a rotation back to 0, or end a mirror.
     function luaArgs(s) {
         var out = s.desc !== "" ? "desc:" + s.desc : s.name
         var L = '{ output = "' + luaEsc(out) + '"'
         if (s.disabled) return L + ", disabled = true }"
-        L += ', mode = "' + s.mode + '", position = "' + s.x + "x" + s.y + '", scale = ' + s.scale
-        if (s.transform) L += ", transform = " + s.transform
+        L += ', disabled = false, mode = "' + s.mode + '", position = "' + s.x + "x" + s.y + '", scale = ' + s.scale
+        L += ", transform = " + (s.transform || 0)
         L += ", vrr = " + (s.vrr ? 1 : 0)
         // always explicit: omitting bitdepth would leave a live 10-bit output at 10
         L += ", bitdepth = " + (s.bitdepth === 10 ? 10 : 8)
-        if (s.mirror !== "") L += ', mirror = "' + luaEsc(s.mirror) + '"'
+        // always said: "" clears a mirror (verified in the nest, Hyprland 0.57)
+        L += ', mirror = "' + luaEsc(s.mirror || "") + '"'
         return L + " }"
     }
 
@@ -238,7 +253,9 @@ QtObject {
     }
     property Process _lidProbe: Process {
         running: true
-        command: ["sh", "-c", "cat /proc/acpi/button/lid/*/state 2>/dev/null | head -1"]
+        // EWE_LID_STATE=<file> (tests): read that instead of ACPI — the nested
+        // harness fakes the lid, and the dev laptop's real one says "open"
+        command: ["sh", "-c", "cat ${EWE_LID_STATE:-/proc/acpi/button/lid/*/state} 2>/dev/null | head -1"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var t = this.text
