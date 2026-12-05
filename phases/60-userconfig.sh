@@ -146,6 +146,29 @@ if isinstance(a, list) and "ewe-browser.desktop" in a and "ewe-web.desktop" not 
             [ -n "$pins" ] && run ewe-conf set apps.pinned "$pins" >/dev/null 2>&1
             if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${pin_stamp%/*}"; touch "$pin_stamp"; fi
         fi
+        # 0.55: the Electron ewe Browser's own "Start with ewe" entry kept it
+        # running at every login after ewe Web replaced it (~740 MB doing
+        # nothing): it goes, once (marker below) — packaging/ewe-setup's twin.
+        local sa_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/startup-ewe-browser.done"
+        if [ ! -e "$sa_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ] && command -v ewe-conf >/dev/null 2>&1; then
+            local sa="$(ewe-conf get apps.startup 2>/dev/null | python3 -c '
+import json, sys
+try:
+    a = json.load(sys.stdin)
+except ValueError:
+    sys.exit()
+if not isinstance(a, list):
+    sys.exit()
+def old(e):
+    w = str(e.get("exec", "")).split()
+    return bool(w) and w[0].rsplit("/", 1)[-1] == "ewe-browser"
+b = [e for e in a if not (isinstance(e, dict) and old(e))]
+if len(b) != len(a):
+    print(json.dumps(b))
+')"
+            [ -n "$sa" ] && run ewe-conf set --no-hooks apps.startup "$sa" >/dev/null 2>&1
+            if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${sa_stamp%/*}"; touch "$sa_stamp"; fi
+        fi
     fi
 
 

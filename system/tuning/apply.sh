@@ -16,6 +16,11 @@
 #                                 (2026-11-08: GameMode's boosts for wheel —
 #                                 its own rule wants a group nobody is in;
 #                                 harmless while GameMode is not installed)
+#   70-ewe-hibernate.tmpfiles.conf → /etc/tmpfiles.d/70-ewe-hibernate.conf
+#                                 (2026-12-05: lz4 + an image of at most a
+#                                 third of RAM — the size is this machine's,
+#                                 from /proc/meminfo; harmless without
+#                                 hibernation)
 # The memory pair is written only when zram is configured
 # (/etc/systemd/zram-generator.conf) — the values are zram's, and zswap is
 # worth keeping on a machine whose only swap is a disk.
@@ -37,6 +42,7 @@ TMPF="$R/etc/tmpfiles.d/70-ewe-memory.conf"
 JOURNAL="$R/etc/systemd/journald.conf.d/70-ewe.conf"
 PLOCATE="$R/etc/systemd/system/plocate-updatedb.timer.d/70-ewe.conf"
 POLKIT="$R/etc/polkit-1/rules.d/70-ewe-gamemode.rules"
+HIB="$R/etc/tmpfiles.d/70-ewe-hibernate.conf"
 
 say() { echo ":: ewe: $*"; }
 
@@ -60,12 +66,24 @@ drop() {
 
 live() { [ "$LIVE" = 1 ] && "$@" >/dev/null 2>&1; }
 
+# the hibernation drop-in for THIS machine (a third of its RAM) → $1;
+# 1 = no RAM figure (then nothing is installed)
+hib_render() {
+    kb="$(awk '/^MemTotal:/ { print $2; exit }' "$R/proc/meminfo" 2>/dev/null)"
+    case "$kb" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$kb" -gt 0 ] || return 1
+    sed "s/@IMAGE_SIZE@/$(( kb * 1024 / 3 ))/" "$SRC/70-ewe-hibernate.tmpfiles.conf" > "$1"
+}
+HIB_NEW="$(mktemp 2>/dev/null || echo "/tmp/ewe-hibernate.$$")"
+trap 'rm -f "$HIB_NEW"' EXIT
+
 if [ "$REMOVE" = 1 ]; then
     drop "$SRC/70-ewe-memory.sysctl.conf" "$SYSCTL" && say "removed the zram memory tuning (kernel defaults after the next boot)"
     drop "$SRC/70-ewe-memory.tmpfiles.conf" "$TMPF" && say "removed the zswap/huge-page switches (kernel defaults after the next boot)"
     drop "$SRC/70-ewe-journald.conf" "$JOURNAL" && say "removed the journal size cap"
     drop "$SRC/plocate-updatedb.timer.conf" "$PLOCATE" && { live systemctl daemon-reload; say "removed the file-index boot delay"; }
     drop "$SRC/70-ewe-gamemode.rules" "$POLKIT" && say "removed the GameMode permission"
+    hib_render "$HIB_NEW" && drop "$HIB_NEW" "$HIB" && say "removed the hibernation tuning (kernel defaults after the next boot)"
     exit 0
 fi
 
@@ -89,5 +107,9 @@ fi
 # polkit watches its rules folder: no reload needed
 if put "$SRC/70-ewe-gamemode.rules" "$POLKIT"; then
     say "games: GameMode may boost the CPU and turn split-lock mitigation off for wheel users"
+fi
+if hib_render "$HIB_NEW" && put "$HIB_NEW" "$HIB"; then
+    live systemd-tmpfiles --create "$HIB"
+    say "hibernation: lz4 and an image of at most a third of RAM — waking from a long sleep is faster"
 fi
 exit 0

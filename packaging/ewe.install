@@ -245,6 +245,12 @@ post_upgrade() {
 :: ewe payload updated. Each user's desktop refreshes itself at next login
 :: (or run `ewe-setup` now and restart the shell).
 EOF
+    # 0.55: nothing starts the Electron ewe Browser any more (ewe Web replaced
+    # it in 0.54); when nothing else needs it, say how to free the space. A
+    # scriptlet never removes a package itself.
+    if pacman -Qdtq 2>/dev/null | grep -qx ewe-browser; then
+        echo ":: ewe: the old ewe Browser is no longer used — remove it with: sudo pacman -Rns ewe-browser"
+    fi
 }
 
 pre_remove() {

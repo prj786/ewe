@@ -37,8 +37,7 @@ ionice -c3 -p $$ >/dev/null 2>&1
 
 for f in \
     /usr/lib/ewe-web/libxul.so /usr/lib/ewe-web/omni.ja /usr/lib/ewe-web/browser/omni.ja \
-    /usr/lib/ewe-web/ewe-web /usr/lib/ewe-browser/ewe-browser /usr/lib/ewe-browser/resources.pak \
-    /usr/lib/ewe-browser/resources/app.asar \
+    /usr/lib/ewe-web/ewe-web \
     /usr/lib/libwebkitgtk-6.0.so* /usr/lib/libwebkit2gtk-4.1.so* \
     /usr/bin/ewe-files-app /usr/bin/ewe-player /usr/bin/ewe-viewer \
     /usr/bin/komble /usr/bin/ewe-settings /usr/bin/ewe-sync \

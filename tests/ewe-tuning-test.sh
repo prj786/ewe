@@ -15,7 +15,14 @@ R="$SB/root"
 
 check "sh -n apply.sh" "sh -n $A"
 
-# no zram → only the journal + plocate drop-ins
+# no RAM figure in the sandbox yet → no hibernation drop-in
+out="$(sh $A)"; rc=$?
+check "no meminfo: no hibernation file" "[ ! -e $R/etc/tmpfiles.d/70-ewe-hibernate.conf ]"
+sh $A --remove >/dev/null
+# 30 GiB of RAM, like the owner's laptop
+mkdir -p "$R/proc"; printf 'MemTotal:       31457280 kB\nMemFree:  1000 kB\n' > "$R/proc/meminfo"
+
+# no zram → only the journal + plocate drop-ins (+ hibernation)
 out="$(sh $A)"; rc=$?
 check "exit 0 (no zram)" "[ $rc = 0 ]"
 check "no zram: no sysctl file" "[ ! -e $R/etc/sysctl.d/70-ewe-memory.conf ]"
@@ -24,6 +31,11 @@ check "journald cap installed" "cmp -s system/tuning/70-ewe-journald.conf $R/etc
 check "plocate drop-in installed" "cmp -s system/tuning/plocate-updatedb.timer.conf $R/etc/systemd/system/plocate-updatedb.timer.d/70-ewe.conf"
 check "GameMode polkit rule installed (wheel, the four helpers)" "cmp -s system/tuning/70-ewe-gamemode.rules $R/etc/polkit-1/rules.d/70-ewe-gamemode.rules && grep -q 'isInGroup(\"wheel\")' system/tuning/70-ewe-gamemode.rules && [ \$(grep -c 'com.feralinteractive.GameMode.[a-z-]*-helper' system/tuning/70-ewe-gamemode.rules) = 4 ]"
 check "says what it changed" "printf '%s' \"\$out\" | grep -q 'journal is capped'"
+H="$R/etc/tmpfiles.d/70-ewe-hibernate.conf"
+check "hibernation: lz4" "grep -qx 'w /sys/module/hibernate/parameters/compressor - - - - lz4' $H"
+check "hibernation: image cap = a third of RAM" "grep -qx 'w /sys/power/image_size - - - - $(( 31457280 * 1024 / 3 ))' $H"
+check "hibernation: no placeholder left" "! grep -q '@IMAGE_SIZE@' $H"
+check "hibernation: says so" "printf '%s' \"\$out\" | grep -q 'hibernation: lz4'"
 
 # zram configured → the memory pair too; second run is silent
 mkdir -p "$R/etc/systemd"; printf '[zram0]\n' > "$R/etc/systemd/zram-generator.conf"
@@ -54,6 +66,7 @@ check "--remove deletes our tmpfiles file" "[ ! -e $R/etc/tmpfiles.d/70-ewe-memo
 check "--remove deletes the journald cap" "[ ! -e $R/etc/systemd/journald.conf.d/70-ewe.conf ]"
 check "--remove deletes the plocate drop-in and its dir" "[ ! -e $R/etc/systemd/system/plocate-updatedb.timer.d ]"
 check "--remove deletes the GameMode rule" "[ ! -e $R/etc/polkit-1/rules.d/70-ewe-gamemode.rules ]"
+check "--remove deletes the hibernation tuning" "[ ! -e $R/etc/tmpfiles.d/70-ewe-hibernate.conf ]"
 sh $A --remove >/dev/null; rc=$?
 check "--remove twice: exit 0" "[ $rc = 0 ]"
 
