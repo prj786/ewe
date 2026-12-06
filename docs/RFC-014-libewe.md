@@ -318,7 +318,8 @@ at the pointer), `bounded` (min/max sizes), borderless fields, `vector_icon`
 with its shadow damage fixed, which apps patch in until iced ships it.
 
 Learned on the way: the software renderer (tiny-skia) is the right default
-for a window of text, icons and thumbnails — 3× faster to the first frame and
-a seventh of the memory of wgpu on Mesa — but it wants `opt-level = 3`, and
+for a window of text, icons and thumbnails — 134 ms to the first painted
+folder and 29 MB, against 332 ms and 69 MB for wgpu on the Intel GPU — but it
+wants `opt-level = 3`, and
 video through it costs about half a core at 1080p (a GStreamer `waylandsink`
 subsurface is the way out, for ewe Player too).
