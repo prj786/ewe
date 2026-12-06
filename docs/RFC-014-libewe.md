@@ -298,3 +298,27 @@ portal path, every IPC verb.
   table was divided by the speed twice, and Reduce motion zeroed fades —
   durations are now read as written and movement goes through
   `Motion::travel`.
+
+## 13. The first app: ewe Files (2026-12-06)
+
+ewe Files (`ewe-files-app`, in `prj786/ewe-apps`) is the first ewe app rebuilt
+on libewe, released as ewe-apps 0.8.0-beta: the same design, binary, flags,
+`FileManager1` name and files on disk as the Tauri 0.7.0, with the Rust back
+end kept as `ewe-files-core`. Measured back to back on one machine (release,
+headless cage): a painted folder in 250 ms instead of 872 ms, 28 MB PSS
+instead of 316 MB, 60 fps while scrolling 10 000 entries. The plan, the
+architecture and every measurement are in `ewe-apps/docs/FILES-LIBEWE.md`.
+
+What the port added to libewe: `transfer` (Wayland drag and drop in and out
+and the files clipboard, on a worker that joins the app's `wl_display` —
+winit 0.30 has no Wayland data device), `menu_at` (a menu opened by the app
+at the pointer), `bounded` (min/max sizes), borderless fields, `vector_icon`
+(Lucide as paths with a stroke and a fill), `Images::state`, a stretching
+`virtual_grid`, and `third_party/iced_tiny_skia`: iced's software renderer
+with its shadow damage fixed, which apps patch in until iced ships it.
+
+Learned on the way: the software renderer (tiny-skia) is the right default
+for a window of text, icons and thumbnails — 3× faster to the first frame and
+a seventh of the memory of wgpu on Mesa — but it wants `opt-level = 3`, and
+video through it costs about half a core at 1080p (a GStreamer `waylandsink`
+subsurface is the way out, for ewe Player too).
