@@ -246,5 +246,9 @@ zram-generator
 # when it has to build paru from source, and everything in aur.list is served
 # prebuilt from the [ewe] repo. cmake/meson are in dev.list (--dev).
 pacman-contrib          # checkupdates — the only safe update listing (Komble Updates view needs it)
+fakeroot                # checkupdates runs `fakeroot -- pacman -Sy` into its own DB and stops with
+                        # "Cannot find the fakeroot binary" without it. base-devel brought it until
+                        # 0.44 (decision 57); since then a fresh install's bar count, Welcome and
+                        # Komble's Updates all said "up to date" with updates waiting (0.55.1)
 expac                   # fast sync-DB dump — Komble's Browse descriptions come from it
 nextcloud-client        # RFC-005/006: nextcloudcmd is the folder-sync engine of the first-party account app (ewe-sync); the client's own GUI is not used
