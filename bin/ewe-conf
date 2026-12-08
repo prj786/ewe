@@ -2855,6 +2855,10 @@ def _domain(dotted):
                 # spelling: read by the apps themselves (ewe Browser watches
                 # the file) — nothing to generate, no theme rebuild
                 "language": "language",
+                # RFC-016: ewe-shell's module placement (the shell watches
+                # the file) — store only; an unknown desktop table would
+                # rebuild the theme and reload Hyprland
+                "place": "place",
                 }.get(parts[1], None)
     if parts[0] == "apps":
         return "apps"

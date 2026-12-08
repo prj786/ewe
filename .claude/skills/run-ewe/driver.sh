@@ -250,6 +250,10 @@ except Exception: pass" 2>/dev/null)"
     HYPRLAND_INSTANCE_SIGNATURE="$nestsig" hyprctl output create headless SHOT >/dev/null 2>&1
     sleep 0.5
     HYPRLAND_INSTANCE_SIGNATURE="$nestsig" hyprctl eval 'hl.monitor({ output = "WAYLAND-1", disabled = true })' >/dev/null 2>&1
+    # …and in the config too: a reload (ewe-conf's hooks run `hyprctl reload`
+    # in the nest) re-reads hypr-min.lua and would turn the window's output
+    # back on — the nest's window then showed on the HOST's desktop
+    echo 'hl.monitor({ output = "WAYLAND-1", disabled = true })' >> "$WORK/hypr-min.lua"
     sleep 0.5
     shotout=SHOT
   fi
@@ -258,8 +262,38 @@ except Exception: pass" 2>/dev/null)"
   # The nested shell otherwise shares the host session bus + keyring, so panels
   # fill with the real user's calendar/mail/MPRIS/tray — exactly what must NOT
   # be in a README screenshot. A private bus renders every pane signed-out/empty.
+  # That bus must not be able to start the accessibility bus: activated there
+  # with the host's DISPLAY, at-spi-bus-launcher binds the LIVE session's
+  # $XDG_RUNTIME_DIR/at-spi/bus_0 and repoints :0's AT_SPI_BUS (found
+  # 2026-12-08). So the private bus gets every stock service except
+  # org.a11y.Bus, and the shell under it runs without DISPLAY.
   local qs_wrap=()
-  [ "${HS_PRIVATE_BUS:-0}" = "1" ] && command -v dbus-run-session >/dev/null && qs_wrap=(dbus-run-session --)
+  if [ "${HS_PRIVATE_BUS:-0}" = "1" ] && command -v dbus-run-session >/dev/null; then
+    local bdir="$WORK/dbus-private" svc
+    rm -rf "$bdir"; mkdir -p "$bdir/services"
+    for svc in /usr/share/dbus-1/services/*.service /usr/local/share/dbus-1/services/*.service; do
+      [ -e "$svc" ] || continue
+      case "${svc##*/}" in org.a11y.*) continue ;; esac
+      ln -sf "$svc" "$bdir/services/${svc##*/}"
+    done
+    cat > "$bdir/session.conf" <<CONF
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <keep_umask/>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  <servicedir>$bdir/services</servicedir>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+CONF
+    qs_wrap=(env -u DISPLAY dbus-run-session --config-file="$bdir/session.conf" --)
+  fi
   # HS_NO_APPS=1: the shell sees a PATH without Komble, ewe-settings and
   # ewe-sync, so their entry points open the in-shell fallbacks (the
   # AppStore and Settings panels) instead of launching the installed apps.
@@ -395,8 +429,14 @@ cmd_open() {
 
 cmd_down() {
   [ -f "$STATE" ] && . "$STATE"
-  [ -n "${QS_WRAP_PID:-}" ] && kill "$QS_WRAP_PID" 2>/dev/null
+  # qs first: dbus-run-session then ends its private bus by itself. Killing
+  # the wrapper first orphaned the bus daemon and every service it had
+  # started (portals, gvfsd), one set per run.
   [ -n "${QS_PID:-}" ]   && kill "$QS_PID"   2>/dev/null
+  if [ -n "${QS_WRAP_PID:-}" ]; then
+    for _ in $(seq 1 25); do kill -0 "$QS_WRAP_PID" 2>/dev/null || break; sleep 0.2; done
+    kill "$QS_WRAP_PID" 2>/dev/null
+  fi
   [ -n "${HYPR_PID:-}" ] && kill "$HYPR_PID" 2>/dev/null
   rm -f "$STATE"
   echo "down"

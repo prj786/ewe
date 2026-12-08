@@ -272,6 +272,15 @@ bar and dock are; below 100 the compositor blurs behind them.
 behind it (fullscreen stays opaque) — one material for terminal, browser,
 file manager and the ewe apps; a fixed level on purpose.
 
+### `[desktop.place]` — ewe-shell (RFC-016)
+
+ewe-shell's module placement, a table keyed by module id (quoted: the ids
+have dots): `{ slot = "<slot>", order = N }` moves a module within its host
+(`[desktop.place."ewe.bar.keyboard"] slot = "bar.start"`); absent = its
+default place. Written by `ewe-shell modules place|reset` (Show/Hide stays
+`[desktop.bar] show`); store-only — nothing is generated, the shell watches
+the file. The QML shell ignores it.
+
 ### `[desktop.animations]`
 
 `speed` — one multiplier over every animation: `0` (off), `0.6` (brisk),
