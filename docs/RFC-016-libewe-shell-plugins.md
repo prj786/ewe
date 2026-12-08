@@ -744,11 +744,11 @@ hardware with the normal session one login away. Live status:
 | this RFC, the nest harness fix, `[desktop.place]` in the Python ewe-conf | prj786/ewe `main` | merged (no ewe release needed) |
 | Phase 1 (1a–1d) | prj786/libewe PR #3 | merged |
 | Phase 2's libewe changes | prj786/libewe PR #4 | merged |
-| **ewe-shell** | **prj786/ewe-shell** (new, public), pinned to libewe `main` by rev | `v0.1.0-alpha.1` released |
-| the package | `ewe-shell` in `[ewe]` (prj786/ewe-repo's publish takes it from the release) | opt-in; not a dependency of `ewe` |
+| **ewe-shell** | **prj786/ewe-shell** (new; **private** until the owner opens it), pinned to libewe `main` by rev | `v0.1.0-alpha.1` released |
+| the package | `ewe-shell` on that release; `[ewe]` lists it (ewe-repo PR #12) but its publish reads public releases only, so it carries it once the repo is public | opt-in; not a dependency of `ewe` |
 | the `[desktop] shell` switch | ewe worktree `~/Projects/ewe-shell-switch`, `feat/shell-switch` | superseded, never merged |
 
-**How the owner tries it:** `sudo pacman -S ewe-shell`, log out, pick
+**How the owner tries it:** install the package (`gh release download` + `pacman -U` while the repo is private, `pacman -S ewe-shell` after), log out, pick
 **Ewe (ewe-shell preview)** in the login screen's session menu; back = log
 out and pick **Ewe**, which the greeter pre-selects every time. The preview
 login runs the same session (start-hyprland.sh, hyprland.lua, autostart,
