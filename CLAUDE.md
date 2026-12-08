@@ -618,6 +618,16 @@ written. Called live by Settings → Theme, at shell startup, and by phase 60.
 
 ### Key design decisions (don't relitigate)
 
+- **The QML shell's successor is ewe-shell (RFC-016, `docs/RFC-016-libewe-shell-plugins.md`)**
+  — a Rust shell on libewe, repo `prj786/ewe-shell`, package `ewe-shell`
+  (opt-in, not a dependency yet). It is a login entry of its own, **"Ewe
+  (ewe-shell preview)"**, beside "Ewe": the same session with ewe-shell in
+  place of Quickshell, through a `/run/user` drop-in for `ewe.service` that
+  only that login's Hyprland honours — nothing in ewe changes for it. Since
+  Phase 2 the QML shell gets **fixes, not features** (RFC-016 decision 6),
+  so the new shell is not chasing a moving target. `[desktop.place]` in
+  ewe.conf is ewe-shell's module placement (store-only).
+
 - **The browser is ewe Web (0.54, RFC-013's cut-over)** — `prj786/ewe-web`
   (Firefox's engine + ewe's chrome + a Rust sidecar), pacman package
   `ewe-web` in `[ewe]`, a dependency of `ewe` in place of the Electron
