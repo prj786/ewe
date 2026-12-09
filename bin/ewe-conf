@@ -2237,6 +2237,7 @@ LOCAL_ONLY = {
     ("plugins", "sources"),
     ("plugins", "removed"),
     ("plugins", "widgets"),               # placed on this machine's screens
+    ("desktop", "lock", "widgets"),       # plugins THIS machine's owner let draw on its lock (RFC-016 §5.4)
     ("remote",),                          # sharing THIS computer is this computer's choice (RFC-009)
 }
 _GONE = object()

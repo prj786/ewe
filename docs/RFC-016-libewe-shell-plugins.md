@@ -245,6 +245,101 @@ return {
   plugins off with strict UTF-8); `ewe.*` offers UTF-8-aware helpers. Safe
   mode stays for the shell itself.
 
+#### Lock screen widgets: the lock plugin contract (2026-12-09)
+The lock host (ext-session-lock, one surface per output, always Ewe Dark in
+the person's look) has four slots: `lock.top` (the clock), `lock.login` (the
+account, the password, later the fingerprint), `lock.corner.start` (layout,
+network, battery), `lock.corner.end` (power). A plugin may add a **lock
+widget** (kind `lock-widget`, entry `lock_widget(slot)`). The host enforces
+every rule below; none of them relies on a plugin behaving well.
+
+1. **The owner allows each one.** A plugin's widget draws only when
+   `[desktop.lock] widgets` lists its id. That key is LOCAL_ONLY in
+   ewe-conf: a security choice does not sync to another machine.
+   - Installing a plugin never adds it; ewe Settings → Lock screen and
+     `ewe-conf set` do.
+   - (Product, not enforced by the host: Komble says "Can show on the lock
+     screen" before install.)
+2. **Never the login block.** `lock.login` draws built-in modules only, and
+   the allow-list does not open it.
+   - A widget is clipped to its slot's box: under the clock, `panel-md` wide
+     and two lines high; in a corner, `control-lg` high.
+   - So it can never cover the password field or push the login block away.
+3. **Read-only data.** The same live models as elsewhere, read-only.
+   - On the lock the vocabulary is text, glyph, badge, meter, progress,
+     spinner, row/column, and buttons/icon buttons.
+   - No text field, switch or slider.
+4. **No keyboard, no input method.**
+   - Keys reach the login slot alone, through one subscription in
+     `ewe.lock.password`. Even the password field is drawn by libewe's
+     `TextField::typed_elsewhere`, which nothing can focus.
+   - Nothing on the lock may take focus or ask for the input method: an
+     engine would take the keys the login slot waits for.
+   - A widget gets pointer actions only, and only those its manifest
+     declares in `lockScreen.actions`. Any other name is a disabled control,
+     and `@` names are always the host's.
+5. **Few effects while locked.**
+   - **Lock widgets:** while the session is locked, a widget's `on_action`
+     runs within the handler budget. The host refuses `ewe.shell.*`
+     (launch, Quick settings, toasts) and refuses `ewe.exec`/`ewe.spawn`
+     except programs in `lockScreen.exec`. That list is a subset of
+     `permissions.exec` and is shown to the owner when allowing the widget.
+   - **Every plugin:** its timers and handlers keep running under the lock
+     (Insomnia's auto-off must). Session-control programs (`loginctl`,
+     `busctl`, `gdbus`, `dbus-send`, `systemctl`, `ewe-shell`, `qs`, a shell)
+     are refused to every plugin at all times. That is an owner decision:
+     Track A's proposal (a) for `Permissions::program`.
+6. **It fails alone, closed.**
+   - Inside the shell: a widget's error, budget overrun or strike hides it
+     until the next lock, and so does a panic while its view is built
+     (`catch_unwind` around `Module::view`). The clock, the field and the
+     other widgets draw on.
+   - Whole process: a panic in layout, drawing or event handling, or in a
+     module's `act`, `event`, `dismiss` or `subscription`, kills the shell.
+     The compositor then keeps the session locked (ext-session-lock), and
+     the next shell takes it back (logind's LockedHint).
+   - A module placed in a lock slot but not allowed there still gets its
+     events and actions. Only drawing is withheld.
+7. **It can never unlock, nor stop an unlock.**
+   - Unlocking is the login slot's PAM answer, logind's `Unlock`, or the
+     CLI's `lock unlock`. None of them is reachable from Lua: no IPC call,
+     no `Request::Act`, no `@forward`.
+   - PAM runs on its own thread, and a right password unlocks without
+     waiting on any widget.
+   - The Lua host's budgets bound every call on the UI thread.
+
+**logind, as the shell keeps it.**
+- `LockedHint(true)` is written when the lock is asked for, before the
+  compositor grants it.
+- A lock the compositor refuses leaves the hint alone: on Hyprland, a refusal
+  means another lock still holds the session.
+- A lock the compositor ends after granting it writes `false`.
+- A shell that starts while the hint says locked takes the lock back. In a
+  dry run (the nest) it reads `EWE_SHELL_LOCKED_HINT` instead.
+- Hyprland only: without `ext_session_lock_manager_v1`, libewe reports a
+  refusal too.
+
+**What remains, stated plainly.** A program a plugin may run
+(`permissions.exec`, its own `./script`, a shell) runs as you. It can do what
+your programs can, `loginctl unlock-session` included. On the lock, the gate
+is the allow-list plus rule 5. For every plugin, refusing session-control
+programs, and saying "its own programs: full access to your session" before
+install, is the owner's call.
+
+**Built (ewe-shell `feat/lock-design`):**
+- The four slots and the built-in modules in them.
+- Rules 1 and 2: built-in-only login, the allow-list, the clipping.
+- Rule 4's password field.
+- Rule 6's in-shell half, for any module placed in a lock slot. A test
+  drives a panicking module in every slot.
+- `tools/lock-fail-closed.sh` proves the process half:
+  - A locked shell killed with -9 leaves the session locked.
+  - A restarted shell survives a refused lock and takes the session back.
+  - The password still unlocks.
+
+**With the `lock-widget` kind, once the Lua host is in:** rules 3 and 5, and
+rule 7's Lua side.
+
 ### 5.5 Tools
 `ewe-plugin new` (a Lua template with a test), `ewe-plugin dev` (live reload
 in the running shell, errors shown on the plugin's slot), `ewe-plugin check`
