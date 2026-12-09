@@ -250,6 +250,7 @@ ok "[[sync.folders]] travels between machines; enabled/browser stay on each mach
 on a set --no-hooks plugins.enabled '["ewe.dock"]' >/dev/null
 on a set --no-hooks plugins.sources '{"ewe.dock": "bundled"}' >/dev/null
 on a set --no-hooks plugins.widgets '{"ewe.sysmon": {"x": 1, "y": 2}}' >/dev/null
+on a set --no-hooks desktop.lock.widgets '["acme.weather"]' >/dev/null    # A's yes for A's lock (RFC-016 §5.4)
 on a set --no-hooks desktop.displays '{"version": 1, "lastKey": "A-PANEL", "profiles": {}}' >/dev/null
 on a set --no-hooks desktop.layout.gaps_in 11 >/dev/null       # something shared, so A uploads
 on a sync --no-hooks >/dev/null
@@ -259,6 +260,7 @@ r=$(on b sync --no-hooks)
 [ "$(get b plugins)" = "<unset>" ] || fail "B grew a [plugins] table out of A's per-machine keys: $(get b plugins)"
 [ "$(get b desktop.displays.version)" = "1" ] || fail "B did not get the shared part of desktop.displays"
 [ "$(get b desktop.displays.lastKey)" = "<unset>" ] || fail "A's desktop.displays.lastKey landed on B: $(get b desktop.displays.lastKey)"
+[ "$(get b desktop.lock.widgets)" = "<unset>" ] || fail "A's lock-screen allow-list landed on B: $(get b desktop.lock.widgets)"
 ok "per-machine keys stay behind when the other machine has no such table"
 
 # …and the other way: B uploads a file with no [plugins]; A's table — which
