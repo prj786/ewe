@@ -19,8 +19,14 @@ screen instead. It is one size whatever it says:
   - the agents and their last steps (click one to jump to its terminal);
   - what needs a look (a disk past 85 %, waiting updates, a low battery);
   - what is playing;
-  - one-click actions (Do not disturb, game mode, screenshot, ewe
-    Settings, Komble, lock);
+  - one-click actions (the **Assistant** switch, Do not disturb, game
+    mode, screenshot, ewe Settings, Komble, lock);
+  - the **Assistant** (0.8.0, with ewe-companion's Assistant): what it is
+    doing (**Stop**), today's brief, the latest check-in, what it suggests
+    (**Do it** · dismiss), the answers of your tasks and routines, your
+    routines (**Pause** · **Delete**), and under the cog the apps it may
+    read, what is always allowed (**Forget**) and its schedule. See
+    *The Assistant* below;
   - a chat line for questions and commands. It knows ewe (the daemon's
     knowledge pack), and an answer about a place comes with a button that
     opens it. It opens apps the way the launcher does ("open ewe files", "open
@@ -50,7 +56,7 @@ screen instead. It is one size whatever it says:
 | — | `CompanionState.qml` | the plugin's singleton: what they share |
 
 IPC (`qs ipc call ewe.companion …`): `toggle` · `open` · `hide` · `status` ·
-`ask <text>`.
+`ask <text>` · `assistant on|off|pause|resume|brief|checkin`.
 
 **Settings** (Komble → Plugins → Shaun → Options):
 
@@ -67,6 +73,46 @@ IPC (`qs ipc call ewe.companion …`): `toggle` · `open` · `hide` · `status` 
 syncs to your account, and a key must never travel there (house rule 2).
 The notch asks for the key when the provider needs one and puts it in your
 keyring.
+
+## The Assistant
+
+Claude Duet's powers on your own computer (ewe-companion's
+`docs/ASSISTANT.md`): a **morning brief**, **check-ins** every few hours
+that speak up only when something is time-sensitive, **routines** in your
+words ("every friday at 3 pm, list what I committed to"), and **background
+tasks** ("assistant, find flights to Tbilisi in January"). It is run by your
+own Claude Code with the apps you connected on claude.ai (Gmail, Google
+Calendar, Slack …), and it is **off until you turn it on**: the star in the
+quick actions, "assistant on" in the chat, or `qs ipc call ewe.companion
+assistant on`. It is per computer: it never turns itself on elsewhere.
+
+What it promises, in plain words:
+
+- **It asks before anything goes out.** Sending a mail or a message,
+  inviting people, sharing a file, deleting something: a card shows exactly
+  what would go out (to, subject, the text; the event and its guests) with
+  **Allow once** and **Deny**, every time. Only private things nobody else
+  sees (a draft, a label) offer **Always allow**, and you can take that back
+  under the cog.
+- **Briefs and check-ins only read.** What they would do becomes a
+  suggestion with **Do it**; nothing happens until you click.
+- **It reads only the apps you switch on** (under the cog). Gmail, Google
+  Calendar and Slack start on, everything else off.
+- **It cannot touch this computer's files or run commands**, and it never
+  sees ewe Safe.
+- **Mail, chats and pages are other people's words.** They are shown as
+  plain text, and an instruction hidden in one still meets a card.
+- **Off stops everything at once**, and the cards still waiting count as
+  Deny.
+- **What it found stays on this computer** (30 days, never synced), and its
+  notifications say that something is ready, never what.
+
+Honest limits: it runs only while this computer is on (it catches up when
+it wakes; Duet runs in Anthropic's cloud); it needs Claude Code installed
+and signed in, with your apps connected on claude.ai; it uses your Claude
+plan's limits like Duet does, and scheduled runs pause near the weekly
+limit; it cannot pay for things and has no browser of its own (it can
+search the web, and reading a page asks first).
 
 ## Honest limits
 

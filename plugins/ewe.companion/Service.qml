@@ -24,7 +24,8 @@ import qs
 // $EWE_COMPANIOND (or ewe-companiond on PATH) in dev. Nothing here ever
 // answers a card for you: an answer is a click (C1).
 //
-// IPC: target `ewe.companion`: toggle · open · hide · status · ask <text>
+// IPC: target `ewe.companion`: toggle · open · hide · status · ask <text> ·
+//      assistant on|off|pause|resume|brief|checkin
 Scope {
     id: root
 
@@ -62,6 +63,11 @@ Scope {
         function hide(): void { CompanionState.dropOpen = false }
         // a question or a command, as if typed into the chat box
         function ask(text: string): void { CompanionState.dropOpen = true; CompanionState.ask(text) }
+        // the Assistant from a keybind or a script: on, off, pause, resume,
+        // brief, checkin (anything else is ignored)
+        function assistant(act: string): void {
+            if (["on", "off", "pause", "resume", "brief", "checkin"].indexOf(act) >= 0) CompanionState.assistantAct(act)
+        }
         function status(): string {
             return JSON.stringify({
                 connected: CompanionState.connected,
@@ -71,7 +77,8 @@ Scope {
                 peek: CompanionState.peek ? CompanionState.peek.line : null,
                 screen: CompanionState.screenName,
                 open: CompanionState.dropOpen,
-                provider: CompanionState.chat ? CompanionState.chat.provider : null
+                provider: CompanionState.chat ? CompanionState.chat.provider : null,
+                assistant: CompanionState.assistant ? (CompanionState.assistant.on ? (CompanionState.assistant.paused ? "paused" : "on") : "off") : null
             })
         }
     }
@@ -131,6 +138,7 @@ Scope {
             CompanionState.usage = m.usage || null
             CompanionState.chat = m.chat || {}
             CompanionState.gameMode = !!m.game_mode
+            CompanionState.assistant = m.assistant || null
             break
         case "peek":
             CompanionState.showPeek(m)
