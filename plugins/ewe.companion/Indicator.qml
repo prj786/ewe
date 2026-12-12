@@ -22,11 +22,17 @@ Item {
     property bool open: false
 
     readonly property var peek: CompanionState.peek
+    readonly property bool assistantBusy: !!(CompanionState.assistant && CompanionState.assistant.running
+                                             && CompanionState.assistant.running.length > 0)
     readonly property var lead: CompanionState.lead
     readonly property string mood: !CompanionState.connected ? "off"
                                   : CompanionState.asking > 0 || (ind.lead && ind.lead.state === "waiting") ? "waiting"
                                   : ind.lead && ind.lead.state === "working" ? "working"
                                   : CompanionState.thinking ? "thinking"
+                                  // the Assistant at work in the background:
+                                  // said only while the notch is out anyway,
+                                  // never a reason for it to come out (C6)
+                                  : ind.assistantBusy ? "assistant"
                                   : CompanionState.presence === "error" ? "error"
                                   : CompanionState.gameMode ? "game"
                                   : "idle"
@@ -35,6 +41,7 @@ Item {
                                   : ind.mood === "waiting" ? "Needs you"
                                   : ind.mood === "working" ? "Working"
                                   : ind.mood === "thinking" ? "Thinking"
+                                  : ind.mood === "assistant" ? "Assistant working"
                                   : ind.mood === "error" ? "Stopped"
                                   : ind.mood === "game" ? "Game mode"
                                   : "Shaun"
@@ -42,7 +49,7 @@ Item {
                                            : ind.peek.level === "danger" ? Theme.danger
                                            : ind.peek.level === "warning" ? Theme.warning : Theme.accent)
                                : ind.mood === "waiting" ? Theme.warning
-                               : ind.mood === "working" || ind.mood === "thinking" ? Theme.accent
+                               : ind.mood === "working" || ind.mood === "thinking" || ind.mood === "assistant" ? Theme.accent
                                : ind.mood === "error" ? Theme.danger
                                : ind.mood === "game" ? Theme.info
                                : ind.mood === "off" ? Theme.textDisabled

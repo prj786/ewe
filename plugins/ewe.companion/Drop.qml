@@ -52,7 +52,9 @@ Scope {
     // ── the stack: a ListModel synced by id, so a delegate (and a half-made
     //    choice in a question) survives every state push ─────────────────
     ListModel { id: stack }
-    function asks(c) { return c.kind === "permission" || c.kind === "question" }
+    // cards someone waits on: an agent's, and the Assistant's (an action it
+    // wants to take, waiting for Allow or Deny)
+    function asks(c) { return c.kind === "permission" || c.kind === "question" || c.kind === "assistant" }
     function sync() {
         var pend = CompanionState.pending, want = {}
         for (var i = 0; i < pend.length; i++) want[pend[i].id] = pend[i]
@@ -91,6 +93,7 @@ Scope {
     Component { id: permission; PermissionCard {} }
     Component { id: question; QuestionCard {} }
     Component { id: note; NoteCard {} }
+    Component { id: assistantCard; AssistantCard {} }
 
     Variants {
         model: Quickshell.screens
@@ -376,7 +379,8 @@ Scope {
                                 visible: slot.index < 3
                                 readonly property var card: JSON.parse(slot.json)
                                 sourceComponent: slot.card.kind === "permission" ? permission
-                                               : slot.card.kind === "question" ? question : note
+                                               : slot.card.kind === "question" ? question
+                                               : slot.card.kind === "assistant" ? assistantCard : note
                                 onLoaded: {
                                     item.width = Qt.binding(function () { return body.width })
                                     item.card = slot.card
@@ -391,6 +395,7 @@ Scope {
 
                         // home: only what is live now
                         Agents { width: body.width; visible: win.home && CompanionState.sessions.length > 0 }
+                        Assistant { id: assistantSec; width: body.width; visible: win.home && assistantSec.wanted }
                         Glance { id: glance; width: body.width; visible: win.home && glance.rows.length > 0 }
                         NowPlaying { id: playing; width: body.width; visible: win.home && playing.player !== null }
                         Actions { width: body.width; visible: win.home }

@@ -216,3 +216,21 @@ These are proposed, and become Rules of the House when the companion ships.
 8. **Claude Code install:** a Claude Code plugin from a local marketplace;
    the `settings.json` merge stays as the fallback.
 9. **Package-cache cleaning:** through a Komble verb (P5).
+
+## Amendment (2026-12-12): Shaun's Assistant
+
+The owner: "we have shaun and claude has app duet … give the same power"
+and "add new toggler, assistent … take care about security …
+importantly". The non-goal "No autonomous loops: it never starts work you
+did not ask for" gives way, **for what the user turns on**, to Shaun's
+Assistant (ewe-companion 0.4.0-beta, ewe.companion 0.8.0, ewe 0.56.0-beta;
+decision 94 in the vault): off by default and per machine, it runs the
+user's own Claude Code with their claude.ai connectors for a morning
+brief, check-ins, routines and tasks. Every tool call goes through Shaun's
+gate first (Claude Code's `--permission-prompt-tool` is `ewe-companion
+mcp`): a read of a switched-on connector runs, a write is a card the user
+clicks (sending never gets "always"), everything else is refused; no shell,
+no files; briefs and check-ins only read and suggest. The contract and its
+twelve security rules: `ewe-companion/docs/ASSISTANT.md`. Under RFC-016 the
+Assistant lives in the daemon, so ewe-shell's Shaun plugin draws the same
+`state.assistant` and `assistant` card when it comes.

@@ -19,6 +19,11 @@ QtObject {
     property var usage: null          // {five_hour:{pct, resets_at}, seven_day:{…}}
     property var chat: ({})           // {provider, label, ready, needs_key, hint, model}
     property bool gameMode: false
+    // the Assistant (Claude Duet's powers through your own Claude Code;
+    // docs/ASSISTANT.md in ewe-companion): {on, paused, ready, reason, next,
+    // running, brief, checkin, suggestions, recent, routines, connectors,
+    // rules}, or null from a daemon that has none
+    property var assistant: null
     property var peek: null           // { key, line, level, actions, ttl_ms }
     property bool peekHeld: false     // the pointer is on the notch: hold the line
     property bool dropOpen: false     // opened by hand (click, Super+A)
@@ -36,7 +41,8 @@ QtObject {
     readonly property int asking: {
         var n = 0
         for (var i = 0; i < st.pending.length; i++)
-            if (st.pending[i].kind === "permission" || st.pending[i].kind === "question") n++
+            if (st.pending[i].kind === "permission" || st.pending[i].kind === "question"
+                    || st.pending[i].kind === "assistant") n++
         return n
     }
     // the session the indicator talks about: one that needs you, else one
@@ -62,6 +68,17 @@ QtObject {
     function jump(sessionId) { st.send({ type: "session.jump", id: sessionId }) }
     function run(command, args) { st.send({ type: "command.run", command: command, args: args || {} }) }
     function undo(token) { st.send({ type: "undo", token: token }) }
+    // the Assistant's switches and lists: `{type: "assistant", act, …fields}`
+    // (on, off, pause, resume, brief, checkin, task, stop, item, routine,
+    // connector, rule, discover, forget). Only a click or the user's words
+    // send one: the chat's model never does (the daemon keeps them out of
+    // the command catalog)
+    function assistantAct(act, fields) {
+        var m = { type: "assistant", act: act }
+        var f = fields || {}
+        for (var k in f) m[k] = f[k]
+        st.send(m)
+    }
     function setKey(provider, key) { st.send({ type: "key.set", provider: provider, key: key }) }
     // a proposed command's Run / In terminal: sent once, the buttons go
     function runProposal(messageId, token, mode) {
