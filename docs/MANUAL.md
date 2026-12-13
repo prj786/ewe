@@ -540,9 +540,9 @@ costs the game frames.
 **Games open like games**, with game mode on or off. A game opens on the
 game display — the biggest screen you have plugged in, or the one you pick
 in ewe Settings → Power → Gaming — and fullscreen. Its launcher, splash and
-settings windows are left as they are. Take a game out of fullscreen
-(Super+F) and ewe remembers: that game opens in a window from then on, until
-you make it fullscreen again. A fullscreen game goes straight to the display
+settings windows are left as they are, and so is a browser or helper the
+game opens. Take a game out of fullscreen (Super+F) and ewe remembers: that
+game opens in a window from then on, until you make it fullscreen again. A fullscreen game goes straight to the display
 without ewe drawing it again, and the screen stays on while you play.
 
 **Frame cap** (off by default). On a screen without VRR, an even frame rate

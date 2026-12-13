@@ -109,6 +109,13 @@ if [ -x "$DEST/bin/ewe-conf" ]; then
     [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/ewe/ewe.conf" ] \
         || "$DEST/bin/ewe-conf" import >/dev/null \
         || warn "ewe-conf import failed — the one file will be created on first Settings change."
+    # The shell's copy of [desktop.game] (user-theme.json), from ewe.conf
+    # (2026-12): before, every apply wrote the old default "gameLevel":
+    # "ultra" there for everyone, and ewe Settings saves that whole file
+    # back — a level nobody chose would have landed in ewe.conf. An account
+    # whose ewe.conf names no level now reads "auto"; a level written in
+    # ewe.conf is kept. Only those keys: no theme, no reload.
+    "$DEST/bin/ewe-conf" apply --only game --no-hooks >/dev/null 2>&1 || true
     # The wallpaper (2026-11-27). The session — wallpaper.sh, and the shell's
     # Overview and lock backdrops — reads hypr/generated/wallpapers.conf, and
     # Settings → Wallpaper was that file's only writer: a fresh account, the

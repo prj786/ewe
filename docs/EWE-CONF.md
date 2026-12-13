@@ -314,8 +314,9 @@ Steam game, gamescope, or anything that asks GameMode runs) · `close_apps`
 (bool, default `true` — Ultra closes ewe's own background apps and opens
 them again afterwards) · `display` (`auto`, default — the largest external
 display, else the built-in one — or a connector such as `DP-1`) — where a
-game opens · `fullscreen` (bool, default `true` — a game opens fullscreen;
-take one out of fullscreen and that game stays windowed) · `fps_cap` (`off`,
+game opens; it names one of this computer's connectors, so it stays on this
+computer and never syncs · `fullscreen` (bool, default `true` — a game opens
+fullscreen; take one out of fullscreen and that game stays windowed) · `fps_cap` (`off`,
 default, `auto` — half the refresh rate on a display without VRR, 99.95 Hz
 → 50 — or a number 30–360) — the frame rate of games Steam starts, through
 MangoHud. ewe-game reads these on every call, so a change needs no reload;

@@ -44,9 +44,11 @@ done
 run systemctl --user try-restart xdg-desktop-portal.service 2>/dev/null || true
 
 # the frame cap's way into Steam (ewe-game, written only while fps_cap is
-# on): a `steam` in ~/.local/bin and a copy of Steam's entry — only ewe's
+# on): a `steam` in ~/.local/bin and a copy of Steam's entry — only ewe's,
+# never the copy eep keeps to hide Steam's card (NoDisplay, X-Eep-Hides)
 for f in "$HOME/.local/bin/steam" "$HOME/.local/share/applications/steam.desktop"; do
-    if [ -f "$f" ] && grep -q -e '^# ewe-game: frame cap' -e '^X-Ewe-Game=frame-cap' "$f" 2>/dev/null; then
+    if [ -f "$f" ] && grep -q -e '^# ewe-game: frame cap' -e '^X-Ewe-Game=frame-cap' "$f" 2>/dev/null \
+       && ! grep -q -e '^X-Eep-Hides' -e '^NoDisplay=true' "$f" 2>/dev/null; then
         run rm -f "$f"; ok "removed $(basename "$f") (ewe's frame cap for Steam)"
     fi
 done
