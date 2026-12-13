@@ -151,16 +151,21 @@ Column {
                 id: sg
                 required property var modelData
                 width: parent.width
-                glyph: Theme.icPencil
+                glyph: modelData.command ? Theme.icSsh : Theme.icPencil
                 label: modelData.title || ""
-                desc: modelData.detail || modelData.prompt || ""
+                // a command is shown as it would run; Run shows it again first
+                desc: modelData.command ? "$ " + modelData.command : (modelData.detail || modelData.prompt || "")
                 QsButton {
-                    // a task needs the Assistant on and ready
-                    visible: sec.on && sec.ready
-                    label: "Do it"
+                    // a task needs the Assistant on and ready; a command is
+                    // the user's own Run, with or without it
+                    visible: !!sg.modelData.command || (sec.on && sec.ready)
+                    label: sg.modelData.command ? "Run…" : "Do it"
                     variant: "secondary"
                     // what Do it asks the Assistant, said before the click
-                    Tooltip { text: "Starts a task; anything it sends asks you first"; description: sg.modelData.prompt || "" }
+                    Tooltip {
+                        text: sg.modelData.command ? "Shows the command with Run in the chat" : "Starts a task; anything it sends asks you first"
+                        description: sg.modelData.command || sg.modelData.prompt || ""
+                    }
                     onGo: sec.act("item", { id: sg.modelData.id, "do": "run" })
                 }
                 QsIconButton {

@@ -19,8 +19,8 @@
       "repo": "https://github.com/prj786/ewe-plugin-companion",
       "default": false,
       "migrate": false,
-      "commit": "aa15ecca5b569f0256eef8c5b25d8a3e72668a2e",
-      "version": "0.8.0"
+      "commit": "3312304cd4f68e53c0a067a686769a50cdb5743c",
+      "version": "0.9.0"
     },
     "ewe.dock": {
       "repo": "https://github.com/prj786/ewe-plugin-dock",

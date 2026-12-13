@@ -29,6 +29,8 @@ Item {
                                   : CompanionState.asking > 0 || (ind.lead && ind.lead.state === "waiting") ? "waiting"
                                   : ind.lead && ind.lead.state === "working" ? "working"
                                   : CompanionState.thinking ? "thinking"
+                                  // a command of yours that runs on as a job
+                                  : CompanionState.runningJobs > 0 ? "command"
                                   // the Assistant at work in the background:
                                   // said only while the notch is out anyway,
                                   // never a reason for it to come out (C6)
@@ -41,6 +43,7 @@ Item {
                                   : ind.mood === "waiting" ? "Needs you"
                                   : ind.mood === "working" ? "Working"
                                   : ind.mood === "thinking" ? "Thinking"
+                                  : ind.mood === "command" ? "Running a command"
                                   : ind.mood === "assistant" ? "Assistant working"
                                   : ind.mood === "error" ? "Stopped"
                                   : ind.mood === "game" ? "Game mode"
@@ -49,7 +52,8 @@ Item {
                                            : ind.peek.level === "danger" ? Theme.danger
                                            : ind.peek.level === "warning" ? Theme.warning : Theme.accent)
                                : ind.mood === "waiting" ? Theme.warning
-                               : ind.mood === "working" || ind.mood === "thinking" || ind.mood === "assistant" ? Theme.accent
+                               : ind.mood === "working" || ind.mood === "thinking" || ind.mood === "assistant"
+                                 || ind.mood === "command" ? Theme.accent
                                : ind.mood === "error" ? Theme.danger
                                : ind.mood === "game" ? Theme.info
                                : ind.mood === "off" ? Theme.textDisabled

@@ -18,6 +18,9 @@ Column {
     readonly property var buttons: [
         // shown only by a daemon that has the Assistant (state.assistant)
         { ic: Theme.icStar, label: "Assistant", on: qa.assistantOn, assistant: true, show: qa.asst !== null },
+        // "What you can do": a look at this computer's setup (0.9; a daemon
+        // with state.advice)
+        { ic: Theme.icList, label: "What you can do", on: false, advice: true, show: CompanionState.advice !== null },
         { ic: Theme.icDnd, label: "Do not disturb", on: Shell.dnd, cmd: "dnd", args: { on: !Shell.dnd } },
         { ic: Theme.icGamepad, label: "Game mode", on: CompanionState.gameMode, cmd: "game_mode", args: { on: !CompanionState.gameMode } },
         { ic: Theme.icCamera, label: "Screenshot", on: false, cmd: "screenshot", args: { mode: "region" } },
@@ -45,6 +48,7 @@ Column {
                 }
                 onGo: {
                     if (modelData.assistant) CompanionState.assistantAct(modelData.on ? "off" : "on")
+                    else if (modelData.advice) CompanionState.adviceAct("check")
                     else CompanionState.run(modelData.cmd, modelData.args)
                 }
             }
