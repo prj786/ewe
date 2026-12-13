@@ -131,4 +131,15 @@ package() {
     # the file picker's backend (RFC-011) — on PATH for `ewe-portal status`;
     # the user unit runs the ~/.local/bin link deploy_dotfiles makes
     install -Dm755 bin/ewe-portal "$pkgdir/usr/bin/ewe-portal"
+    # quiet laptop power (docs/POWER-LIMITS.md): the CLI, and its root half —
+    # the service that sets the processor's sustained power per power profile,
+    # the one unit polkit lets the person at the computer start (on/off) and
+    # thermald's step-aside. ewe.install enables it on a supported laptop.
+    install -Dm755 bin/ewe-power "$pkgdir/usr/bin/ewe-power"
+    install -Dm755 system/power/ewe-power-helper "$pkgdir/usr/lib/ewe/ewe-power-helper"
+    install -Dm644 system/power/ewe-power.service "$pkgdir/usr/lib/systemd/system/ewe-power.service"
+    install -Dm644 system/power/ewe-power-set@.service "$pkgdir/usr/lib/systemd/system/ewe-power-set@.service"
+    install -Dm644 system/power/thermald-50-ewe-power.conf \
+        "$pkgdir/usr/lib/systemd/system/thermald.service.d/50-ewe-power.conf"
+    install -Dm644 system/power/70-ewe-power.rules "$pkgdir/usr/share/polkit-1/rules.d/70-ewe-power.rules"
 }

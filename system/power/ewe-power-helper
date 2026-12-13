@@ -1,0 +1,681 @@
+#!/usr/bin/env python3
+"""ewe-power-helper — the root half of ewe's quiet laptop power.
+
+On an Intel laptop it sets the processor's SUSTAINED power limit (PL1, the
+RAPL "long_term" constraint) by the power profile, the way Windows' Intel
+DTT does — the firmware of many laptops leaves PL1 far above the chip's
+rating and expects DTT to bring it down (an ASUS Zenbook S 14, Core Ultra 7
+258V: 37 W in every profile, 17 W base power). docs/POWER-LIMITS.md.
+
+    power-saver   0.7 × the processor's base power (never under 8 W, never
+                  above the base power)
+    balanced      the processor's base power
+    performance   the firmware's own value, untouched
+
+The base power is the processor's own rating (PKG_POWER_INFO), which the
+kernel publishes as the package zone's constraint_<long_term>_max_power_uw.
+Every rule, always:
+  · PL1 only — PL2 (the short bursts that make the desktop feel quick) and
+    the time windows are never written;
+  · never above the firmware's value: a target is min(target, firmware);
+  · every package zone: intel-rapl (MSR) and intel-rapl-mmio (MMIO) — the
+    hardware obeys the lower of the two, and firmware often locks one;
+  · the firmware's value is the one found before ewe's first write this
+    boot (/run/ewe-power/state.json). A value that changes under ewe — the
+    firmware after a wake or on the charger, an admin — becomes the new
+    ceiling, and the limit is applied again;
+  · ONE owner per knob: with thermald (or throttled) running — its systemd
+    unit active, or a process ROOT started; a user's process of that name
+    never counts — ewe puts the firmware's values back and leaves the limit
+    alone; thermald's unit asks `thermald-ok` first and stays off while ewe
+    manages the limit.
+  · only Intel processors, only laptops (a battery that powers the
+    computer, or DMI chassis type 8 9 10 14 31 32), only with RAPL.
+
+The only choice a person makes is on or off: /var/lib/ewe-power/mode
+("off", or absent = auto), written by `set`, which runs as
+ewe-power-set@auto|off.service — the one unit polkit lets the person at
+the computer start (system/power/70-ewe-power.rules). Nothing a user passes
+reaches a write but that one word, checked again here.
+
+Verbs — one JSON object on stdout, exit 0 (thermald-ok is an ExecCondition
+and answers with its exit code):
+  check               read-only facts; anyone may run it (bin/ewe-power does)
+  apply [--profile P] bring every zone to the profile's limit (root)
+  set auto|off        the machine's choice, then apply or restore (root)
+  restore             the firmware's values back (root; ExecStopPost)
+  daemon              apply, then again on every power profile change, wake,
+                      charger change and once a minute (ewe-power.service)
+  thermald-ok         exit 0 = thermald may run, 1 = ewe manages the limit
+
+Tests (tests/ewe-power-test.sh): EWE_POWER_SYS (/sys), EWE_POWER_PROC
+(/proc), EWE_POWER_RUN (/run/ewe-power), EWE_POWER_LIB (/var/lib/ewe-power),
+EWE_POWER_PROFILE (the profile, instead of power-profiles-daemon) and a
+`systemctl` / `busctl` on PATH.
+"""
+
+import fcntl
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+SYS = os.environ.get("EWE_POWER_SYS") or "/sys"
+PROC = os.environ.get("EWE_POWER_PROC") or "/proc"
+RUN = os.environ.get("EWE_POWER_RUN") or "/run/ewe-power"
+LIB = os.environ.get("EWE_POWER_LIB") or "/var/lib/ewe-power"
+STATE = os.path.join(RUN, "state.json")
+LOCK = os.path.join(RUN, "lock")
+MODE = os.path.join(LIB, "mode")
+UNIT = "ewe-power.service"
+
+PROFILES = ("power-saver", "balanced", "performance")
+SAVER_SHARE = 0.7
+SAVER_FLOOR_UW = 8_000_000          # a smaller chip keeps its base power in Power saver
+BASE_MIN_UW, BASE_MAX_UW = 3_000_000, 250_000_000   # a base power outside is a misread
+TOL_UW = 250_000                    # RAPL counts in 1/8 W: a write reads back rounded
+LAPTOP_CHASSIS = {8, 9, 10, 14, 31, 32}  # portable, laptop, notebook, sub notebook, convertible, detachable
+TICK_S = 60
+# the other programs that set PL1: their units → the name status reports
+OTHER_UNITS = {"thermald.service": "thermald", "throttled.service": "throttled",
+               "lenovo_fix.service": "throttled"}
+
+# platform_profile names → power-profiles-daemon's, when ppd is not there
+PLATFORM_MAP = {"low-power": "power-saver", "quiet": "power-saver", "cool": "power-saver",
+                "balanced": "balanced", "balanced-performance": "balanced",
+                "performance": "performance", "max-power": "performance"}
+PPD = (("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles"),
+       ("org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
+        "org.freedesktop.UPower.PowerProfiles"))
+
+
+# ── plumbing ────────────────────────────────────────────────────────────────
+
+def out(obj):
+    print(json.dumps(obj))
+    sys.exit(0)
+
+
+def fail(msg, code="failed"):
+    out({"ok": False, "error": msg, "code": code})
+
+
+def run(argv, timeout=5):
+    """(ok, stdout) — never raises, never hangs"""
+    try:
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+                           stdin=subprocess.DEVNULL)
+        return r.returncode == 0, r.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return False, ""
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def read_int(path):
+    v = read(path)
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def watts(uw):
+    return None if uw is None else round(uw / 1e6, 1)
+
+
+def load_state():
+    try:
+        with open(STATE) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(st):
+    os.makedirs(RUN, mode=0o755, exist_ok=True)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(st, f, indent=1)
+        f.write("\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, STATE)
+
+
+class Locked:
+    """one writer at a time: the daemon and ewe-power-set@ can meet"""
+
+    def __enter__(self):
+        os.makedirs(RUN, mode=0o755, exist_ok=True)
+        self.f = open(LOCK, "w")
+        end = time.monotonic() + 10
+        while True:
+            try:
+                fcntl.flock(self.f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except OSError:
+                if time.monotonic() > end:
+                    return self
+                time.sleep(0.05)
+
+    def __exit__(self, *a):
+        try:
+            fcntl.flock(self.f, fcntl.LOCK_UN)
+        finally:
+            self.f.close()
+
+
+# ── the machine ─────────────────────────────────────────────────────────────
+
+def cpu_vendor():
+    try:
+        with open(os.path.join(PROC, "cpuinfo")) as f:
+            for line in f:
+                if line.startswith("vendor_id"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def is_laptop():
+    """a battery that powers the computer (not a mouse's: scope Device), or a
+    portable DMI chassis"""
+    base = os.path.join(SYS, "class", "power_supply")
+    try:
+        names = os.listdir(base)
+    except OSError:
+        names = []
+    for n in names:
+        p = os.path.join(base, n)
+        if read(os.path.join(p, "type")) == "Battery" and read(os.path.join(p, "scope")) != "Device":
+            return True
+    return read_int(os.path.join(SYS, "class", "dmi", "id", "chassis_type")) in LAPTOP_CHASSIS
+
+
+def zones():
+    """the package zones: [{id, path, pl1, pl2 (constraint files), enabled}],
+    intel-rapl (MSR) first"""
+    base = os.path.join(SYS, "class", "powercap")
+    try:
+        names = os.listdir(base)
+    except OSError:
+        return []
+    found = []
+    for n in names:
+        if not re.fullmatch(r"intel-rapl(-mmio)?:\d+", n):
+            continue
+        p = os.path.join(base, n)
+        if not (read(os.path.join(p, "name")) or "").startswith("package"):
+            continue
+        z = {"id": n, "path": p, "pl1": None, "pl2": None, "max": None,
+             "enabled": read(os.path.join(p, "enabled")) != "0"}
+        for i in range(4):
+            cname = read(os.path.join(p, "constraint_%d_name" % i))
+            if cname == "long_term":
+                z["pl1"] = os.path.join(p, "constraint_%d_power_limit_uw" % i)
+                z["max"] = os.path.join(p, "constraint_%d_max_power_uw" % i)
+            elif cname == "short_term":
+                z["pl2"] = os.path.join(p, "constraint_%d_power_limit_uw" % i)
+        if z["pl1"] and read_int(z["pl1"]) is not None:
+            found.append(z)
+    found.sort(key=lambda z: (z["id"].startswith("intel-rapl-mmio"), z["id"]))
+    return found
+
+
+def base_power_uw(zs):
+    """the processor's base power: PKG_POWER_INFO's thermal spec power, which
+    the kernel gives as the long_term constraint's max_power_uw"""
+    for z in zs:
+        v = read_int(z["max"]) if z["max"] else None
+        if v and BASE_MIN_UW <= v <= BASE_MAX_UW:
+            return v
+    return None
+
+
+def facts():
+    """supported, reason, laptop, vendor, base_uw, zones"""
+    vendor = cpu_vendor()
+    laptop = is_laptop()
+    zs = zones()
+    f = {"supported": False, "reason": "", "laptop": laptop, "vendor": vendor,
+         "base_uw": None, "zones": zs}
+    if vendor == "AuthenticAMD":
+        f["reason"] = "AMD processors are not supported: their power limits work another way"
+    elif vendor != "GenuineIntel":
+        f["reason"] = "Only Intel processors are supported"
+    elif not laptop:
+        f["reason"] = "Only laptops: a desktop's cooler is made for the full power"
+    elif not zs:
+        f["reason"] = "This processor's power limits cannot be reached (no RAPL power capping)"
+    elif not any(z["enabled"] for z in zs):
+        f["reason"] = "The firmware has switched the sustained power limit off"
+    else:
+        f["base_uw"] = base_power_uw(zs)
+        if f["base_uw"] is None:
+            f["reason"] = "The processor does not report its base power"
+        else:
+            f["supported"] = True
+    return f
+
+
+def profile_now():
+    """power-profiles-daemon's ActiveProfile, else platform_profile; None"""
+    p = os.environ.get("EWE_POWER_PROFILE")
+    if p:
+        return p if p in PROFILES else None
+    for name, path, iface in PPD:
+        ok, v = run(["busctl", "--system", "get-property", name, path, iface, "ActiveProfile"], 3)
+        m = re.match(r'^s "([^"]+)"$', v) if ok else None
+        if m and m.group(1) in PROFILES:
+            return m.group(1)
+    return PLATFORM_MAP.get(read(os.path.join(SYS, "firmware", "acpi", "platform_profile")) or "")
+
+
+def owner_units():
+    """another owner's unit that is active now: its name, or None"""
+    units = list(OTHER_UNITS)
+    ok, v = run(["systemctl", "is-active"] + units, 5)
+    for unit, state in zip(units, v.splitlines()):
+        if state.strip() == "active":
+            return OTHER_UNITS[unit]
+    return None
+
+
+def root_owned(pid):
+    """True for a process whose real uid is root. Anyone can name a process
+    "thermald"; only root can run one as root."""
+    st = read(os.path.join(PROC, pid, "status")) or ""
+    m = re.search(r"^Uid:\s+(\d+)", st, re.M)
+    return bool(m) and m.group(1) == "0"
+
+
+def other_owner():
+    """another program that sets the same limit, running now: its name.
+    Its systemd unit first; then a root process started by hand. A user's
+    process never counts — or any user could make the service step aside."""
+    name = owner_units()
+    if name:
+        return name
+    try:
+        pids = [p for p in os.listdir(PROC) if p.isdigit()]
+    except OSError:
+        return None
+    for pid in pids:
+        comm = read(os.path.join(PROC, pid, "comm"))
+        if comm not in ("thermald", "throttled", "lenovo_fix") and not (comm or "").startswith("python"):
+            continue
+        if not root_owned(pid):
+            continue
+        if comm == "thermald":
+            return "thermald"
+        if comm in ("throttled", "lenovo_fix"):
+            return "throttled"
+        try:
+            with open(os.path.join(PROC, pid, "cmdline"), "rb") as f:
+                cl = f.read()
+        except OSError:
+            continue
+        if b"throttled.py" in cl or b"lenovo_fix" in cl:
+            return "throttled"
+    return None
+
+
+def system_mode():
+    return "off" if read(MODE) == "off" else "auto"
+
+
+def service_active():
+    ok, v = run(["systemctl", "is-active", UNIT], 5)
+    return v == "active"
+
+
+def target_uw(profile, base):
+    """the profile's PL1 before the firmware's ceiling; None = the firmware's"""
+    if profile == "performance":
+        return None
+    if profile == "power-saver":
+        return max(int(base * SAVER_SHARE), min(base, SAVER_FLOOR_UW))
+    return base     # balanced, and a profile nobody reports
+
+
+# ── writing ─────────────────────────────────────────────────────────────────
+
+def write_uw(path, uw):
+    """(ok, error word)"""
+    try:
+        with open(path, "w") as f:
+            f.write(str(int(uw)))
+        return True, None
+    except OSError as e:
+        return False, {13: "locked", 1: "locked", 22: "refused"}.get(e.errno, "failed")
+
+
+def write_error(zone_id, err):
+    """a failed write in plain words"""
+    what = "MMIO" if "mmio" in zone_id else "MSR"
+    if err == "refused":
+        return "The processor refused the new limit on %s (%s)" % (zone_id, what)
+    return "Could not write the limit on %s (%s)" % (zone_id, what)
+
+
+def firmware_of(rec, cur):
+    """the firmware's PL1 for a zone, given what was recorded and what reads now"""
+    if not rec or rec.get("firmware_pl1_uw") is None:
+        return cur
+    fw, mine = rec["firmware_pl1_uw"], rec.get("set_pl1_uw")
+    if mine is not None and abs(cur - mine) <= TOL_UW:
+        return fw           # still ewe's value
+    if mine is None and abs(cur - fw) <= TOL_UW:
+        return fw           # still the firmware's
+    return cur              # changed under ewe (a wake, the charger, an admin): the new ceiling
+
+
+def apply(profile=None, why="apply"):
+    """bring every zone to what the profile and the choice say; the state"""
+    with Locked():
+        f = facts()
+        st = load_state()
+        recs = st.get("zones") if isinstance(st.get("zones"), dict) else {}
+        mode = system_mode()
+        owner = other_owner()
+        profile = profile if profile in PROFILES else profile_now()
+        manage = f["supported"] and mode == "auto" and owner is None
+        want = target_uw(profile or "balanced", f["base_uw"]) if manage else None
+        errors = []
+        for z in f["zones"]:
+            cur = read_int(z["pl1"])
+            if cur is None:
+                continue
+            rec = dict(recs.get(z["id"]) or {})
+            fw = firmware_of(rec, cur)
+            rec["firmware_pl1_uw"] = fw
+            if not manage:
+                # off, thermald, unsupported: put back only what is still ewe's
+                if rec.get("set_pl1_uw") is not None and abs(cur - rec["set_pl1_uw"]) <= TOL_UW:
+                    ok, err = write_uw(z["pl1"], fw)
+                    if not ok:
+                        errors.append(write_error(z["id"], err))
+                rec["set_pl1_uw"] = None
+            elif not z["enabled"]:
+                rec["set_pl1_uw"] = None
+            else:
+                tgt = fw if want is None else min(want, fw)
+                if abs(cur - tgt) > TOL_UW and not rec.get("locked"):
+                    ok, err = write_uw(z["pl1"], tgt)
+                    if err == "locked":
+                        rec["locked"] = True            # the firmware's lock holds until a reboot
+                    elif not ok:
+                        errors.append(write_error(z["id"], err))
+                    cur = read_int(z["pl1"]) if ok else cur
+                # what reads back after the write is ewe's (1/8 W rounding)
+                rec["set_pl1_uw"] = cur if (cur is not None and cur < fw - TOL_UW) else None
+            recs[z["id"]] = rec
+        st = {"zones": recs, "profile": profile, "mode": mode,
+              "owner": "ewe" if manage else (owner or ("firmware" if f["supported"] else None)),
+              "target_pl1_uw": want, "base_uw": f["base_uw"], "why": why,
+              "at": int(time.time()), "errors": errors}
+        if f["zones"] or recs:
+            try:
+                save_state(st)
+            except OSError:
+                pass
+        return st
+
+
+def check():
+    """everything ewe-power status needs, read-only"""
+    f = facts()
+    st = load_state()
+    recs = st.get("zones") if isinstance(st.get("zones"), dict) else {}
+    zs = []
+    for z in f["zones"]:
+        rec = recs.get(z["id"]) or {}
+        cur1 = read_int(z["pl1"])
+        cur2 = read_int(z["pl2"]) if z["pl2"] else None
+        fw1 = firmware_of(rec, cur1) if cur1 is not None else None
+        mine = rec.get("set_pl1_uw")
+        # held: ewe's value is the one in the register right now
+        held = bool(z["enabled"] and cur1 is not None and mine is not None
+                    and abs(cur1 - mine) <= TOL_UW and not rec.get("locked"))
+        # PL2 is never written: what reads is the firmware's
+        zs.append({"id": z["id"], "enabled": z["enabled"], "pl1_w": watts(cur1), "pl2_w": watts(cur2),
+                   "firmware_pl1_w": watts(fw1), "firmware_pl2_w": watts(cur2),
+                   "set_pl1_w": watts(mine), "locked": bool(rec.get("locked")), "held": held})
+    live = [z for z in zs if z["enabled"]] or zs
+
+    def low(key):
+        v = [z[key] for z in live if z[key] is not None]
+        return min(v) if v else None
+
+    owner = other_owner()
+    profile = profile_now()
+    target = target_uw(profile or "balanced", f["base_uw"]) if f["base_uw"] else None
+    return {"ok": True, "supported": f["supported"], "reason": f["reason"],
+            "laptop": f["laptop"], "vendor": f["vendor"], "base_w": watts(f["base_uw"]),
+            "profile": profile, "target_w": watts(target), "system_mode": system_mode(),
+            "active": service_active(), "other_owner": owner,
+            # the hardware obeys the lowest of the zones
+            "pl1_w": low("pl1_w"), "pl2_w": low("pl2_w"),
+            "firmware_pl1_w": low("firmware_pl1_w"), "firmware_pl2_w": low("firmware_pl2_w"),
+            "zones": zs, "errors": st.get("errors") or []}
+
+
+def summary(st):
+    now = {z["id"]: read_int(z["pl1"]) for z in zones()}
+    return {"ok": True, "owner": st.get("owner"), "profile": st.get("profile"),
+            "mode": st.get("mode"), "target_pl1_w": watts(st.get("target_pl1_uw")),
+            "zones": {k: {"pl1_w": watts(now.get(k)),
+                          "firmware_pl1_w": watts(v.get("firmware_pl1_uw"))}
+                      for k, v in (st.get("zones") or {}).items()},
+            "errors": st.get("errors") or []}
+
+
+# ── the service ─────────────────────────────────────────────────────────────
+
+def daemon():
+    """apply now, then on every event that can change the answer. Without
+    dbus-python it falls back to a 15-second poll."""
+    apply(why="start")
+    try:
+        import dbus
+        import dbus.mainloop.glib
+        from gi.repository import GLib
+    except ImportError:
+        def bye(*a):
+            restore()
+            out({"ok": True, "stopped": True})
+        signal.signal(signal.SIGTERM, bye)
+        signal.signal(signal.SIGINT, bye)
+        while True:
+            time.sleep(15)
+            apply(why="poll")
+
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    bus = dbus.SystemBus()
+    loop = GLib.MainLoop()
+    pending = {"id": 0}
+
+    def bus_profile():
+        for name, path, iface in PPD:
+            try:
+                v = bus.get_object(name, path).Get(iface, "ActiveProfile",
+                                                   dbus_interface="org.freedesktop.DBus.Properties")
+                if str(v) in PROFILES:
+                    return str(v)
+            except dbus.DBusException:
+                continue
+        return None
+
+    def run_apply(why):
+        pending["id"] = 0
+        try:
+            apply(bus_profile(), why)
+        except Exception as e:      # one bad read must never end the service
+            print("ewe-power: %s" % e, file=sys.stderr, flush=True)
+        return False
+
+    def soon(why, ms=300):
+        if pending["id"]:
+            GLib.source_remove(pending["id"])
+        pending["id"] = GLib.timeout_add(ms, run_apply, why)
+
+    def on_props(iface, changed, *a):
+        if "ActiveProfile" in changed or "OnBattery" in changed:
+            soon("profile" if "ActiveProfile" in changed else "charger")
+
+    def on_sleep(going, *a):
+        if not going:
+            soon("wake", 2000)      # the firmware may set its own limit back on a wake
+
+    for _, path, _i in PPD:
+        bus.add_signal_receiver(on_props, "PropertiesChanged", "org.freedesktop.DBus.Properties",
+                                path=path)
+    bus.add_signal_receiver(on_props, "PropertiesChanged", "org.freedesktop.DBus.Properties",
+                            path="/org/freedesktop/UPower")
+    bus.add_signal_receiver(on_sleep, "PrepareForSleep", "org.freedesktop.login1.Manager",
+                            path="/org/freedesktop/login1")
+    for name, _p, _i in PPD:        # power-profiles-daemon starting late or again
+        bus.add_signal_receiver(lambda *a: soon("ppd", 1000), "NameOwnerChanged",
+                                "org.freedesktop.DBus", arg0=name)
+
+    def tick():
+        run_apply("tick")       # a charger the firmware answers, thermald appearing
+        return True
+
+    GLib.timeout_add_seconds(TICK_S, tick)
+
+    def stop():
+        loop.quit()
+        return False
+
+    try:                        # GLib 2.86 moved it; the old name warns
+        from gi.repository import GLibUnix
+        on_signal = GLibUnix.signal_add
+    except ImportError:
+        on_signal = GLib.unix_signal_add
+    on_signal(GLib.PRIORITY_HIGH, signal.SIGTERM, stop)
+    on_signal(GLib.PRIORITY_HIGH, signal.SIGINT, stop)
+    soon("start", 1500)         # once the bus answers: ppd's profile, not the guess
+    loop.run()
+    restore()                   # the firmware's values back (ExecStopPost does it again)
+    out({"ok": True, "stopped": True})
+
+
+def restore():
+    """the firmware's values back wherever ewe's value still stands"""
+    with Locked():
+        st = load_state()
+        recs = st.get("zones") if isinstance(st.get("zones"), dict) else {}
+        errors = []
+        for z in zones():
+            rec = recs.get(z["id"])
+            if not rec:
+                continue
+            cur = read_int(z["pl1"])
+            mine = rec.get("set_pl1_uw")
+            if cur is not None and mine is not None and abs(cur - mine) <= TOL_UW:
+                ok, err = write_uw(z["pl1"], rec["firmware_pl1_uw"])
+                if not ok:
+                    errors.append(write_error(z["id"], err))
+            rec["set_pl1_uw"] = None
+        if recs:
+            st.update({"zones": recs, "owner": "firmware", "target_pl1_uw": None,
+                       "why": "restore", "at": int(time.time()), "errors": errors})
+            try:
+                save_state(st)
+            except OSError:
+                pass
+        return st
+
+
+def set_mode(word):
+    if word not in ("auto", "off"):
+        fail("set takes auto or off", "bad-arg")
+    with Locked():
+        os.makedirs(LIB, mode=0o755, exist_ok=True)
+        if word == "off":
+            tmp = MODE + ".tmp"
+            with open(tmp, "w") as f:
+                f.write("off\n")
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, MODE)
+        else:
+            try:
+                os.unlink(MODE)
+            except FileNotFoundError:
+                pass
+    st = apply(why="set " + word)
+    # auto really turns it on: the service enabled and running, so the
+    # limit is still held after a reboot (a masked unit stays masked)
+    if word == "auto" and facts()["supported"] and os.environ.get("EWE_POWER_NO_SYSTEMD") != "1":
+        _, state = run(["systemctl", "is-enabled", UNIT], 5)
+        if state == "disabled":
+            run(["systemctl", "enable", "--now", "--no-block", UNIT], 15)
+        elif state == "enabled" and not service_active():
+            run(["systemctl", "start", "--no-block", UNIT], 10)
+    return st
+
+
+def thermald_ok():
+    """ExecCondition for thermald.service: 0 = it may run, 1 = ewe manages the
+    limit (one owner per knob). Anything unexpected lets thermald run."""
+    try:
+        if facts()["supported"] and system_mode() == "auto" and service_active():
+            print("ewe-power manages this laptop's power limits; thermald stays off "
+                  "(to hand them to thermald: ewe-power set off)", file=sys.stderr)
+            return 1
+    except Exception:
+        pass
+    return 0
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return
+    verb, args = argv[0], argv[1:]
+    if verb == "check":
+        out(check())
+    if verb == "thermald-ok":
+        sys.exit(thermald_ok())
+    if os.geteuid() != 0 and os.environ.get("EWE_POWER_SYS") is None:
+        fail("%s needs root (ewe-power-set@auto|off.service runs it)" % verb, "not-root")
+    if verb == "apply":
+        p = None
+        if "--profile" in args:
+            i = args.index("--profile")
+            p = args[i + 1] if i + 1 < len(args) else ""
+            if p not in PROFILES:
+                fail("--profile must be one of " + ", ".join(PROFILES), "bad-arg")
+        out(summary(apply(p)))
+    if verb == "set":
+        out(summary(set_mode(args[0] if args else "")))
+    if verb == "restore":
+        out(summary(restore()))
+    if verb == "daemon":
+        f = facts()
+        if not f["supported"]:
+            out({"ok": True, "supported": False, "reason": f["reason"]})
+        daemon()
+    fail("unknown verb: " + verb, "bad-verb")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except SystemExit:
+        raise
+    except Exception as e:      # the contract: JSON, exit 0
+        fail("ewe-power-helper: %s" % e, "internal")

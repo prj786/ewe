@@ -19,8 +19,8 @@
       "repo": "https://github.com/prj786/ewe-plugin-companion",
       "default": false,
       "migrate": false,
-      "commit": "aa15ecca5b569f0256eef8c5b25d8a3e72668a2e",
-      "version": "0.8.0"
+      "commit": "3312304cd4f68e53c0a067a686769a50cdb5743c",
+      "version": "0.9.0"
     },
     "ewe.dock": {
       "repo": "https://github.com/prj786/ewe-plugin-dock",
@@ -110,8 +110,8 @@
       "repo": "https://github.com/prj786/ewe-plugin-sysmon",
       "default": false,
       "migrate": true,
-      "commit": "b084775a0678d2c893aae8f57adcbe966fce9ac5",
-      "version": "2.1.0"
+      "commit": "20b212a554987c978e81b5d1e5b54bda93b9853d",
+      "version": "2.2.0"
     },
     "ewe.vpn": {
       "repo": "https://github.com/prj786/ewe-plugin-vpn",

@@ -383,6 +383,12 @@ if len(b) != len(a):
     if [ -x "$DOTREPO/bin/ewe-game" ]; then
         run "$DOTREPO/bin/ewe-game" setup || true
     fi
+    # the shell's copy of [desktop.game] from ewe.conf (no level written
+    # there = auto, not the "ultra" older versions put in user-theme.json);
+    # same as packaging/ewe-setup
+    if [ -x "$DOTREPO/bin/ewe-conf" ]; then
+        run "$DOTREPO/bin/ewe-conf" apply --only game --no-hooks >/dev/null 2>&1 || true
+    fi
 
     # ── First-party plugins (0.25, plan D1–D3) — the same two steps
     # packaging/ewe-setup runs, for the git/tarball path that never seeded

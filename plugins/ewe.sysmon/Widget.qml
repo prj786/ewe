@@ -72,8 +72,10 @@ Item {
         anchors.centerIn: parent
         active: Shell.isActive("ewe.sysmon.toggle")
         readonly property color ink: mod.hovered || mod.active ? Theme.textPrimary : Theme.textSecondary
+        // also its Tooltip: "… memory 39% (1.1 GB for graphics) …"
         a11yName: "System monitor — "
-                  + [root.showLoad ? "CPU " + SysMon.cpuText + ", memory " + SysMon.memText : "",
+                  + [root.showLoad ? "CPU " + SysMon.cpuText + ", memory " + SysMon.memText
+                                     + (SysMon.gpuText !== "" ? " (" + SysMon.gpuText + ")" : "") : "",
                      root.showSpeed ? "download " + SysMon.speedText(SysMon.down, root.inBits) : "",
                      root.speedOnly ? "upload " + SysMon.speedText(SysMon.up, root.inBits) : ""]
                     .filter(function (s) { return s !== "" }).join(", ")

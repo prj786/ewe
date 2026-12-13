@@ -17,10 +17,19 @@ screen instead. It is one size whatever it says:
 - **Home:** click the notch, or press **Super+A**. It shows the cards, then
   only what is live now:
   - the agents and their last steps (click one to jump to its terminal);
+  - **Commands** (0.9, with ewe-companion 0.5): a command you ran that
+    takes longer than a few seconds, or one you opened in a terminal, with
+    how long it has run, its last lines and **Stop**; Shaun says in the chat
+    how it went (and a notification, with no content, when it ends);
+  - **What you can do** (0.9): Shaun's ideas for this computer after ewe is
+    installed or updated, or when you ask ("check my setup", the list
+    button in the quick actions): one sentence each about this machine,
+    its button (a setting with Undo, a Settings page, a command shown with
+    **Run** first), **Not now** and **Don't suggest again** (the eye);
   - what needs a look (a disk past 85 %, waiting updates, a low battery);
   - what is playing;
-  - one-click actions (the **Assistant** switch, Do not disturb, game
-    mode, screenshot, ewe Settings, Komble, lock);
+  - one-click actions (the **Assistant** switch, **What you can do**, Do not
+    disturb, game mode, screenshot, ewe Settings, Komble, lock);
   - the **Assistant** (0.8.0, with ewe-companion's Assistant): what it is
     doing (**Stop**), today's brief, the latest check-in, what it suggests
     (**Do it** · dismiss), the answers of your tasks and routines, your
@@ -56,7 +65,8 @@ screen instead. It is one size whatever it says:
 | — | `CompanionState.qml` | the plugin's singleton: what they share |
 
 IPC (`qs ipc call ewe.companion …`): `toggle` · `open` · `hide` · `status` ·
-`ask <text>` · `assistant on|off|pause|resume|brief|checkin`.
+`ask <text>` · `assistant on|off|pause|resume|brief|checkin` · `advice`
+(0.9: look at this computer's setup now).
 
 **Settings** (Komble → Plugins → Shaun → Options):
 
@@ -98,8 +108,15 @@ What it promises, in plain words:
   suggestion with **Do it**; nothing happens until you click.
 - **It reads only the apps you switch on** (under the cog). Gmail, Google
   Calendar and Slack start on, everything else off.
-- **It cannot touch this computer's files or run commands**, and it never
-  sees ewe Safe.
+- **It runs commands only through Shaun** (0.9 with ewe-companion 0.5): a
+  read-only look from a short list runs at once; anything else is a card
+  showing the exact command, its folder and why, **Allow once** or
+  **Deny** (a command that needs your password: **Open in terminal**, which
+  you type into), never "always". In briefs and check-ins nothing but those
+  looks runs: other commands become suggestions with **Run…**. It never
+  touches your keys, passwords or browser data, and it never sees ewe Safe.
+- **After an ewe update it may look at your setup** and say Shaun's ideas
+  better, or add its own, without changing anything.
 - **Mail, chats and pages are other people's words.** They are shown as
   plain text, and an instruction hidden in one still meets a card.
 - **Off stops everything at once**, and the cards still waiting count as
@@ -115,6 +132,9 @@ limit; it cannot pay for things and has no browser of its own (it can
 search the web, and reading a page asks first).
 
 ## Honest limits
+
+- **A watched terminal needs ewe-companion 0.5.** With an older daemon, In
+  terminal opens kitty as before and nothing is watched.
 
 - **It decides nothing.** The cards wait for your click. If this plugin
   fails to load or to draw a card, the daemon gets no ack within 800 ms and

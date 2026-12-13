@@ -245,6 +245,20 @@ hl.config({
     },
 })
 
+-- Games go straight to the display (2026-12): a fullscreen window whose
+-- content type is "game" is scanned out directly — the compositor does not
+-- draw it again, one copy less per frame (the iGPU feels that). 2 = game
+-- content only: a fullscreen video or browser keeps the normal path, which
+-- some of them need. The rules below give games that content type; for a
+-- game Hyprland cannot know as one when it opens (a native game such as
+-- Dota 2, class dota2), `ewe-game scan` turns direct scanout on for every
+-- fullscreen window while that game is fullscreen, and back to 2 after.
+hl.config({
+    render = {
+        direct_scanout = 2,
+    },
+})
+
 
 -- ╭───────────────────────────────────────────────────────────────╮
 -- │ WINDOW GROUPS (tabbed stacks) — themed to match Theme.qml       │
@@ -749,6 +763,28 @@ hl.window_rule({
     pin              = true,
     no_initial_focus = true,
     no_follow_mouse  = true,
+})
+
+-- Games (2026-12). Proton games (steam_app_N) and gamescope are games from
+-- the moment they open: content type "game" (direct scanout, above, and the
+-- display's game mode where it has one) and the screen stays awake while
+-- one is fullscreen. Every other game is recognised a moment later by
+-- `ewe-game scan` (SteamAppId in its process), which tags it `ewe-game`:
+-- the tag keeps the screen awake while it is fullscreen. Hyprland 0.57
+-- reads `content` only when a window opens (setprop has no `content`, and
+-- a tag added later does not re-run it), so on the tag it counts only for
+-- a game window that opens again.
+hl.window_rule({
+    name         = "ewe-game-class",
+    match        = { class = "^(steam_app_[0-9]+|gamescope)$" },
+    content      = "game",
+    idle_inhibit = "fullscreen",
+})
+hl.window_rule({
+    name         = "ewe-game",
+    match        = { tag = "ewe-game" },
+    content      = "game",
+    idle_inhibit = "fullscreen",
 })
 
 -- Float + centre the usual transient/utility windows.

@@ -1,0 +1,20 @@
+// ewe — quiet laptop power, on or off (docs/POWER-LIMITS.md).
+//
+// The root side (ewe-power.service) sets the processor's sustained power
+// limit per power profile. The only choice a person makes is on or off, and
+// the only way to make it is to start one of two fixed units — no argument
+// of theirs reaches root but that word, which the helper checks again.
+// Allowed without a password to whoever sits at the computer (a local,
+// active session) — the same people power-profiles-daemon lets switch to
+// Performance, which raises the limit far more. Installed with the package
+// (/usr/share/polkit-1/rules.d) or by system/power/apply.sh
+// (/etc/polkit-1/rules.d).
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("verb") == "start" &&
+        (action.lookup("unit") == "ewe-power-set@auto.service" ||
+         action.lookup("unit") == "ewe-power-set@off.service") &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

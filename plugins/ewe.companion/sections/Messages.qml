@@ -180,7 +180,10 @@ Column {
              // 0.7: ewe Files, another app, ewe Player
              : a.command === "show_file" ? "folder"
              : a.command === "open_with" ? "external"
-             : a.command === "play_local" ? "play" : ""
+             : a.command === "play_local" ? "play"
+             // 0.9: a setup idea's Not now and Don't suggest again
+             : a.command === "advice.later" ? "close"
+             : a.command === "advice.never" ? "hide" : ""
     }
     function glyphOf(name) {
         switch (name) {
@@ -211,6 +214,9 @@ Column {
         case "book": return Theme.icFile
         case "news": return Theme.icMessage
         case "external": return Theme.icExternal
+        // 0.9: a setup idea, and its Don't suggest again
+        case "idea": return Theme.icStar
+        case "hide": return Theme.icEyeOff
         default: return Theme.icChevronRight
         }
     }

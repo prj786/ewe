@@ -289,6 +289,24 @@ Errors are `{ok: false, error: "<plain words>", code}` — `needs-setup`,
 `not-running`, `cancelled` (password dialog dismissed), `timeout`, `usage`….
 Test: `tests/ewe-tailscale-test.sh` (fake tailscale/systemctl/pkexec/xdg-open).
 
+## Quiet laptop power — `ewe-power` (Settings → Power)
+
+**`bin/ewe-power`** (one JSON object per call, exit 0) — the processor's
+sustained power limit follows the power profile on an Intel laptop (Power
+saver 0.7 × base power, Balanced the base power, Performance the firmware's
+own); the root half is `ewe-power.service`. docs/POWER-LIMITS.md.
+
+| verb | does |
+|---|---|
+| `status` | `{ok, supported, reason, on, mode, mechanism, profile, base_w, pl1_w, pl2_w, firmware_pl1_w, firmware_pl2_w, laptop, zones:[{name, locked, pl1_w}], errors:[…]}` — `mode` `auto`\|`off` = the choice in effect (bind the switch to it; a new install starts on, an updated one off), `on` = ewe HOLDS a lower limit right now (false on Performance, all zones locked, service stopped, thermald…), `mechanism` `ewe`\|`thermald`\|`throttled`\|`firmware`, `reason` one plain sentence whenever `on` is false or something is off — show it; watts with one decimal |
+| `set auto\|off` | saves through ewe-conf, then starts `ewe-power-set@<mode>.service` (polkit: no password for the person at the computer); answers the status |
+| `sync` | the system side follows ewe.conf (ewe-conf runs it after a `system.power` write) |
+
+Errors are `{ok: false, error: "<plain words>", code}` — `bad-arg`, `conf`,
+`not-applied` (saved, the system side did not follow). Show the switch only
+when `supported`; otherwise `reason` says why (AMD, a desktop, no RAPL).
+Test: `tests/ewe-power-test.sh`.
+
 ## Screensaver (hypridle-driven)
 
 Quickshell 0.3.0 has no `IdleMonitor`, so idle timing stays with **hypridle**:

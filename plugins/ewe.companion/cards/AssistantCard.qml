@@ -11,7 +11,9 @@ import ".."
 // shown as plain text, never styled by what a mail or a page said (C4).
 // Allow once · Deny, and Always allow only for a private action nobody else
 // sees (a draft, a label); sending, sharing, inviting and deleting are
-// asked every time. Nothing here answers by itself (C1): the card waits
+// asked every time. A command (`payload.command`, 0.9) shows exactly what
+// runs, where and why, with Allow once (or only Open in terminal when it
+// needs a password) and Deny: never Always. Nothing here answers by itself (C1): the card waits
 // for a click, the run's stop, or the daemon's 30 minutes (then Deny).
 Column {
     id: ac
@@ -105,7 +107,9 @@ Column {
         wrapMode: Text.Wrap
         elide: Text.ElideNone
         color: ac.p.danger ? Theme.danger : Theme.textMuted
-        text: ac.p.danger ? "This deletes or removes something, and may not be undone."
+        text: ac.p.command ? (ac.p.danger ? "It runs on this computer as you, and it can change things or reach the internet."
+                                         : "It runs on this computer as you. The why is the assistant's words, not yours.")
+            : ac.p.danger ? "This deletes or removes something, and may not be undone."
             : ac.p.private ? "Only you will see this."
             : "This goes out from your account: others will see it."
     }

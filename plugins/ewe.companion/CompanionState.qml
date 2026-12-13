@@ -24,6 +24,13 @@ QtObject {
     // running, brief, checkin, suggestions, recent, routines, connectors,
     // rules}, or null from a daemon that has none
     property var assistant: null
+    // "What you can do" (0.9): {items: [{id, title, why, action: {kind,
+    // label, …}, source}], checking, checked_ms, version, hidden}, or null
+    // from a daemon that has none
+    property var advice: null
+    // watched commands (0.9): [{id, command, about, mode (run · terminal),
+    // owner (you · assistant), status, code, started_ms, ended_ms, lines}]
+    property var jobs: []
     property var peek: null           // { key, line, level, actions, ttl_ms }
     property bool peekHeld: false     // the pointer is on the notch: hold the line
     property bool dropOpen: false     // opened by hand (click, Super+A)
@@ -38,6 +45,14 @@ QtObject {
     // piece; the whole answer then joins `messages` under the same id
     property string streamText: ""
 
+    // the user's own commands still running: they keep the notch out (the
+    // Assistant's show only while it is out anyway, C6)
+    readonly property int runningJobs: {
+        var n = 0
+        for (var i = 0; i < st.jobs.length; i++)
+            if (st.jobs[i].status === "running" && st.jobs[i].owner === "you") n++
+        return n
+    }
     readonly property int asking: {
         var n = 0
         for (var i = 0; i < st.pending.length; i++)
@@ -79,6 +94,10 @@ QtObject {
         for (var k in f) m[k] = f[k]
         st.send(m)
     }
+    // the setup ideas: check · do · later · never · reset (a click's only)
+    function adviceAct(act, id) { st.send({ type: "advice", act: act, id: id || "" }) }
+    // a watched command: stop · dismiss
+    function jobAct(act, id) { st.send({ type: "job", act: act, id: id }) }
     function setKey(provider, key) { st.send({ type: "key.set", provider: provider, key: key }) }
     // a proposed command's Run / In terminal: sent once, the buttons go
     function runProposal(messageId, token, mode) {

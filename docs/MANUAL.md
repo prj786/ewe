@@ -521,12 +521,14 @@ it ends. Two levels:
 - **Balanced** — banners wait in the notification list, window animations,
   blur and shadows are off, and Feral GameMode boosts the CPU (when the
   gaming stack is installed).
-- **Ultra** (the default) — all of that, and the **Performance** power
-  profile (on a laptop this raises the processor's power limit: the one knob
-  that feeds an integrated GPU), a fullscreen game goes straight to the
-  display without the compositor drawing it again, ewe Sync and ewe Browser's
+- **Ultra** — all of that, and the **Performance** power profile (on a
+  laptop this raises the processor's power limit: the one knob that feeds an
+  integrated GPU — and the fans get loud), ewe Sync and ewe Browser's
   background process close until the game ends, desktop widgets hide and a
   video wallpaper stands still.
+
+The level is **Auto** unless you pick one: Balanced on a laptop, Ultra on a
+desktop.
 
 It turns on **by itself** while a Steam game (native or Proton), gamescope,
 or a game started with `gamemoderun` runs, and off when it ends — unless you
@@ -534,6 +536,26 @@ turned it on yourself. `ewe-game status` says what it did and what it could
 not. On a computer whose only GPU is the processor's own, ewe never pins the
 CPU at full speed: the CPU and GPU share one power budget, and a pinned CPU
 costs the game frames.
+
+**Games open like games**, with game mode on or off. A game opens on the
+game display — the biggest screen you have plugged in, or the one you pick
+in ewe Settings → Power → Gaming — and fullscreen. Its launcher, splash and
+settings windows are left as they are, and so is a browser or helper the
+game opens. Take a game out of fullscreen (Super+F) and ewe remembers: that
+game opens in a window from then on, until you make it fullscreen again. A fullscreen game goes straight to the display
+without ewe drawing it again, and the screen stays on while you play.
+
+**Frame cap** (off by default). On a screen without VRR, an even frame rate
+looks smoother than a higher, uneven one: 50 fps on a 100 Hz screen beats
+55–75. **Auto** holds games at half the refresh rate (the refresh rate on a
+60 Hz screen, no cap with VRR); you can also pick a number. It applies to
+games Steam starts and draws nothing on screen. It needs MangoHud (the
+gaming stack has it); after you turn it on, restart Steam once.
+
+**Look back at a game** with `ewe-game trace`: one line a second while you
+play — the game's window, whether it went straight to the display, memory,
+GPU speed and throttling, temperature, fan — and a short summary when you
+stop it (Ctrl+C).
 
 ## "No application found" — and where the store button goes
 

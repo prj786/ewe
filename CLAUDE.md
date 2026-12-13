@@ -388,19 +388,62 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   Settings, Shaun and GameMode's `[custom]` hooks all change it). Levels
   `balanced` (banners held — never by flipping `Globals.dnd` —, Hyprland
   animations/blur/shadows off, `gamemoded -r` held) and `ultra` (+ the
-  Performance power profile, `render.direct_scanout = 1`, ewe Sync's service
+  Performance power profile, ewe Sync's service
   and ewe Browser's windowless `--background` process closed and reopened,
-  desktop widgets hidden, video wallpaper frozen). Reasons `manual` /
+  desktop widgets hidden, video wallpaper frozen); `level = auto` (the
+  default since 2026-12) is Balanced on a laptop (a battery with scope ≠
+  Device, or DMI chassis 8/9/10/14/31/32), Ultra otherwise
+  (`GameMode.effectiveLevel`). Reasons `manual` /
   `window` / `gamemode`: an automatic off removes only its own. Automatic:
   `ewe-game scan` on `openwindow` (SteamAppId in the window's process or its
-  parent, `steam_app_N`, `gamescope`). `system/tuning/70-ewe-gamemode.rules`
+  parent, `steam_app_N`, `gamescope`). **Games behave like games
+  (2026-12, whatever game mode does):** scan sends a game's main window
+  (tiled, or floating at ≥ half the game display / a 1280x720+ game shape,
+  never titled like a launcher) ONCE to the game display's active workspace
+  (`[desktop.game] display`, auto = largest lit external, else the panel)
+  and fullscreen (`fullscreen`), tags it `ewe-game`; leaving fullscreen is
+  remembered per app id + the window's initialClass
+  (`$XDG_STATE_HOME/ewe/game-windowed.json`; only after 5 s of fullscreen;
+  minimising or another window taking the workspace's fullscreen is not
+  leaving). A game = class steam_app_N/gamescope, or SteamAppId AND the
+  window's process is the game's own (exe under `/steamapps/common/` or
+  Wine's, argv[0]/comm `.exe`) — everything a game starts inherits
+  SteamAppId. A failed `hyprctl clients`/`monitors` is None, never "no
+  windows": scan then changes nothing (game mode once ended mid-game on
+  one). The shell scans on openwindow, and on closewindow/fullscreen
+  while a game is on screen, plus retries while `pending`; the tile shows
+  status's `effective_level`, never `Globals.gameLevel` (old versions
+  wrote "ultra" into everyone's user-theme.json; ewe-setup/phase 60 run
+  `ewe-conf apply --only game`). `desktop.game.display` is LOCAL_ONLY. hyprland.lua
+  ships `render.direct_scanout = 2` + a class rule (`steam_app_N`,
+  gamescope → `content = "game"`, `idle_inhibit = "fullscreen"`) + the tag
+  rule. **Hyprland 0.57 cannot set a mapped window's content type** (setprop
+  has no `content`; a later tag does not re-run static rules — verified in
+  the nest), so for a game known only by SteamAppId scan sets
+  `direct_scanout = 1` while it is fullscreen and back to 2 after. Ultra no
+  longer touches direct scanout. `fps_cap` (off | auto | 30–360) =
+  MangoHud (`no_display`, `fps_limit`, `early`) for what Steam starts only:
+  ewe-game writes `~/.local/bin/steam` (starts /usr/bin/steam with
+  `MANGOHUD=1 MANGOHUD_CONFIGFILE=$XDG_STATE_HOME/ewe/mangohud.conf`) + a
+  copy of Steam's entry whose Exec is `steam` from PATH (marked, only while
+  the cap is on; a user's own file and eep's hidden copy — NoDisplay,
+  X-Eep-Hides — are never touched). ewe-conf's `desktop.game.*` is its own domain: a `set` (or
+  an `absorb` that changes only game keys) writes user-theme.json and
+  nothing else — a Hyprland reload mid-game would undo game mode.
+  `ewe-game trace` records a session (JSONL + one summary).
+  `system/tuning/70-ewe-gamemode.rules`
   lets `wheel` use GameMode's helpers (its own rule wants the `gamemode`
-  group, which nobody is in — every boost was refused); `ewe-game setup`
+  group, which nobody is in — every boost was refused); `boost_allowed`
+  asks polkit (`pkcheck`: `/etc/polkit-1/rules.d` is unreadable to users).
+  `ewe-game setup`
   writes `~/.config/gamemode.ini` without a pinned governor on an
   integrated-only machine. Test: `tests/ewe-game-test.sh`; in the nest set
-  `EWE_GAME_TOOL` to a wrapper with fake busctl/systemctl/gamemoded and
-  `EWE_GAME_NO_SCOPE=1` — a real toggle there changes the LIVE power
-  profile and closes the LIVE ewe Sync and browser.
+  `EWE_GAME_TOOL` to a wrapper with fake busctl/systemctl/gamemoded,
+  `EWE_GAME_NO_SCOPE=1` and its own `EWE_GAME_STATE`/HOME/XDG dirs — a real
+  toggle there changes the LIVE power profile and closes the LIVE ewe Sync
+  and browser, and the default state file is the LIVE game.json; the nest
+  does not load hyprland.lua, so pass its game blocks with `HS_EXTRA_LUA`.
+  A second display is `hyprctl output create headless DP-9`.
 - **Typing in other languages (0.46, `ImeState.qml` + `bin/ewe-ime`)** —
   fcitx5 ON DEMAND (never a dependency): ewe Settings → Keyboard and mouse
   adds a language through its `install_packages` (one pkexec) then
@@ -459,6 +502,28 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   12.5 GB LZO image. The Electron ewe Browser's own "Start with ewe" entry
   (`ewe-browser --background` in `apps.startup`) is dropped once
   (`startup-ewe-browser.done`, ewe-setup + phase 60).
+- **Quiet laptop power (`bin/ewe-power` + `system/power/`,
+  docs/POWER-LIMITS.md):** on an Intel laptop the root service
+  `ewe-power.service` (`ewe-power-helper daemon`) sets PL1 — and only PL1 —
+  per power profile: Power saver 0.7 × base power (≥ 8 W), Balanced the base
+  power (`constraint_<long_term>_max_power_uw` = PKG_POWER_INFO), Performance
+  the firmware's own; never above the firmware's value, on every package zone
+  (intel-rapl AND intel-rapl-mmio), firmware values back on off/stop; re-applied
+  on a profile change, wake, charger change and each minute. Own helper, not
+  thermald (why: the doc). One owner per knob: thermald running → ewe steps
+  aside; thermald's `ExecCondition` drop-in skips it while ewe manages.
+  The person's only choice is `[system.power] limits = auto|off`; root follows
+  through `ewe-power-set@auto|off.service`, the one unit polkit lets a local
+  active session start. Files land via the package (/usr/lib) or
+  `system/power/apply.sh` (phase 30: /usr/local + /etc), enabled ONCE on a
+  supported laptop. **On by default for NEW installs only (owner,
+  2026-12-13):** an upgrade that brings it (`post_upgrade` / phase 30 with
+  ewe.conf present → `apply.sh --upgrade`) records `/var/lib/ewe-power/mode
+  = off`; the system side is the default's source, ewe.conf's key unset =
+  no opinion, status `mode` = what is in effect, `set auto` enables + starts.
+  install.sh copies carry `# ewe: managed copy, removed on upgrade` — only
+  those are refreshed/removed. Test: `tests/ewe-power-test.sh`
+  (`EWE_POWER_SYS/PROC/RUN/LIB`).
 
 **Apps are cards (0.49, RFC-010); apps live in `/Applications` (0.53, eep
 0.5):** `ewe` depends on **eep ≥ 0.5** (`prj786/eep` → `/usr/bin/eep`,

@@ -88,7 +88,7 @@ Scope {
     readonly property bool busy: CompanionState.connected
                                  && (CompanionState.lead !== null || CompanionState.peek !== null
                                      || CompanionState.thinking || CompanionState.gameMode
-                                     || CompanionState.asking > 0)
+                                     || CompanionState.asking > 0 || CompanionState.runningJobs > 0)
 
     Component { id: permission; PermissionCard {} }
     Component { id: question; QuestionCard {} }
@@ -395,6 +395,8 @@ Scope {
 
                         // home: only what is live now
                         Agents { width: body.width; visible: win.home && CompanionState.sessions.length > 0 }
+                        Jobs { width: body.width; visible: win.home && CompanionState.jobs.length > 0 }
+                        Advice { id: adviceSec; width: body.width; visible: win.home && adviceSec.wanted }
                         Assistant { id: assistantSec; width: body.width; visible: win.home && assistantSec.wanted }
                         Glance { id: glance; width: body.width; visible: win.home && glance.rows.length > 0 }
                         NowPlaying { id: playing; width: body.width; visible: win.home && playing.player !== null }

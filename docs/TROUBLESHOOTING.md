@@ -380,8 +380,39 @@ Two causes before 0.42, both fixed by the package upgrade:
 
 Check what ran: `ewe-game status` lists every step of the current session,
 with the reason a step was skipped, and `ready` says whether GameMode is
-installed, allowed and configured. Ultra puts everything back when it turns
+installed, allowed and configured. (Before 2026-12 `boost_allowed` always
+said `false`: it looked for the rule in `/etc/polkit-1/rules.d`, which only
+root and polkit may read. It now asks polkit itself, with `pkcheck`.) Ultra puts everything back when it turns
 off; a game closing never turns off a game mode you turned on yourself.
+
+## A game opens in a window, or on the wrong screen
+
+- **You took it out of fullscreen once.** ewe remembers that per game and
+  kind of window: `ewe-game status` lists it under `windowed_apps` (the
+  Steam app id and the window's class, `570|dota2`). Make one of its windows
+  fullscreen again (Super+F) and it opens fullscreen from then on. Under
+  Proton a launcher has the game's class (`steam_app_N`), so taking a
+  launcher out of fullscreen counts for the game too — fullscreen the game
+  once to undo it.
+- **The game display** is the largest external screen that is on, else the
+  built-in one. Pick another in ewe Settings → Power → Gaming
+  (`desktop.game.display`); `ewe-game status` says which one it uses
+  (`display`) and lists them all (`displays`).
+- **A launcher stays as it is** on purpose: a floating window smaller than
+  half the screen (and not a common game size of 1280x720 or more), or one
+  titled like a launcher, setup, configuration, updater or crash reporter
+  (or EA, Ubisoft Connect, Battle.net, Riot Client). A browser or helper a
+  game opens is no game either: only the game's own program counts — one
+  inside a Steam library (`steamapps/common`) or Proton's Wine.
+- **The frame cap does nothing:** `fps_cap_why` in `ewe-game status` says
+  why — MangoHud missing, or Steam started before the cap was on (restart
+  Steam). It applies to games Steam starts, through Vulkan; OpenGL games
+  and 32-bit games without lib32-mangohud are not capped.
+- **Record a session:** `ewe-game trace` (Ctrl+C to stop) writes one line a
+  second to `~/.local/state/ewe/game-trace-*.jsonl` — whether the game went
+  straight to the display (`directScanoutTo`), VRR, memory including the
+  graphics share (`GPUActive`), GPU clock and throttling, temperature, fan —
+  and prints a summary.
 
 ## An app keeps pulling me to its workspace (Steam's pop-ups)
 

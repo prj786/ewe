@@ -13,6 +13,7 @@ import qs
 //
 //   head      the activity glyph in accentText + "System monitor" (overline)
 //   CPU | Memory   two columns: the figure; a sparkline | a Level + "of 15.5 GB"
+//                  (+ "1.1 GB for graphics" where the kernel counts it)
 //   hairline
 //   Internet  "Internet · Wi-Fi", ↓ download and ↑ upload, their sparklines
 Item {
@@ -92,6 +93,7 @@ Item {
                 Item { width: parent.width; height: Theme.spaceXs }
                 Level { width: parent.width; value: SysMon.memUsage }
                 TextCaption { width: parent.width; text: SysMon.memTotalText }
+                TextCaption { width: parent.width; visible: text !== ""; text: SysMon.gpuText }
             }
         }
 
