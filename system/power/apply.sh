@@ -21,6 +21,12 @@
 # When the package's helper is there, this script's own copies are removed
 # (they would shadow the package's units).
 #
+# Ours = carries the marker line "# ewe: managed copy, removed on upgrade"
+# ("//" in the polkit rule), which every install.sh copy gets. Only a file
+# with that line is ever refreshed or removed: an admin's own file of the
+# same name (`systemctl edit --full`, a tightened polkit rule) never has it,
+# and deleting the line from a copy makes it the admin's.
+#
 # "Once": /var/lib/ewe-power/enabled-once — an admin who disables the service
 # later is not overruled by the next upgrade. Prints one ":: ewe:" line per
 # change, always exits 0 (a package scriptlet must never fail an upgrade).
@@ -45,11 +51,28 @@ UNIT=ewe-power.service
 say() { echo ":: ewe: $*"; }
 live() { [ "$LIVE" = 1 ] && "$@" >/dev/null 2>&1; }
 
-# $1 rendered for the install.sh home: the helper lives in /usr/local
-local_copy() { sed 's#/usr/lib/ewe/ewe-power-helper#/usr/local/lib/ewe/ewe-power-helper#g' "$1"; }
+MARK="ewe: managed copy, removed on upgrade"
 
-# put $1 (rendered) at $2 with mode $3 unless it is already there; 0 = changed
+# a file carrying the marker line ("#" or "//" comment) — ours
+ours() { grep -q -x -e "# $MARK" -e "// $MARK" "$1" 2>/dev/null; }
+
+# $1 rendered for the install.sh home: the helper lives in /usr/local, and
+# the marker goes on top (after a #! line)
+local_copy() {
+    case "$1" in *.rules) _c="//" ;; *) _c="#" ;; esac
+    sed 's#/usr/lib/ewe/ewe-power-helper#/usr/local/lib/ewe/ewe-power-helper#g' "$1" \
+        | awk -v m="$_c $MARK" \
+              -v n="$_c Delete the line above to keep your own edits: ewe then leaves this file alone." \
+              'NR == 1 && /^#!/ { print; print m; print n; next } NR == 1 { print m; print n } { print }'
+}
+
+# put $1 (rendered) at $2 with mode $3 unless it is already there or the file
+# there is not ours; 0 = changed
 put() {
+    if [ -e "$2" ] && ! ours "$2"; then
+        say "left $2 as it is (it has no ewe marker, so it is yours)"
+        return 1
+    fi
     tmp="$(mktemp 2>/dev/null || echo "/tmp/ewe-power.$$")"
     local_copy "$1" > "$tmp"
     if cmp -s "$tmp" "$2"; then rm -f "$tmp"; return 1; fi
@@ -58,17 +81,15 @@ put() {
     return 0
 }
 
-# remove $1 if it is one of ours — every file here names POWER-LIMITS.md or
-# ewe-power-helper (put() refreshes any copy that differs, so an older
-# version's copy is ours too, and must not outlive it to shadow the package)
+# remove $1 if it carries the marker; anything else is an admin's and stays
 drop() {
     [ -e "$1" ] || return 1
-    if grep -q -e 'POWER-LIMITS.md' -e 'ewe-power-helper' "$1" 2>/dev/null; then
+    if ours "$1"; then
         rm -f "$1"
         rmdir "$(dirname "$1")" 2>/dev/null
         return 0
     fi
-    say "left $1 in place (not ewe's)"
+    say "left $1 in place (it has no ewe marker, so it is yours)"
     return 1
 }
 

@@ -298,7 +298,7 @@ own); the root half is `ewe-power.service`. docs/POWER-LIMITS.md.
 
 | verb | does |
 |---|---|
-| `status` | `{ok, supported, reason, on, mode, mechanism, profile, base_w, pl1_w, pl2_w, firmware_pl1_w, firmware_pl2_w, laptop}` — `mode` `auto`\|`off` (ewe.conf `[system.power] limits`), `mechanism` `ewe`\|`thermald`\|`throttled`\|`firmware`, `reason` plain words for anything but "on and working"; watts with one decimal |
+| `status` | `{ok, supported, reason, on, mode, mechanism, profile, base_w, pl1_w, pl2_w, firmware_pl1_w, firmware_pl2_w, laptop, zones:[{name, locked, pl1_w}], errors:[…]}` — `mode` `auto`\|`off` = the choice in effect (bind the switch to it), `on` = ewe HOLDS a lower limit right now (false on Performance, all zones locked, service stopped, thermald…), `mechanism` `ewe`\|`thermald`\|`throttled`\|`firmware`, `reason` one plain sentence whenever `on` is false or something is off — show it; watts with one decimal |
 | `set auto\|off` | saves through ewe-conf, then starts `ewe-power-set@<mode>.service` (polkit: no password for the person at the computer); answers the status |
 | `sync` | the system side follows ewe.conf (ewe-conf runs it after a `system.power` write) |
 

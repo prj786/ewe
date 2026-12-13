@@ -106,7 +106,12 @@ still apply. A later version could read the GDDV's PL1 values as targets
 where they exist; the rule "never above the firmware" would stay.
 
 **One owner per knob.** If thermald (or `throttled`) is running, the helper
-puts the firmware's values back and steps aside (`mechanism: "thermald"`). In
+puts the firmware's values back and steps aside (`mechanism: "thermald"`).
+"Running" means its systemd unit is active (`thermald.service`,
+`throttled.service`, `lenovo_fix.service`), or a process of that name that
+**root** started by hand (real uid 0 in `/proc/<pid>/status`). A user's
+process with that name never counts, or any user could make the service step
+aside. In
 the other direction, `thermald.service.d/50-ewe-power.conf` gives thermald an
 `ExecCondition` (`ewe-power-helper thermald-ok`) that skips it (it does not
 fail it) while ewe manages the limit. ewe's unit is ordered `Before=thermald`
@@ -156,6 +161,12 @@ restarts a running one onto a new helper, and removes install.sh copies when
 the package's helper is present (they would shadow its units). Runtime state is
 `/run/ewe-power/state.json` (0644); the choice is `/var/lib/ewe-power/mode`.
 
+Every install.sh copy carries the line `# ewe: managed copy, removed on
+upgrade` (`//` in the polkit rule). Only a file with that line is refreshed or
+removed. An admin's own file of the same name never has it: a
+`systemctl edit --full` copy of the package's unit, or a tightened polkit rule.
+Deleting the line from a copy makes it the admin's.
+
 ## The contract: `ewe-power status`
 
 ewe Settings (Power) and Shaun's setup advisor read exactly this:
@@ -163,15 +174,39 @@ ewe Settings (Power) and Shaun's setup advisor read exactly this:
 ```json
 {"ok": true, "supported": true, "reason": "", "on": true, "mode": "auto",
  "mechanism": "ewe", "profile": "balanced", "base_w": 17.0, "pl1_w": 17.0,
- "pl2_w": 40.0, "firmware_pl1_w": 37.0, "firmware_pl2_w": 40.0, "laptop": true}
+ "pl2_w": 40.0, "firmware_pl1_w": 37.0, "firmware_pl2_w": 40.0, "laptop": true,
+ "zones": [{"name": "intel-rapl:0", "locked": false, "pl1_w": 17.0},
+           {"name": "intel-rapl-mmio:0", "locked": false, "pl1_w": 17.0}],
+ "errors": []}
 ```
 
-`mechanism` = `ewe` | `thermald` | `throttled` | `firmware`; `reason` explains
-any state other than "on and working" in plain words. `set auto|off` and
-`sync` answer the same shape; errors are `{ok: false, error, code}` with
-`bad-arg`, `conf` or `not-applied` (saved, but the system side did not
-follow). `ewe-power-helper check` (read-only, anyone) has the same facts plus
-the zones.
+- **`mode`** is the choice in effect (`auto` | `off`). It is what a switch
+  shows.
+- **`on`** says whether ewe *holds* a lower limit right now: the service runs,
+  the system side is on auto, no other owner, and at least one zone carries
+  ewe's value and is not locked. `on` is false on Performance (the firmware's
+  own limit is in force), when the firmware's limit is already at or below the
+  target, when every zone is locked, and when the service is stopped. A UI
+  must never say "on" from `mode` alone.
+- **`reason`** is one plain sentence whenever `on` is false or something is
+  off. Examples: "thermald sets the power limits…", "The ewe-power service is
+  not running…", "The firmware has locked this laptop's power limit…",
+  "Saved as off, but the system did not follow: …", "Performance uses the
+  firmware's own limit (37 W)". It is `""` only when ewe holds the limit and
+  nothing went wrong.
+- **`zones`**: each RAPL package zone (`intel-rapl:N` = MSR,
+  `intel-rapl-mmio:N` = MMIO). `locked` means the firmware refuses writes
+  there until a reboot; the hardware obeys the lowest `pl1_w`.
+- **`errors`**: what went wrong, in plain words. That is a write the processor
+  refused, or the system refusing to follow a change (polkit). A refused
+  follow is remembered in `$XDG_RUNTIME_DIR/ewe/power-follow.json` until the
+  system side matches, so every later status still says it.
+- **`mechanism`** is `ewe` | `thermald` | `throttled` | `firmware`.
+
+`set auto|off` and `sync` answer the same shape. Errors are
+`{ok: false, error, code}` with `bad-arg`, `conf` or `not-applied` (saved, but
+the system side did not follow). `ewe-power-helper check` (read-only, anyone)
+has the same facts plus each zone's `held`.
 
 ## Tests
 
