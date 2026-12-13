@@ -21,6 +21,10 @@
 #                                 third of RAM — the size is this machine's,
 #                                 from /proc/meminfo; harmless without
 #                                 hibernation)
+#   70-ewe-responsive.sysctl.conf → /etc/sysctl.d/70-ewe-responsive.conf
+#                                 (2026-12: short dirty-page queues, no
+#                                 proactive compaction or watermark boost,
+#                                 no NMI watchdog — every machine)
 # The memory pair is written only when zram is configured
 # (/etc/systemd/zram-generator.conf) — the values are zram's, and zswap is
 # worth keeping on a machine whose only swap is a disk.
@@ -43,6 +47,7 @@ JOURNAL="$R/etc/systemd/journald.conf.d/70-ewe.conf"
 PLOCATE="$R/etc/systemd/system/plocate-updatedb.timer.d/70-ewe.conf"
 POLKIT="$R/etc/polkit-1/rules.d/70-ewe-gamemode.rules"
 HIB="$R/etc/tmpfiles.d/70-ewe-hibernate.conf"
+RESP="$R/etc/sysctl.d/70-ewe-responsive.conf"
 
 say() { echo ":: ewe: $*"; }
 
@@ -84,6 +89,7 @@ if [ "$REMOVE" = 1 ]; then
     drop "$SRC/plocate-updatedb.timer.conf" "$PLOCATE" && { live systemctl daemon-reload; say "removed the file-index boot delay"; }
     drop "$SRC/70-ewe-gamemode.rules" "$POLKIT" && say "removed the GameMode permission"
     hib_render "$HIB_NEW" && drop "$HIB_NEW" "$HIB" && say "removed the hibernation tuning (kernel defaults after the next boot)"
+    drop "$SRC/70-ewe-responsive.sysctl.conf" "$RESP" && say "removed the disk-write and memory smoothing (kernel defaults after the next boot)"
     exit 0
 fi
 
@@ -111,5 +117,9 @@ fi
 if hib_render "$HIB_NEW" && put "$HIB_NEW" "$HIB"; then
     live systemd-tmpfiles --create "$HIB"
     say "hibernation: lz4 and an image of at most a third of RAM — waking from a long sleep is faster"
+fi
+if put "$SRC/70-ewe-responsive.sysctl.conf" "$RESP"; then
+    live sysctl -q -p "$RESP"
+    say "smoothness: big file copies no longer stall the desktop or a game (short write queues, no background memory shuffling)"
 fi
 exit 0

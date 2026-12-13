@@ -9,6 +9,9 @@ gamemode                 # on-demand CPU/GPU performance governor
 lib32-gamemode           #   32-bit shim so 32-bit games can request gamemode
 mangohud                 # in-game FPS / frametime / sensor overlay
 lib32-mangohud           #   32-bit overlay for 32-bit games
+ntsync-autoload          # loads the kernel's ntsync module at boot: Proton/Wine find /dev/ntsync
+                         # (Windows-style sync in the kernel, fewer stalls than esync/fsync);
+                         # needs NTSYNC-MODULE, which every Arch kernel provides
 
 # 32-bit graphics base — required by 32-bit games (Steam) but NOT by the desktop,
 # so they live here, not in common.list.
