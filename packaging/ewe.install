@@ -222,7 +222,9 @@ _ewe_tuning() {
 # Quiet laptop power (docs/POWER-LIMITS.md): the package brings the service,
 # its helper and the polkit rule; this turns the service on ONCE on a
 # supported Intel laptop and restarts a running one onto the new helper.
-# The same script phase 30 and uninstall --purge run.
+# On by default for new installs only: post_upgrade passes --upgrade, and the
+# first upgrade that brings the feature records it off until the person
+# turns it on. The same script phase 30 and uninstall --purge run.
 _ewe_power() {
     [ -r /usr/share/ewe/system/power/apply.sh ] && sh /usr/share/ewe/system/power/apply.sh "$@"
     return 0
@@ -251,7 +253,7 @@ post_upgrade() {
     _ewe_system_defaults
     _ewe_system_files
     _ewe_tuning
-    _ewe_power
+    _ewe_power --upgrade
     cat <<'EOF'
 :: ewe payload updated. Each user's desktop refreshes itself at next login
 :: (or run `ewe-setup` now and restart the shell).

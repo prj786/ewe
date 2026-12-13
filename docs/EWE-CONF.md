@@ -514,8 +514,11 @@ stack) record which install profiles this machine carries. Flags only ever
 raise on import — a box with Steam installed is a gaming box, whatever the
 file said.
 
-`[system.power] limits` = `"auto"` (default; `get` answers it unset) |
-`"off"` — quiet laptop power (`ewe-power`, docs/POWER-LIMITS.md): on auto an
+`[system.power] limits` = `"auto"` | `"off"` — the person's saved choice;
+unset = no opinion, and the machine's own default stands (decided by the
+system side: on for a new install, off for one that updated to this
+feature; `ewe-power status` reports the mode in effect). Quiet laptop power
+(`ewe-power`, docs/POWER-LIMITS.md): on auto an
 Intel laptop's sustained power follows the power profile (Power saver 0.7 ×
 the processor's base power, Balanced the base power, Performance the
 firmware's own). A write hands off to `ewe-power sync`, which makes the

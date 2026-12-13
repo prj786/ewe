@@ -8,6 +8,8 @@ base power, Performance the firmware's own value — never above what the
 firmware set. The root half is ewe-power.service (ewe-power-helper); this is
 the person's half: one choice, on or off, kept in ewe.conf
 ([system.power] limits = auto | off, this machine's own, never synced).
+Unset = no opinion: the machine's own default stands (the system side
+decides it — on for a new install, off for an existing one that updated).
 
 Prints ONE JSON object per call and exits 0 (errors are {"ok": false,
 "error": "<plain words>", "code": "<machine word>"}).
@@ -36,8 +38,11 @@ status → {
                             and at least one zone carries ewe's value (not
                             locked). False on Performance (the firmware's
                             own limit is the one in force)
-  "mode": "auto" | "off",   the choice in ewe.conf (default auto) — what a
-                            switch shows; `on` is whether it is working
+  "mode": "auto" | "off",   the choice IN EFFECT on this computer (the
+                            system side's: on by default for a new install,
+                            off for one updated to this feature until its
+                            person turns it on) — what a switch shows; `on`
+                            is whether it is working
   "mechanism": str,         who sets the sustained limit now: "ewe" |
                             "thermald" | "throttled" | "firmware"
   "profile": str | null,    "power-saver" | "balanced" | "performance"
@@ -121,8 +126,9 @@ def conf_tool():
 
 
 def mode_chosen():
+    """the person's saved choice, or None: unset = the machine's default"""
     ok, v, _ = run([conf_tool(), "get", KEY], 10)
-    return v if ok and v in MODES else "auto"
+    return v if ok and v in MODES else None
 
 
 def facts():
@@ -169,21 +175,22 @@ def w(x):
 
 def status(f=None):
     f = facts() if f is None else f
-    mode = mode_chosen()
+    want = mode_chosen()            # None: no saved choice, the machine's stands
     if f is None:
         return {"ok": True, "supported": False,
                 "reason": "ewe's power limits are not installed here (ewe-power-helper is missing)",
-                "on": False, "mode": mode, "mechanism": "firmware", "profile": None,
+                "on": False, "mode": want or "auto", "mechanism": "firmware", "profile": None,
                 "base_w": None, "pl1_w": None, "pl2_w": None,
                 "firmware_pl1_w": None, "firmware_pl2_w": None, "laptop": False,
                 "zones": [], "errors": []}
     zs = [z for z in (f.get("zones") or []) if isinstance(z, dict)]
     live = [z for z in zs if z.get("enabled", True)] or zs
     other = f.get("other_owner")
-    sysmode = f.get("system_mode")
+    sysmode = f.get("system_mode") if f.get("system_mode") in MODES else "auto"
+    mode = sysmode                  # what is in effect is what a switch shows
     profile = f.get("profile")
     errors = [e for e in (f.get("errors") or []) if isinstance(e, str)]
-    refused = failed_follow(mode, sysmode)
+    refused = failed_follow(want, sysmode) if want else None
     if refused:
         errors.append("The system did not follow the change: " + refused)
     managing = bool(f.get("supported") and sysmode == "auto" and f.get("active") and not other)
@@ -199,10 +206,10 @@ def status(f=None):
         reason = "%s sets the power limits on this computer, so ewe stays out of the way" % other
     elif refused:
         reason = ("Saved as %s, but the system did not follow: %s"
-                  % ("off" if mode == "off" else "on", refused))
-    elif sysmode != mode:
+                  % ("off" if want == "off" else "on", refused))
+    elif want and sysmode != want:
         reason = ("Saved as %s, but the system side has not followed yet (ewe-power sync)"
-                  % ("off" if mode == "off" else "on"))
+                  % ("off" if want == "off" else "on"))
     elif sysmode == "off":
         reason = "Off: the firmware's own limit applies (%s W)" % w(fw)
     elif not f.get("active"):
@@ -237,6 +244,8 @@ def follow():
     if f is None or not f.get("supported"):
         return None                 # nothing to follow on this computer
     want = mode_chosen()
+    if want is None:
+        return None                 # no saved choice: the machine's default stands
     if f.get("system_mode") == want:
         remember_follow(want, None)
         return None

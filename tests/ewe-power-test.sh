@@ -13,7 +13,9 @@ A="$PWD/system/power/apply.sh"
 SB="$(mktemp -d)"
 trap 'chmod -R u+w "$SB" 2>/dev/null; rm -rf "$SB"' EXIT
 pass=0; failn=0
-check() { if eval "$2"; then pass=$((pass+1)); else failn=$((failn+1)); echo "FAIL: $1"; fi; }
+# EWE_POWER_TEST_DEBUG=1: a failure prints the last JSON it looked at
+check() { if eval "$2"; then pass=$((pass+1)); else failn=$((failn+1)); echo "FAIL: $1"
+          [ -n "${EWE_POWER_TEST_DEBUG:-}" ] && { cat "$SB/r" 2>/dev/null; echo; }; fi; }
 j() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 W=000000      # µW per W, as a suffix: 37$W = 37 W
 
@@ -53,7 +55,7 @@ EOF
 cat > "$SB/bin/fake-conf" <<EOF
 #!/bin/sh
 case "\$1" in
-  get) if [ -s "$SB/conf" ]; then cat "$SB/conf"; else echo auto; fi ;;
+  get) if [ -s "$SB/conf" ]; then cat "$SB/conf"; else echo '{"error": "no-key"}' >&2; exit 1; fi ;;
   set) case "\$3" in auto|off) echo "\$3" > "$SB/conf" ;; *) echo '{"error": "bad-value"}' >&2; exit 1 ;; esac ;;
 esac
 EOF
@@ -319,7 +321,8 @@ check "unknown verb: JSON, exit 0" "\"$P\" fly | j 'd[\"code\"]' | grep -qx bad-
 export XDG_CONFIG_HOME="$SB/cfg" XDG_STATE_HOME="$SB/state"
 unset EWE_POWER_CONF
 C="$PWD/bin/ewe-conf"
-check "ewe-conf: unset reads as auto" "[ \"\$(\"$C\" get system.power.limits)\" = auto ]"
+"$C" get system.power.limits >/dev/null 2>&1; rc=$?
+check "ewe-conf: unset answers nothing (the machine's own default stands)" "[ $rc = 1 ]"
 "$C" set system.power.limits loud 2>/dev/null; rc=$?
 check "ewe-conf: refuses a word that is not auto|off" "[ $rc = 1 ] && ! grep -qs limits '$SB/cfg/ewe/ewe.conf'"
 "$C" set system.power '{"limits": "max"}' 2>/dev/null; rc=$?
@@ -383,6 +386,43 @@ o="$(sh "$A" --remove)"; printf %s "$o" > "$SB/o"
 check "--remove: stopped and disabled (firmware's values back), files gone" "grep -q 'systemctl disable --now ewe-power.service' '$LOG' && [ ! -e '$RT/usr/local/lib/ewe/ewe-power-helper' ] && [ ! -e '$RT/etc/systemd/system/ewe-power.service' ] && [ ! -e '$RT/etc/systemd/system/thermald.service.d' ]"
 check "--remove: a file without the marker (someone else's) is left alone" "[ -e '$RT/etc/polkit-1/rules.d/70-ewe-power.rules' ] && grep -q 'no ewe marker' '$SB/o'"
 unset EWE_POWER_ROOT
+
+# ── on by default for NEW installs only (the owner, 2026-12-13) ────────────
+export EWE_POWER_CONF="$SB/bin/fake-conf"     # a person who never touched the switch
+# a new install (post_install, or phase 30 without ewe.conf)
+RF="$SB/root-fresh"; mkdir -p "$RF"
+echo disabled > "$SB/enabled"; : > "$LOG"
+o="$(EWE_POWER_ROOT="$RF" EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A")"; printf %s "$o" > "$SB/o"
+check "new install: service enabled, nothing recorded (= auto), says it is on" "grep -q 'systemctl enable --now ewe-power.service' '$LOG' && [ ! -e '$RF/var/lib/ewe-power/mode' ] && grep -q 'quiet laptop power is on' '$SB/o'"
+machine fresh GenuineIntel laptop both 37 17; export EWE_POWER_LIB="$RF/var/lib/ewe-power"
+echo active > "$SB/active"; : > "$SB/conf"; ap balanced
+r="$("$P" status)"; printf %s "$r" > "$SB/r"
+check "new install: status says on, mode auto, 17 W of 37" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"], d[\"pl1_w\"], d[\"firmware_pl1_w\"], repr(d[\"reason\"])')\" = \"auto True 17.0 37.0 ''\" ]"
+
+# an existing install that updates to the feature (post_upgrade, or phase 30
+# with ewe.conf present)
+RU="$SB/root-upgraded"; mkdir -p "$RU"
+echo disabled > "$SB/enabled"; : > "$LOG"
+o="$(EWE_POWER_ROOT="$RU" EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A" --upgrade)"; printf %s "$o" > "$SB/o"
+check "upgrade bringing the feature: recorded off, service enabled but idle, says how to turn it on" "[ \"\$(cat '$RU/var/lib/ewe-power/mode')\" = off ] && grep -q 'systemctl enable --now ewe-power.service' '$LOG' && grep -q 'available and off' '$SB/o' && grep -q 'ewe-power set auto' '$SB/o'"
+machine upgraded GenuineIntel laptop both 37 17; export EWE_POWER_LIB="$RU/var/lib/ewe-power"
+: > "$SB/conf"; ap balanced
+check "upgrade: today's behaviour kept - the firmware's 37 W, nothing written" "[ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(pl \$MMIO)\" = 37$W ]"
+r="$("$P" status)"; printf %s "$r" > "$SB/r"
+check "upgrade: status tells the truth - mode off, not on, firmware, Off reason" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"], d[\"mechanism\"], d[\"reason\"]')\" = \"off False firmware Off: the firmware's own limit applies (37 W)\" ]"
+"$H" thermald-ok; rc=$?
+check "upgrade: off, so thermald may run" "[ $rc = 0 ]"
+: > "$LOG"; "$P" sync >/dev/null
+check "upgrade: sync with no saved choice turns nothing on" "! grep -q 'ewe-power-set@' '$LOG' && [ \"\$(pl \$MSR)\" = 37$W ]"
+: > "$LOG"; echo disabled > "$SB/enabled"
+r="$("$P" set auto)"; printf %s "$r" > "$SB/r"
+check "then set auto (Settings, Shaun): really on - 17 W, mode auto, the record gone" "[ \"\$(j < \"$SB/r\" 'd[\"ok\"], d[\"mode\"], d[\"on\"], d[\"pl1_w\"]')\" = 'True auto True 17.0' ] && [ ! -e '$RU/var/lib/ewe-power/mode' ] && [ \"\$(cat '$SB/conf')\" = auto ]"
+check "set auto enables the service for good (it holds after a reboot)" "grep -q 'systemctl enable --now --no-block ewe-power.service' '$LOG'"
+r="$("$P" set off)"; printf %s "$r" > "$SB/r"
+check "Shaun's Undo (set off): firmware's 37 back, mode off" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"], d[\"pl1_w\"]')\" = 'off False 37.0' ]"
+"$P" set auto >/dev/null; : > "$LOG"
+o="$(EWE_POWER_ROOT="$RU" EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A" --upgrade)"
+check "a later upgrade never turns it off again" "[ ! -e '$RU/var/lib/ewe-power/mode' ] && [ \"\$(pl \$MSR)\" = 17$W ]"
 
 # ── the polkit rule allows exactly the two words ───────────────────────────
 if command -v node >/dev/null 2>&1; then

@@ -141,7 +141,7 @@ SECTION_NOTES = {
     "apps": "pins, startup entries, places, and Komble's installed manifest",
     "apps.installed": "what Komble manages here — a fresh machine reinstalls from this",
     "system": "what this MACHINE is — read by the installer/OS tooling only",
-    "system.power": "quiet laptop power (ewe-power): limits = auto (the processor's sustained power follows the power profile: Power saver 0.7 × base power, Balanced = base power, Performance = the firmware's own) | off (the firmware's own limits always); this machine's only",
+    "system.power": "quiet laptop power (ewe-power): limits = auto (the processor's sustained power follows the power profile: Power saver 0.7 × base power, Balanced = base power, Performance = the firmware's own) | off (the firmware's own limits always); unset = this machine's own default (on for a new install, off for one updated to it — `ewe-power status` says which); this machine's only",
     "sync": "where the file syncs: provider (nextcloud | google), server, user, folder; enabled; browser (this computer syncs its browser, default true); folders = the folder pairs ewe Sync keeps in step, shared by every machine; credentials never live here",
     "network": "connection DEFINITIONS only — keys and passwords never sync",
     "network.ssh": "~/.ssh/config host aliases (the ewe-managed block)",
@@ -2644,7 +2644,7 @@ ENUMS = {
 }
 THEME_DEFAULTS = {ck: dflt for ck, _jk, dflt in THEME_MAP}
 # keys outside THEME_MAP whose unset value `get` still answers
-GET_DEFAULTS = {"desktop.language.check_spelling": True, "system.power.limits": "auto"}
+GET_DEFAULTS = {"desktop.language.check_spelling": True}
 _DICT_NAME = re.compile(r"^[a-z]{2,3}(_[A-Z]{2})?(-[A-Za-z0-9]{2,12})?$")
 
 

@@ -473,7 +473,14 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   through `ewe-power-set@auto|off.service`, the one unit polkit lets a local
   active session start. Files land via the package (/usr/lib) or
   `system/power/apply.sh` (phase 30: /usr/local + /etc), enabled ONCE on a
-  supported laptop. Test: `tests/ewe-power-test.sh` (`EWE_POWER_SYS/PROC/RUN/LIB`).
+  supported laptop. **On by default for NEW installs only (owner,
+  2026-12-13):** an upgrade that brings it (`post_upgrade` / phase 30 with
+  ewe.conf present → `apply.sh --upgrade`) records `/var/lib/ewe-power/mode
+  = off`; the system side is the default's source, ewe.conf's key unset =
+  no opinion, status `mode` = what is in effect, `set auto` enables + starts.
+  install.sh copies carry `# ewe: managed copy, removed on upgrade` — only
+  those are refreshed/removed. Test: `tests/ewe-power-test.sh`
+  (`EWE_POWER_SYS/PROC/RUN/LIB`).
 
 **Apps are cards (0.49, RFC-010); apps live in `/Applications` (0.53, eep
 0.5):** `ewe` depends on **eep ≥ 0.5** (`prj786/eep` → `/usr/bin/eep`,

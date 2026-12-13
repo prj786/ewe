@@ -119,12 +119,39 @@ so at boot ewe wins when both are enabled. `ewe-power set off` hands the limit
 to thermald at its next start. Without ewe's helper the drop-in lets thermald
 run as usual.
 
+## Who has it on: new installs only
+
+**The owner's decision (2026-12-13): quiet power limits are on by default for
+NEW installs only.** A computer that already ran ewe and updates to this
+version keeps today's behaviour (the firmware's limits; the service runs but
+holds nothing) until its person turns it on in Settings → Power, or accepts
+Shaun's setup suggestion (`ewe-power set auto`, with Undo = `set off`).
+
+The **system side is the source of the default**, not ewe.conf: ewe.conf is
+per-user and only ewe-conf writes it, so a package scriptlet cannot. The
+first time the feature arrives, `system/power/apply.sh` decides:
+
+| how it arrives | what apply.sh records |
+|---|---|
+| new install: the package's `post_install`, or phase 30 with no ewe.conf yet | nothing (= auto): the limit is held from the first boot |
+| update: the package's `post_upgrade` (`--upgrade`), or phase 30 when `~/.config/ewe/ewe.conf` exists | `/var/lib/ewe-power/mode` = `off` |
+
+In both cases the service is enabled once and `/var/lib/ewe-power/enabled-once`
+is written, so later upgrades change nothing (they never turn it off again,
+and never back on). `[system.power] limits` in ewe.conf is the person's saved
+choice: **unset means no opinion**, and the machine's own default stands
+(`ewe-conf get` answers nothing; `ewe-power sync` follows nothing).
+`ewe-power status` reports `mode` from the system side, the choice really in
+effect, so Settings and Shaun show the truth. `ewe-power set auto` saves the
+choice, removes the "off" record, applies the limit, and enables and starts
+the service so the limit still holds after a reboot.
+
 ## How a person's choice reaches root
 
 The only choice is on or off: `[system.power] limits = "auto" | "off"` in
-ewe.conf (default auto; under `[system]`, so it is this machine's own and
-never synced). The pattern is a **polkit-allowed unit start** with no argument
-from the user:
+ewe.conf (unset = the machine's default, above; under `[system]`, so it is
+this machine's own and never synced). The pattern is a **polkit-allowed unit
+start** with no argument from the user:
 
 ```
 ewe Settings / Shaun ── ewe-power set off ── ewe-conf set system.power.limits off
@@ -142,7 +169,9 @@ ewe Settings / Shaun ── ewe-power set off ── ewe-conf set system.power.l
   hand-off while `ewe-power set` is the writer.
 - The polkit rule allows the same people power-profiles-daemon lets switch to
   Performance, which raises the limit far more.
-- `set auto` also starts (but never enables) a stopped `ewe-power.service`.
+- `set auto` also enables and starts `ewe-power.service` when it is disabled
+  or stopped (a masked unit stays masked). An explicit "on" from the person
+  at the computer outweighs an earlier `disable`.
 
 ## Files
 
@@ -215,15 +244,23 @@ desktop (with only a mouse battery), a convertible, no RAPL, both zones, MSR or
 MMIO only, a locked zone, firmware below base, zones that disagree, a 9 W chip.
 It covers the three profiles, power-profiles-daemon versus platform_profile, a
 firmware reset after a wake or on the charger, 1/8 W rounding, off/auto/restore,
-thermald and throttled, `thermald-ok`, the CLI's exact keys, polkit refusing,
-ewe-conf's key and hand-off, apply.sh in both homes, and the polkit rule
-(under node). The daemon loop was smoke-tested against a fake sysfs with the
-real D-Bus.
+thermald and throttled (by unit, by a root process, and never by a user's
+process of that name), `thermald-ok`, the CLI's exact keys, `on` and `reason`
+when zones are locked, on Performance, with the firmware already low, and
+when polkit refuses (remembered). It also covers ewe-conf's key and hand-off,
+apply.sh in both homes with the managed-copy marker, the new-install versus
+upgrade default (then `set auto` really on, `set off` as Undo, a later
+upgrade changing nothing), and the polkit rule (under node).
+`EWE_POWER_TEST_DEBUG=1` prints the JSON behind a failure. The daemon loop
+was smoke-tested against a fake sysfs with the real D-Bus.
 
 ## Owner test (needs root on the real laptop)
 
-1. `sudo pacman -U` the built package (or `bash install.sh --no-packages`),
-   then `ewe-power status`: `on: true`, `pl1_w: 17`, `firmware_pl1_w: 37`.
+1. `sudo pacman -U` the built package (or `bash install.sh --no-packages`).
+   This laptop is an existing install, so it arrives **off**: `ewe-power
+   status` says `mode: "off"`, `on: false`, `pl1_w: 37`, reason "Off: the
+   firmware's own limit applies (37 W)". Then `ewe-power set auto` (no
+   password): `on: true`, `pl1_w: 17`, `firmware_pl1_w: 37`.
 2. `cat /sys/class/powercap/intel-rapl{,-mmio}:0/constraint_0_power_limit_uw`
    should show 17000000 on both (or the MSR one unchanged with a `locked` zone
    in `ewe-power-helper check`).

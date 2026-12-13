@@ -617,11 +617,14 @@ def set_mode(word):
             except FileNotFoundError:
                 pass
     st = apply(why="set " + word)
-    # auto asks for the service too (started, not enabled: an admin's
-    # disable stands for the next boot)
-    if word == "auto" and facts()["supported"] and os.environ.get("EWE_POWER_NO_SYSTEMD") != "1" \
-            and not service_active():
-        run(["systemctl", "start", "--no-block", UNIT], 10)
+    # auto really turns it on: the service enabled and running, so the
+    # limit is still held after a reboot (a masked unit stays masked)
+    if word == "auto" and facts()["supported"] and os.environ.get("EWE_POWER_NO_SYSTEMD") != "1":
+        _, state = run(["systemctl", "is-enabled", UNIT], 5)
+        if state == "disabled":
+            run(["systemctl", "enable", "--now", "--no-block", UNIT], 15)
+        elif state == "enabled" and not service_active():
+            run(["systemctl", "start", "--no-block", UNIT], 10)
     return st
 
 

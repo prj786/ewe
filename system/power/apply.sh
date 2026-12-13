@@ -8,6 +8,13 @@
 #                       (an install.sh machine), then enable the service ONCE
 #                       on a supported laptop, or restart a running one so it
 #                       runs the new helper
+#   apply.sh --upgrade  the same on a computer that already ran ewe (the
+#                       package's post_upgrade; phase 30 when ewe.conf exists):
+#                       the first time the feature arrives it is recorded OFF
+#                       (/var/lib/ewe-power/mode) — the owner's decision
+#                       (2026-12-13): on by default for NEW installs only; an
+#                       existing install keeps the firmware's limits until its
+#                       person turns it on (Settings → Power, `ewe-power set auto`)
 #   apply.sh --remove   stop it (the firmware's values come back), disable it,
 #                       delete the files this script installed
 #
@@ -38,7 +45,11 @@ R="${EWE_POWER_ROOT:-}"
 LIVE=1
 [ "${EWE_POWER_NO_LIVE:-0}" = 1 ] && LIVE=0
 REMOVE=0
-[ "${1:-}" = "--remove" ] && REMOVE=1
+UPGRADE=0
+case "${1:-}" in
+    --remove) REMOVE=1 ;;
+    --upgrade) UPGRADE=1 ;;
+esac
 
 PKG_HELPER="$R/usr/lib/ewe/ewe-power-helper"
 LOC_HELPER="$R/usr/local/lib/ewe/ewe-power-helper"
@@ -46,6 +57,7 @@ LOC_UNITS="$R/etc/systemd/system"
 LOC_RULE="$R/etc/polkit-1/rules.d/70-ewe-power.rules"
 LOC_DROPIN="$LOC_UNITS/thermald.service.d/50-ewe-power.conf"
 ONCE="$R/var/lib/ewe-power/enabled-once"
+MODE_FILE="$R/var/lib/ewe-power/mode"      # "off", or absent = auto (the helper reads it)
 UNIT=ewe-power.service
 
 say() { echo ":: ewe: $*"; }
@@ -151,9 +163,17 @@ if [ "$supported" = 1 ]; then
             systemctl try-restart "$UNIT" >/dev/null 2>&1 ;;
         disabled)
             if [ ! -e "$ONCE" ]; then
-                systemctl enable --now "$UNIT" >/dev/null 2>&1 \
-                    && say "quiet laptop power is on: the processor's sustained power follows the power profile (ewe-power status)"
-                mkdir -p "$(dirname "$ONCE")" && : > "$ONCE"
+                mkdir -p "$(dirname "$ONCE")"
+                if [ "$UPGRADE" = 1 ] && [ ! -e "$MODE_FILE" ]; then
+                    # an existing install: the service runs but holds nothing
+                    printf 'off\n' > "$MODE_FILE" && chmod 644 "$MODE_FILE"
+                    systemctl enable --now "$UNIT" >/dev/null 2>&1 \
+                        && say "quiet laptop power is available and off here: turn it on in Settings → Power (ewe-power set auto) for a cooler, quieter laptop"
+                else
+                    systemctl enable --now "$UNIT" >/dev/null 2>&1 \
+                        && say "quiet laptop power is on: the processor's sustained power follows the power profile (ewe-power status)"
+                fi
+                : > "$ONCE"
             fi ;;
     esac
 fi
