@@ -672,6 +672,28 @@ HYPRLAND_INSTANCE_SIGNATURE="sig-test" bin/ewe-conf absorb user-theme "$(python3
 check "…with a theme pref changed too: the full apply, Hyprland reloads" "[ \"\$(bin/ewe-conf get desktop.game.level)\" = balanced ] && grep -qx reload '$SB/hyprctl.log'"
 bin/ewe-conf set --no-hooks desktop.cursor.size 24 >/dev/null
 for k in level display fullscreen fps_cap; do bin/ewe-conf unset --no-hooks "desktop.game.$k" >/dev/null; done
+# after the upgrade: older versions wrote "gameLevel": "ultra" into everyone's
+# user-theme.json, and Settings saves that whole file back. `apply --only
+# game` (ewe-setup, phase 60) gives an account with no level in ewe.conf
+# "auto" there, keeps a level written in ewe.conf, and touches nothing else
+python3 - "$SB/cfg/quickshell/user-theme.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["gameLevel"] = "ultra"; d["barLayout"] = "merged"
+json.dump(d, open(sys.argv[1], "w"))
+PY
+: > "$SB/hyprctl.log"
+HYPRLAND_INSTANCE_SIGNATURE="sig-test" bin/ewe-conf apply --only game --no-hooks
+check "apply --only game: no level in ewe.conf → the shell's copy says auto; other prefs untouched, no reload" "grep -q '\"gameLevel\": \"auto\"' '$SB/cfg/quickshell/user-theme.json' && grep -q '\"barLayout\": \"merged\"' '$SB/cfg/quickshell/user-theme.json' && ! grep -q reload '$SB/hyprctl.log'"
+bin/ewe-conf set --no-hooks desktop.game.level ultra >/dev/null
+python3 - "$SB/cfg/quickshell/user-theme.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["gameLevel"] = "balanced"; d["barLayout"] = "split"
+json.dump(d, open(sys.argv[1], "w"))
+PY
+bin/ewe-conf apply --only game --no-hooks
+check "apply --only game: a level written in ewe.conf (ultra) is kept, not migrated" "grep -q '\"gameLevel\": \"ultra\"' '$SB/cfg/quickshell/user-theme.json' && [ \"\$(bin/ewe-conf get desktop.game.level)\" = ultra ]"
+bin/ewe-conf unset --no-hooks desktop.game.level >/dev/null
+check "ewe-setup and phase 60 refresh the shell's game prefs" "grep -q 'ewe-conf\" apply --only game --no-hooks' packaging/ewe-setup && grep -q 'ewe-conf\" apply --only game --no-hooks' phases/60-userconfig.sh"
 bin/ewe-conf set --no-hooks desktop.theme.scheme '"ewe-dark"' >/dev/null
 
 echo "ewe-theme: $pass passed, $failn failed"

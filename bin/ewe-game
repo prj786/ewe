@@ -17,17 +17,23 @@ all come through here, so there is one game mode with one state.
                              never ends a game mode you turned on yourself.
   toggle                     manual on/off
   scan                       the shell calls this when a window opens or
-                             closes or goes fullscreen. A game window (a
-                             Steam game — its process or its parent carries
-                             SteamAppId —, steam_app_N, gamescope) seen for
-                             the first time goes to the game display and
-                             fullscreen (see GAMES OPEN …). With [desktop.game]
-                             auto on, a game on screen adds the `window`
-                             reason, none takes it away. Adds `games` (game
-                             windows now), `placed` (what this scan moved or
-                             fullscreened) and `pending` (game windows not
-                             placed yet: too small for a game so far — the
-                             shell asks again a little later).
+                             closes or goes fullscreen. A game window —
+                             class steam_app_N or gamescope, or SteamAppId in
+                             its process (or the parent) AND that process is
+                             the game's own: a program under a Steam
+                             library's steamapps/common, or Wine's (Proton) —
+                             seen for the first time goes to the game display
+                             and fullscreen (see GAMES OPEN …). A browser or
+                             helper a game starts inherits SteamAppId and is
+                             no game. With [desktop.game] auto on, a game on
+                             screen adds the `window` reason, none takes it
+                             away. Adds `games` (game windows now), `placed`
+                             (what this scan moved or fullscreened) and
+                             `pending` (game windows not placed yet: too small
+                             for a game so far — the shell asks again a
+                             little later). When Hyprland does not answer it
+                             changes nothing and says "hyprland": false,
+                             "games": null.
   setup [--force]            write ~/.config/gamemode.ini: GameMode's start/end
                              hooks call this tool, and on a computer whose
                              only GPU is the processor's own it leaves the CPU
@@ -80,7 +86,9 @@ ewe.conf [desktop.game] (ewe-conf; shared with ewe Settings and Shaun):
    "fps_cap_ready": true,            the cap can work (MangoHud + Steam, and a
    "fps_cap_why": null,              running Steam was started with it); why
                                      not, in plain words
-   "windowed_apps": ["570"],         games you took out of fullscreen
+   "windowed_apps": ["570|dota2"],   game windows you took out of
+                                     fullscreen: app id (or class:<class>) | the
+                                     window's first class
    "ready": {"gamemode": true, "boost_allowed": true, "gamemode_ini": true,
              "mangohud": true, "ntsync": true}}
 
@@ -109,9 +117,13 @@ GAMES OPEN ON THE GAME DISPLAY, FULLSCREEN (whatever the level, game mode on
 or off). The first time `scan` sees a game's main window it tags it
 `ewe-game`, moves it to the game display's active workspace and fullscreens
 it (mode 0, as Super+F) — once per window. Leave fullscreen and ewe
-remembers it for that game (Steam app id, $XDG_STATE_HOME/ewe/
-game-windowed.json): its windows open windowed from then on, until you
-fullscreen one again. The main window: one Hyprland tiles (dialogs, splashes
+remembers it for that game's kind of window (Steam app id + the window's
+first class, $XDG_STATE_HOME/ewe/game-windowed.json): those windows open
+windowed from then on, until you fullscreen one again. Only a window that
+had been fullscreen for 5 s counts (a launcher reshaping itself does not);
+minimising, or another window taking the workspace's fullscreen, is not
+leaving. Under Proton a launcher and its game share the class steam_app_N,
+so there a launcher you take out of fullscreen keeps the game windowed too. The main window: one Hyprland tiles (dialogs, splashes
 and fixed-size windows float), or a floating one at least half the game
 display in both directions, or at a common game shape (4:3 5:4 16:10 16:9
 21:9 32:9) of 1280x720 or more — never one titled like a launcher, setup,
@@ -130,17 +142,20 @@ fullscreen, and back to 2 after. Ultra no longer touches direct scanout.
 
 THE FRAME CAP. On a display without VRR an even 50 fps on a 100 Hz screen
 looks smoother than 55-75. With fps_cap on, ewe writes a `steam` in
-~/.local/bin and a copy of Steam's own launcher entry (both start
-/usr/bin/steam with MANGOHUD=1 MANGOHUD_CONFIGFILE=$XDG_STATE_HOME/ewe/
-mangohud.conf) — so only what Steam starts loads MangoHud's Vulkan layer,
+~/.local/bin (it starts /usr/bin/steam with MANGOHUD=1
+MANGOHUD_CONFIGFILE=$XDG_STATE_HOME/ewe/mangohud.conf) and a copy of
+Steam's own launcher entry that runs `steam` from PATH instead of
+/usr/bin/steam — so only what Steam starts loads MangoHud's Vulkan layer,
 which holds the frame rate (fps_limit, fps_limit_method=early) and draws
 nothing (no_display; Shift_R+F12 shows its overlay). MangoHud skips Steam's
 own windows by itself. The cap changes in a running game (MangoHud watches
 the file); turning it on needs a Steam restart (fps_cap_why says so). Off
-removes both files; the cap file stays, at fps_limit=0. OpenGL games and
+removes both files; the cap file stays, at fps_limit=0. A copy eep keeps to
+hide Steam's card (NoDisplay=true, X-Eep-Hides) is eep's: never rewritten
+or removed. OpenGL games and
 32-bit games without lib32-mangohud are not capped.
 
-Tests: EWE_GAME_STATE (the state file), EWE_GAME_CONF (the ewe.conf
+Tests: EWE_GAME_SETTLE (the 5 s above), EWE_GAME_STATE (the state file), EWE_GAME_CONF (the ewe.conf
 tool, default `ewe-conf`), EWE_GAME_PROC (/proc), EWE_GAME_SYS (/sys),
 EWE_GAME_DEV (/dev), EWE_GAME_VKLAYERS (Vulkan's implicit layers),
 EWE_GAME_STEAM (/usr/bin/steam), EWE_GAME_STEAM_DESKTOP (Steam's entry),
@@ -203,7 +218,11 @@ LAPTOP_CHASSIS = {8, 9, 10, 14, 31, 32}
 # the window shapes games run at; launchers, splashes and settings dialogs
 # are rarely one of them at 1280x720 or more
 GAME_SHAPES = (4 / 3, 5 / 4, 16 / 10, 16 / 9, 21 / 9, 32 / 9)
-NOT_MAIN = re.compile(r"\b(launcher|setup|configuration|updater|crash\s*report(er)?)\b", re.I)
+NOT_MAIN = re.compile(r"\b(launcher|setup|configuration|updater|crash\s*report(er)?)\b"
+                      r"|^(EA|EA app|Ubisoft Connect|Battle\.net|Riot Client)$", re.I)
+# a window counts as left fullscreen by you only after it was fullscreen this
+# long: a launcher that reshapes or closes itself right away is not a choice
+SETTLE = float(os.environ.get("EWE_GAME_SETTLE") or 5)
 
 # Hyprland at runtime only; `reload config-only` puts the user's config back
 QUIET_LUA = ("hl.config({ animations = { enabled = false }, decoration = { "
@@ -435,19 +454,23 @@ def hyprctl(*args):
 
 
 def hypr_json(*args, want=list):
+    """Hyprland's answer, or None when it gave none (not running, busy past
+    the timeout, garbage). None is NOT "no windows": a scan that took one
+    failed `hyprctl clients` for an empty desktop ended game mode mid-game
+    and forgot every placed window."""
     ok, txt = hyprctl(*args, "-j")
     if not ok:
-        return want()
+        return None
     try:
         v = json.loads(txt)
     except ValueError:
-        return want()
-    return v if isinstance(v, want) else want()
+        return None
+    return v if isinstance(v, want) else None
 
 
 def hypr_option(name):
     """an integer option's value, or None"""
-    v = hypr_json("getoption", name, want=dict).get("int")
+    v = (hypr_json("getoption", name, want=dict) or {}).get("int")
     return v if isinstance(v, int) else None
 
 
@@ -506,22 +529,47 @@ def my_pids():
 
 
 def clients():
+    """the windows, or None when Hyprland did not answer"""
     return hypr_json("clients")
 
 
 def monitors():
+    """the displays, or None when Hyprland did not answer"""
     return hypr_json("monitors")
 
 
+WINE_EXE = re.compile(r"^wine(64)?(-preloader)?$")
+
+
+def game_process(pid):
+    """the game's own program, not something it started: a program inside a
+    Steam library (…/steamapps/common/…, any library), or Wine's — Proton
+    runs every Windows game as wine(64)-preloader, argv[0] or comm the .exe.
+    SteamAppId alone is not enough: everything a game starts inherits it
+    (the browser it opens for a sign-in or a licence, helper apps; Steam's
+    reaper adopts them)."""
+    try:
+        exe = os.readlink(os.path.join(PROC, str(pid), "exe"))
+    except OSError:
+        exe = ""
+    if "/steamapps/common/" in exe:
+        return True
+    if WINE_EXE.match(os.path.basename(exe.replace(" (deleted)", ""))):
+        return True
+    argv0 = (cmdline(pid) or [""])[0].replace("\\", "/").lower()
+    comm = (rd(os.path.join(PROC, str(pid), "comm")) or "").lower()
+    return argv0.endswith(".exe") or comm.endswith(".exe")
+
+
 def steam_app_id(c):
-    """the Steam app id of a window: from its class (Proton) or from
+    """the Steam app id of a game window: from its class (Proton), or from
     SteamAppId in its process or the parent (a launcher script may sit
-    between), or None"""
+    between) when that process is the game's own; else None"""
     m = STEAM_CLASS.match(str(c.get("class") or ""))
     if m:
         return m.group(1)
     pid = c.get("pid")
-    if not pid:
+    if not pid or not game_process(pid):
         return None
     for p in (pid, ppid(pid)):
         v = environ(p).get("SteamAppId")
@@ -532,12 +580,20 @@ def steam_app_id(c):
 
 def is_game(c):
     # a Steam game, native or through Proton, carries SteamAppId (the Steam
-    # client itself does not)
+    # client itself does not); steam_app_N and gamescope are games by class
     return bool(GAME_CLASS.match(str(c.get("class") or ""))) or steam_app_id(c) is not None
 
 
 def app_key(c):
     return steam_app_id(c) or ("class:" + str(c.get("class") or ""))
+
+
+def window_key(c):
+    """what a fullscreen opt-out is remembered under: the game and this kind
+    of window (its first class), so taking a launcher out of fullscreen
+    never leaves the game itself windowed — as far as the classes differ
+    (under Proton a launcher shares steam_app_N with its game)"""
+    return app_key(c) + "|" + str(c.get("initialClass") or c.get("class") or "")
 
 
 def is_fullscreen(c):
@@ -734,26 +790,30 @@ def place(p, cl, games, mons):
         a = str(c.get("address") or "")
         if not ADDRESS.match(a):
             continue
-        key = app_key(c)
+        key = window_key(c)
         fs = is_fullscreen(c)
         r = wins.get(a)
         ws = c.get("workspace") or {}
         away = c.get("hidden") or c.get("mapped") is False \
             or str(ws.get("name") or "").startswith("special:")
         if r is not None:
-            # r["fs"] = fullscreen when last seen
+            # r["fs"] = fullscreen when last seen, r["fs_at"] = since when
             if away:
                 r["fs"] = False      # minimised: fullscreen ends, not your choice
             elif r.get("fs") and not fs:
-                # out of fullscreen: this game opens windowed from now on —
-                # unless another window took the workspace's fullscreen
-                if ws.get("id") not in fs_ws:
+                # out of fullscreen: this kind of window opens windowed from
+                # now on — unless another window took the workspace's
+                # fullscreen, or it had only just gone fullscreen (a launcher
+                # reshaping itself)
+                if ws.get("id") not in fs_ws and now - (r.get("fs_at") or now) >= SETTLE:
                     apps[key] = now
                     apps_changed = True
-            elif fs and not r.get("fs") and key in apps:
-                # …and back in: fullscreen again next time
-                apps.pop(key, None)
-                apps_changed = True
+            elif fs and not r.get("fs"):
+                r["fs_at"] = now
+                if key in apps:
+                    # …and back in: fullscreen again next time
+                    apps.pop(key, None)
+                    apps_changed = True
             if not away:
                 r["fs"] = fs
             continue
@@ -762,7 +822,7 @@ def place(p, cl, games, mons):
         if not main_window(c, target or by_id.get(c.get("monitor"))):
             pending += 1
             continue
-        r = {"app": key, "at": now, "fs": False}
+        r = {"app": app_key(c), "key": key, "at": now, "fs": False}
         sel = 'window = "address:%s"' % a
         acts = ['hl.dispatch(hl.dsp.window.tag({ %s, tag = "+ewe-game" }))' % sel]
         if target is not None and c.get("monitor") != target.get("id"):
@@ -779,9 +839,11 @@ def place(p, cl, games, mons):
         if not ok:
             continue         # the next scan tries again
         r["fs"] = fs or made_fs
+        if r["fs"]:
+            r["fs_at"] = now
         wins[a] = r
         fresh.add(a)
-        placed.append({"address": a, "app": key, "display": r.get("display"), "fullscreen": made_fs})
+        placed.append({"address": a, "app": r["app"], "display": r.get("display"), "fullscreen": made_fs})
 
     # direct scanout for a fullscreen game Hyprland does not know as one
     need = False
@@ -857,21 +919,39 @@ def shim_text():
 
 
 def entry_text():
-    """Steam's own launcher entry, started through the shim"""
+    """Steam's own launcher entry with `steam` found on PATH — the shim in
+    ~/.local/bin while the cap is on (the package's entry names
+    /usr/bin/steam, which would pass it by). A copy someone else keeps (eep
+    hiding Steam's card copies this file) still starts Steam after the shim
+    is gone."""
     src = rd(STEAM_ENTRY)
     if src is None:
         return None
-    exe = '"%s"' % STEAM_SHIM if re.search(r"\s", STEAM_SHIM) else STEAM_SHIM
     lines = ["# ewe-game: Steam's own entry, started with ewe's frame cap ([desktop.game] fps_cap).",
              "# ewe writes this copy while the cap is on and removes it when it is off."]
     for line in src.splitlines():
         m = re.match(r"^Exec=(\S+)(.*)$", line)
         if m and os.path.basename(m.group(1)) == "steam":
-            line = "Exec=" + exe + m.group(2)
+            line = "Exec=steam" + m.group(2)
         lines.append(line)
         if line.strip() == "[Desktop Entry]":
             lines.append(ENTRY_MARK)
     return "\n".join(lines) + "\n"
+
+
+def ewe_owns(path, mark):
+    """a file ewe wrote and still answers for: its mark on a line of its
+    own, and not a copy that hides the app — eep, asked to hide Steam's card,
+    copies the entry in force (possibly ewe's) and adds NoDisplay=true and
+    X-Eep-Hides; rewriting that brought Steam back, deleting it lost the
+    hide"""
+    cur = rd(path)
+    if cur is None:
+        return False
+    lines = [ln.strip() for ln in cur.splitlines()]
+    if any(ln.startswith("X-Eep-Hides") or ln.replace(" ", "") == "NoDisplay=true" for ln in lines):
+        return False
+    return any(ln == mark or ln.startswith(mark + " ") for ln in lines)
 
 
 def sync_cap(p, cap):
@@ -885,8 +965,8 @@ def sync_cap(p, cap):
         for path, text, mark, mode in ((STEAM_SHIM, shim_text(), SHIM_MARK, 0o755),
                                        (STEAM_OVERRIDE, entry_text(), ENTRY_MARK, 0o644)):
             cur = rd(path) if os.path.lexists(path) else None
-            if os.path.lexists(path) and (cur is None or mark not in cur):
-                continue     # someone's own file
+            if os.path.lexists(path) and not ewe_owns(path, mark):
+                continue     # someone's own file, or eep's hidden copy
             if want and text:
                 write_file(path, text, mode)
             elif cur is not None:
@@ -930,7 +1010,7 @@ def gm_clients():
 
 def browser_background():
     """ewe Browser's background process when it has no window: [(pid, argv)]"""
-    if any(str(c.get("class") or "").lower().startswith("ewe-browser") for c in clients()):
+    if any(str(c.get("class") or "").lower().startswith("ewe-browser") for c in clients() or []):
         return []
     found = []
     for p in my_pids():
@@ -981,7 +1061,7 @@ def turn_on(level, by, close_apps):
             closed = []
             # ewe Sync only while it runs in the background: an open window
             # is someone using it
-            sync_shown = any(str(c.get("class") or "").lower().startswith("ewe-sync") for c in clients())
+            sync_shown = any(str(c.get("class") or "").lower().startswith("ewe-sync") for c in clients() or [])
             _, v = run(["systemctl", "--user", "is-active", SYNC_UNIT], timeout=5)
             if v == "active" and not sync_shown \
                     and run(["systemctl", "--user", "stop", SYNC_UNIT], timeout=10)[0]:
@@ -1061,12 +1141,18 @@ def status(st=None, extra=None, mons=None):
     p = prefs()
     on = bool(st.get("on"))
     lap = laptop()
-    mons = monitors() if mons is None else mons
+    if mons is None:
+        mons = monitors()
+    answered = mons is not None
+    mons = mons or []
     infos = display_info(mons)
     target = game_display(mons, p["display"])
     disp = next((d for d in infos if target is not None and d["name"] == target.get("name")), None)
     cap = resolve_cap(p, disp)
-    sync_cap(p, cap)
+    if answered:
+        # no answer from Hyprland is no display: the cap a running game
+        # follows stays as it is
+        sync_cap(p, cap)
     cap_ok, cap_why = cap_state(p)
     applied = st.get("level") if on and st.get("level") in LEVELS else None
     d = {
@@ -1332,15 +1418,15 @@ def hwmon():
 
 
 def trace_sample():
-    cl = clients()
+    cl = clients() or []
     games = [c for c in cl if is_game(c)]
     win = None
     if games:
         win = max(games, key=lambda c: (is_fullscreen(c),
                                         (c.get("size") or [0, 0])[0] * (c.get("size") or [0, 0])[1]))
     else:
-        win = hypr_json("activewindow", want=dict)
-    mons = monitors()
+        win = hypr_json("activewindow", want=dict) or {}
+    mons = monitors() or []
     names = {m.get("id"): m.get("name") for m in mons}
     w = {k: win.get(k) for k in ("class", "xwayland", "fullscreen", "floating", "size",
                                  "contentType", "tags", "pid")} if win else {}
@@ -1540,9 +1626,16 @@ def do_off(args, extra=None):
 def do_scan():
     p = prefs()
     cl = clients()
-    games = [c for c in cl if is_game(c)]
     mons = monitors()
-    res = place(p, cl, games, mons)
+    if cl is None or mons is None:
+        # Hyprland did not answer (busy, restarting): change nothing — no
+        # window forgotten or placed again, game mode neither on nor off
+        return status(load(), {"games": None, "placed": [], "pending": 0, "hyprland": False})
+    games = [c for c in cl if is_game(c)]
+    with Locked():
+        # the windows' and the opt-outs' files: one scan at a time (the
+        # shell's scans and a scan from a script can overlap)
+        res = place(p, cl, games, mons)
     extra = {"games": len(games), "placed": res["placed"], "pending": res["pending"]}
     st = load()
     if not p["auto"]:

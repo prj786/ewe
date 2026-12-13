@@ -402,10 +402,19 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   never titled like a launcher) ONCE to the game display's active workspace
   (`[desktop.game] display`, auto = largest lit external, else the panel)
   and fullscreen (`fullscreen`), tags it `ewe-game`; leaving fullscreen is
-  remembered per Steam app id (`$XDG_STATE_HOME/ewe/game-windowed.json`;
+  remembered per app id + the window's initialClass
+  (`$XDG_STATE_HOME/ewe/game-windowed.json`; only after 5 s of fullscreen;
   minimising or another window taking the workspace's fullscreen is not
-  leaving). The shell scans on openwindow, and on closewindow/fullscreen
-  while a game is on screen, plus retries while `pending`. hyprland.lua
+  leaving). A game = class steam_app_N/gamescope, or SteamAppId AND the
+  window's process is the game's own (exe under `/steamapps/common/` or
+  Wine's, argv[0]/comm `.exe`) — everything a game starts inherits
+  SteamAppId. A failed `hyprctl clients`/`monitors` is None, never "no
+  windows": scan then changes nothing (game mode once ended mid-game on
+  one). The shell scans on openwindow, and on closewindow/fullscreen
+  while a game is on screen, plus retries while `pending`; the tile shows
+  status's `effective_level`, never `Globals.gameLevel` (old versions
+  wrote "ultra" into everyone's user-theme.json; ewe-setup/phase 60 run
+  `ewe-conf apply --only game`). `desktop.game.display` is LOCAL_ONLY. hyprland.lua
   ships `render.direct_scanout = 2` + a class rule (`steam_app_N`,
   gamescope → `content = "game"`, `idle_inhibit = "fullscreen"`) + the tag
   rule. **Hyprland 0.57 cannot set a mapped window's content type** (setprop
@@ -414,10 +423,11 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   `direct_scanout = 1` while it is fullscreen and back to 2 after. Ultra no
   longer touches direct scanout. `fps_cap` (off | auto | 30–360) =
   MangoHud (`no_display`, `fps_limit`, `early`) for what Steam starts only:
-  ewe-game writes `~/.local/bin/steam` + a copy of Steam's entry (marked,
-  only while the cap is on; a user's own file is never touched) that start
-  /usr/bin/steam with `MANGOHUD=1 MANGOHUD_CONFIGFILE=$XDG_STATE_HOME/ewe/
-  mangohud.conf`. ewe-conf's `desktop.game.*` is its own domain: a `set` (or
+  ewe-game writes `~/.local/bin/steam` (starts /usr/bin/steam with
+  `MANGOHUD=1 MANGOHUD_CONFIGFILE=$XDG_STATE_HOME/ewe/mangohud.conf`) + a
+  copy of Steam's entry whose Exec is `steam` from PATH (marked, only while
+  the cap is on; a user's own file and eep's hidden copy — NoDisplay,
+  X-Eep-Hides — are never touched). ewe-conf's `desktop.game.*` is its own domain: a `set` (or
   an `absorb` that changes only game keys) writes user-theme.json and
   nothing else — a Hyprland reload mid-game would undo game mode.
   `ewe-game trace` records a session (JSONL + one summary).

@@ -261,6 +261,17 @@ r=$(on b sync --no-hooks)
 [ "$(get b desktop.displays.lastKey)" = "<unset>" ] || fail "A's desktop.displays.lastKey landed on B: $(get b desktop.displays.lastKey)"
 ok "per-machine keys stay behind when the other machine has no such table"
 
+# 8d · where games open names one of THIS machine's connectors: it stays;
+# the rest of [desktop.game] (the frame cap, the level) travels
+on a set --no-hooks desktop.game.display DP-1 >/dev/null
+on a set --no-hooks desktop.game.fps_cap 50 >/dev/null
+on a sync --no-hooks >/dev/null
+on b sync --no-hooks >/dev/null
+[ "$(get b desktop.game.fps_cap)" = "50" ] || fail "B did not get A's frame cap: $(get b desktop.game.fps_cap)"
+[ "$(get b desktop.game.display)" = "auto" ] || fail "A's game display landed on B: $(get b desktop.game.display)"
+[ "$(get a desktop.game.display)" = "DP-1" ] || fail "A lost its own game display: $(get a desktop.game.display)"
+ok "desktop.game.display stays on its machine; fps_cap travels"
+
 # …and the other way: B uploads a file with no [plugins]; A's table — which
 # holds only A's own keys, exactly as the last agreed copy — must survive it
 on b set --no-hooks desktop.layout.gaps_out 30 >/dev/null

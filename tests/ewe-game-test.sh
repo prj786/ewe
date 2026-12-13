@@ -20,6 +20,7 @@ export XDG_RUNTIME_DIR="$SB/run" XDG_CONFIG_HOME="$SB/cfg" EWE_GAME_PROC="$SB/pr
 export HOME="$SB/home" XDG_STATE_HOME="$SB/state" XDG_DATA_HOME="$SB/data" EWE_GAME_DEV="$SB/dev"
 export EWE_GAME_VKLAYERS="$SB/layers" EWE_GAME_STEAM="$SB/usr-bin-steam" EWE_GAME_STEAM_DESKTOP="$SB/steam.desktop"
 export EWE_GAME_STATE="$SB/run/ewe/game.json" HYPRLAND_INSTANCE_SIGNATURE=test EWE_GAME_NO_SCOPE=1
+export EWE_GAME_SETTLE=0      # a window counts as left fullscreen at once (section 21 tests the wait)
 LOG="$SB/log"; : > "$LOG"
 echo '[]' > "$SB/clients.json"
 echo '[]' > "$SB/monitors.json"
@@ -34,8 +35,8 @@ cat > "$SB/bin/hyprctl" <<EOF
 #!/bin/sh
 echo "hyprctl \$*" >> "$LOG"
 case "\$1" in
-  clients) cat "$SB/clients.json" ;;
-  monitors) cat "$SB/monitors.json" ;;
+  clients) [ -e "$SB/fail-clients" ] && exit 1; cat "$SB/clients.json" ;;
+  monitors) [ -e "$SB/fail-monitors" ] && exit 1; cat "$SB/monitors.json" ;;
   activewindow) cat "$SB/active.json" 2>/dev/null || echo '{}' ;;
   getoption) printf '{"option": "%s", "int": %s, "set": true}\n' "\$2" "\$(cat "$SB/opt/\$2" 2>/dev/null || echo 0)" ;;
   eval) case "\$2" in
@@ -151,6 +152,7 @@ echo '{}' > "$SB/game.conf"
 # 7. the window scan: a Steam game opens and closes
 sleep 300 & GAME=$!
 mkdir -p "$SB/proc/$GAME"; printf 'SteamAppId=570\0HOME=/x\0' > "$SB/proc/$GAME/environ"; echo "$GAME (game) S 1 0" > "$SB/proc/$GAME/stat"
+ln -s "/home/u/.local/share/Steam/steamapps/common/dota 2 beta/game/bin/linuxsteamrt64/dota2" "$SB/proc/$GAME/exe"
 mkdir -p "$SB/proc/77"; printf 'HOME=/x\0' > "$SB/proc/77/environ"
 echo "[{\"class\": \"steam\", \"pid\": 77}]" > "$SB/clients.json"
 r="$($G scan)"
@@ -205,14 +207,15 @@ $G setup --force >/dev/null
 check "setup --force with a discrete GPU: GameMode's own governor (no desiredgov)" "! grep -q desiredgov '$INI' && head -1 '$INI' | grep -q '^; ewe-game setup'"
 
 # ── games behave like games (2026-12) ──────────────────────────────────────
-# a window: win ADDRESS CLASS MONITOR WORKSPACE FULLSCREEN [FLOATING W H TITLE CONTENT PID]
+# a window: win ADDRESS CLASS MONITOR WORKSPACE FULLSCREEN [FLOATING W H TITLE CONTENT PID INITIALCLASS]
 win() { python3 -c 'import json,sys
 a = sys.argv[1:]
 print(json.dumps({"address": a[0], "class": a[1], "monitor": int(a[2]),
   "workspace": {"id": int(a[3]) if a[3].isdigit() else -98, "name": a[3]},
   "fullscreen": int(a[4]), "floating": a[5] == "1", "size": [int(a[6]), int(a[7])],
-  "title": a[8], "contentType": a[9], "pid": int(a[10]), "mapped": True, "hidden": False}))' \
-  "$1" "$2" "$3" "$4" "$5" "${6:-0}" "${7:-1270}" "${8:-1400}" "${9:-Game}" "${10:-game}" "${11:-1}"; }
+  "title": a[8], "contentType": a[9], "pid": int(a[10]), "initialClass": a[11] or a[1],
+  "mapped": True, "hidden": False}))' \
+  "$1" "$2" "$3" "$4" "$5" "${6:-0}" "${7:-1270}" "${8:-1400}" "${9:-Game}" "${10:-game}" "${11:-1}" "${12:-}"; }
 clients() { local IFS=,; printf '[%s]\n' "$*" > "$SB/clients.json"; }
 # the owner's desk: the laptop panel, the Samsung (no VRR) and a 60 Hz TV
 mon() { python3 -c 'import json,sys
@@ -324,7 +327,7 @@ SHIM="$SB/home/.local/bin/steam"; ENTRY="$SB/data/applications/steam.desktop"; M
 check "MangoHud and Steam: ready, cap 50" "[ \"\$(echo '$r' | j 'd[\"fps_cap\"], d[\"fps_cap_ready\"], d[\"fps_cap_why\"]')\" = '50 True None' ]"
 check "MangoHud's file: draws nothing, 50 fps, the smooth method" "grep -qx no_display '$MH' && grep -qx fps_limit=50 '$MH' && grep -qx fps_limit_method=early '$MH'"
 check "the shim: executable, MangoHud for Steam's games only, then the real Steam" "[ -x '$SHIM' ] && grep -q 'export MANGOHUD=1 MANGOHUD_CONFIGFILE=$MH' '$SHIM' && grep -q '^exec $SB/usr-bin-steam \"\$@\"' '$SHIM'"
-check "Steam's entry: every Exec through the shim, marked as ewe's" "grep -qx 'Exec=$SHIM %U' '$ENTRY' && grep -qx 'Exec=$SHIM steam://store' '$ENTRY' && grep -qx 'X-Ewe-Game=frame-cap' '$ENTRY' && ! grep -q '/usr/bin/steam' '$ENTRY'"
+check "Steam's entry: every Exec runs steam from PATH (the shim), marked as ewe's" "grep -qx 'Exec=steam %U' '$ENTRY' && grep -qx 'Exec=steam steam://store' '$ENTRY' && grep -qx 'X-Ewe-Game=frame-cap' '$ENTRY' && ! grep -q '/usr/bin/steam' '$ENTRY'"
 PATH="$SB/nothing:/usr/bin:/bin" sh "$SHIM" steam://open/games
 check "the shim starts Steam with MANGOHUD=1 and ewe's file, passing the arguments" "grep -qx 'MANGOHUD=1 MANGOHUD_CONFIGFILE=$MH args=steam://open/games' '$SB/steam-ran'"
 mkdir -p "$SB/proc/4343"; echo steam > "$SB/proc/4343/comm"; printf 'HOME=/x\0' > "$SB/proc/4343/environ"
@@ -353,7 +356,7 @@ clients "$(win 0x1a steam_app_570 1 11 2)"
 check "scan again: a window is placed once" "! grep -q 'tag({' '$LOG' && ! grep -q 'fullscreen({' '$LOG'"
 clients "$(win 0x1a steam_app_570 1 11 0)"
 r="$($G scan)"
-check "you leave fullscreen: ewe remembers it for that game" "[ \"\$(echo '$r' | j 'd[\"windowed_apps\"]')\" = \"['570']\" ] && grep -q '\"570\"' '$SB/state/ewe/game-windowed.json'"
+check "you leave fullscreen: ewe remembers it for that game's kind of window (app id | first class)" "[ \"\$(echo '$r' | j 'd[\"windowed_apps\"]')\" = \"['570|steam_app_570']\" ] && grep -q '\"570|steam_app_570\"' '$SB/state/ewe/game-windowed.json'"
 clients "$(win 0x1a steam_app_570 1 11 0)" "$(win 0x2b steam_app_570 0 1 0)"
 : > "$LOG"; r="$($G scan)"
 check "the next window of that game: moved, not fullscreened" "grep -q 'window.move({ workspace = 11, window = \"address:0x2b\"' '$LOG' && ! grep -q 'fullscreen({' '$LOG' && [ \"\$(echo '$r' | j 'd[\"placed\"][0][\"fullscreen\"]')\" = False ]"
@@ -399,6 +402,7 @@ clients; $G scan >/dev/null; $G off >/dev/null
 check "hyprland.lua: direct scanout for game content only; Proton/gamescope are games when they open; the tag keeps the screen awake" "grep -q 'direct_scanout = 2' dotfiles/hypr/hyprland.lua && grep -q 'class = \"^(steam_app_\\[0-9\\]+|gamescope)\$\"' dotfiles/hypr/hyprland.lua && grep -q 'match        = { tag = \"ewe-game\" }' dotfiles/hypr/hyprland.lua && [ \$(grep -c 'idle_inhibit = \"fullscreen\"' dotfiles/hypr/hyprland.lua) = 2 ]"
 sleep 300 & DOTA=$!
 mkdir -p "$SB/proc/$DOTA"; printf 'SteamAppId=570\0' > "$SB/proc/$DOTA/environ"; echo "$DOTA (dota2) S 1 0" > "$SB/proc/$DOTA/stat"
+ln -s "/mnt/games/SteamLibrary/steamapps/common/dota 2 beta/game/bin/linuxsteamrt64/dota2" "$SB/proc/$DOTA/exe"
 clients "$(win 0x70 dota2 1 11 0 0 1600 1000 'Dota 2' none "$DOTA")"
 r="$($G scan)"
 check "a native game (SteamAppId, class dota2) is found, placed, fullscreened" "[ \"\$(echo '$r' | j 'd[\"placed\"][0][\"app\"], d[\"placed\"][0][\"fullscreen\"]')\" = '570 True' ]"
@@ -451,6 +455,82 @@ TP=$!; sleep 1.6; kill -TERM $TP; wait $TP; rc=$?
 check "trace: SIGTERM ends it with the summary, exit 0" "[ $rc = 0 ] && [ \"\$(j 'd[\"ok\"], d[\"samples\"] >= 1' < '$SB/trace.out')\" = 'True True' ]"
 r="$($G trace --seconds 0)"; rc=$?
 check "trace --seconds 0: ok false, bad-arg, exit 0" "[ $rc = 0 ] && echo '$r' | grep -q bad-arg"
+
+# ── review fixes (2026-12-13) ──────────────────────────────────────────────
+# 20. Hyprland does not answer: a scan changes nothing
+monitors "$EDP" "$DP" "$TV"; echo '{}' > "$SB/game.conf"
+clients "$(win 0x90 steam_app_90 0 1 0)"; $G scan >/dev/null
+clients "$(win 0x90 steam_app_90 1 11 2)"; $G scan >/dev/null
+check "(a game placed, game mode on for it)" "[ \"\$(st 'd[\"on\"], \",\".join(d[\"reasons\"])')\" = 'True window' ]"
+: > "$SB/fail-clients"; : > "$LOG"
+r="$($G scan)"; rc=$?
+check "clients fails: the scan says so and changes nothing — game mode stays on, nothing put back" "[ $rc = 0 ] && [ \"\$(echo '$r' | j 'd[\"hyprland\"], d[\"games\"], d[\"on\"]')\" = 'False None True' ] && ! grep -q 'reload' '$LOG' && ! grep -q 'busctl set-property' '$LOG'"
+check "…and the placed window is not forgotten" "grep -q '0x90' '$SB/run/ewe/game-windows.json'"
+rm "$SB/fail-clients"; : > "$SB/fail-monitors"
+r="$($G scan)"
+check "monitors fails: the same" "[ \"\$(echo '$r' | j 'd[\"hyprland\"], d[\"on\"]')\" = 'False True' ] && grep -q '0x90' '$SB/run/ewe/game-windows.json'"
+rm "$SB/fail-monitors"; : > "$LOG"
+$G scan >/dev/null
+check "Hyprland answers again: the window is not placed a second time" "! grep -q 'tag({' '$LOG'"
+echo '{"fps_cap": "auto"}' > "$SB/game.conf"; $G status >/dev/null
+: > "$SB/fail-monitors"; $G status >/dev/null; rm "$SB/fail-monitors"
+check "a status without the displays leaves the cap a running game follows (auto: 50)" "grep -qx fps_limit=50 '$MH'"
+echo '{}' > "$SB/game.conf"; $G status >/dev/null; clients; $G scan >/dev/null; $G off >/dev/null
+
+# 21. what a game starts is not the game: SteamAppId alone is not enough
+mkproc() {   # mkproc PID APPID EXE COMM ARGV0
+    mkdir -p "$SB/proc/$1"; printf 'SteamAppId=%s\0' "$2" > "$SB/proc/$1/environ"
+    echo "$1 (x) S 1 0" > "$SB/proc/$1/stat"; ln -sfn "$3" "$SB/proc/$1/exe"
+    printf '%s\n' "$4" > "$SB/proc/$1/comm"; printf '%s\0' "$5" > "$SB/proc/$1/cmdline"; }
+mkproc 7001 570 /usr/lib/firefox/firefox firefox /usr/lib/firefox/firefox
+clients "$(win 0xa1 firefox 1 11 0 0 1270 1400 'Sign in' none 7001)"
+check "a browser a game opened (SteamAppId inherited): no game, not moved" "[ \"\$($G scan | j 'd[\"games\"], d[\"placed\"]')\" = '0 []' ]"
+mkproc 7002 1091500 "/home/u/.local/share/Steam/steamapps/common/Proton - Experimental/files/bin/wine64-preloader" wine64-preloader 'Z:\\game\\Cyberpunk2077.exe'
+clients "$(win 0xa2 cyberpunk2077.exe 1 11 0 0 1270 1400 Cyberpunk none 7002)"
+check "Proton's wine64-preloader with SteamAppId: the game" "[ \"\$($G scan | j 'd[\"games\"], d[\"placed\"][0][\"app\"]')\" = '1 1091500' ]"
+mkproc 7003 4000 /usr/bin/wine-preloader wine-preloader /usr/bin/wine-preloader
+clients "$(win 0xa3 game 1 11 0 0 1270 1400 Game none 7003)"
+check "a system Wine (wine-preloader): the game" "[ \"\$($G scan | j 'd[\"games\"]')\" = 1 ]"
+mkproc 7004 4001 /opt/odd/runner Launcher.exe 'C:\\Games\\Odd\\Launcher.exe'
+clients "$(win 0xa4 odd 1 11 0 0 1270 1400 Odd none 7004)"
+check "a Windows program by its argv[0]/comm (.exe): the game's" "[ \"\$($G scan | j 'd[\"games\"]')\" = 1 ]"
+clients; $G scan >/dev/null; $G off >/dev/null
+
+# 22. a launcher taken out of fullscreen never leaves the game windowed
+mkproc 7010 570 "/home/u/.local/share/Steam/steamapps/common/dota 2 beta/launcher" launcher launcher
+mkproc 7011 570 "/home/u/.local/share/Steam/steamapps/common/dota 2 beta/game/bin/linuxsteamrt64/dota2" dota2 dota2
+clients "$(win 0xb1 dota-launcher 1 11 0 0 1270 1400 Play none 7010)"; $G scan >/dev/null
+clients "$(win 0xb1 dota-launcher 1 11 2 0 1270 1400 Play none 7010)"; $G scan >/dev/null
+clients "$(win 0xb1 dota-launcher 1 11 0 0 1270 1400 Play none 7010)"
+check "the launcher out of fullscreen: remembered under the launcher's class only" "[ \"\$($G scan | j 'd[\"windowed_apps\"]')\" = \"['570|dota-launcher']\" ]"
+clients "$(win 0xb2 dota2 0 1 0 0 1270 1400 'Dota 2' none 7011)"
+: > "$LOG"; $G scan >/dev/null
+check "…the game itself still opens fullscreen" "grep -q 'fullscreen({ mode = 0, action = \"set\", window = \"address:0xb2\" })' '$LOG'"
+clients "$(win 0xb3 steam_app_31 1 11 0)"; $G scan >/dev/null
+clients "$(win 0xb3 steam_app_31 1 11 2)"; EWE_GAME_SETTLE=30 $G scan >/dev/null
+clients "$(win 0xb3 steam_app_31 1 11 0)"
+check "out of fullscreen moments after going in (a launcher reshaping): not remembered" "! EWE_GAME_SETTLE=30 $G scan | j 'd[\"windowed_apps\"]' | grep -q steam_app_31"
+clients "$(win 0xb4 steam_app_32 0 1 0 0 1270 1400 EA)"
+check "a window titled EA (the EA app): left alone" "[ \"\$($G scan | j 'd[\"pending\"], d[\"placed\"]')\" = '1 []' ]"
+echo '{"apps": {}}' > "$SB/state/ewe/game-windowed.json"; clients; $G scan >/dev/null; $G off >/dev/null
+
+# 23. eep's copy that hides Steam's card is eep's
+echo '{"fps_cap": 50}' > "$SB/game.conf"; $G status >/dev/null
+{ cat "$ENTRY"; printf 'NoDisplay=true\nX-Eep-Hides=steam.desktop\n'; } > "$SB/eep.desktop"; cp "$SB/eep.desktop" "$ENTRY"
+$G status >/dev/null
+check "cap on: eep's hidden copy is not rewritten (Steam stays hidden)" "cmp -s '$SB/eep.desktop' '$ENTRY'"
+echo '{}' > "$SB/game.conf"; $G status >/dev/null
+check "cap off: nor removed — and it runs steam from PATH, which works without the shim" "cmp -s '$SB/eep.desktop' '$ENTRY' && [ ! -e '$SHIM' ] && grep -qx 'Exec=steam %U' '$ENTRY'"
+rm -f "$ENTRY"
+
+# 24. one scan at a time: placing waits for the lock
+echo '{"auto": false}' > "$SB/game.conf"
+clients "$(win 0xc1 steam_app_41 1 11 0)"
+( flock 9; sleep 2 ) 9>"$EWE_GAME_STATE.lock" &
+LK=$!; sleep 0.3
+t0=$(date +%s.%N); $G scan >/dev/null; t1=$(date +%s.%N); wait $LK
+check "a scan waits while another holds the lock" "python3 -c 'import sys; sys.exit(0 if $t1 - $t0 >= 1.4 else 1)'"
+echo '{}' > "$SB/game.conf"; clients; $G scan >/dev/null; $G off >/dev/null
 
 echo "ewe-game: $pass passed, $failn failed"
 [ "$failn" = 0 ]

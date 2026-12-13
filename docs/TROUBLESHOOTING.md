@@ -387,16 +387,23 @@ off; a game closing never turns off a game mode you turned on yourself.
 
 ## A game opens in a window, or on the wrong screen
 
-- **You took it out of fullscreen once.** ewe remembers that per game:
-  `ewe-game status` lists it under `windowed_apps`. Make one of its windows
-  fullscreen again (Super+F) and it opens fullscreen from then on.
+- **You took it out of fullscreen once.** ewe remembers that per game and
+  kind of window: `ewe-game status` lists it under `windowed_apps` (the
+  Steam app id and the window's class, `570|dota2`). Make one of its windows
+  fullscreen again (Super+F) and it opens fullscreen from then on. Under
+  Proton a launcher has the game's class (`steam_app_N`), so taking a
+  launcher out of fullscreen counts for the game too — fullscreen the game
+  once to undo it.
 - **The game display** is the largest external screen that is on, else the
   built-in one. Pick another in ewe Settings → Power → Gaming
   (`desktop.game.display`); `ewe-game status` says which one it uses
   (`display`) and lists them all (`displays`).
 - **A launcher stays as it is** on purpose: a floating window smaller than
   half the screen (and not a common game size of 1280x720 or more), or one
-  titled like a launcher, setup, configuration, updater or crash reporter.
+  titled like a launcher, setup, configuration, updater or crash reporter
+  (or EA, Ubisoft Connect, Battle.net, Riot Client). A browser or helper a
+  game opens is no game either: only the game's own program counts — one
+  inside a Steam library (`steamapps/common`) or Proton's Wine.
 - **The frame cap does nothing:** `fps_cap_why` in `ewe-game status` says
   why — MangoHud missing, or Steam started before the cap was on (restart
   Steam). It applies to games Steam starts, through Vulkan; OpenGL games

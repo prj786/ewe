@@ -35,13 +35,14 @@ QtObject {
     readonly property string statePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ewe/game.json"
 
     property bool on: false
-    // a laptop, from `ewe-game status`: level auto means Balanced there
-    property bool laptop: false
-    // the level a start uses now: Settings' choice, auto resolved
-    readonly property string effectiveLevel: Globals.gameLevel === "balanced" || Globals.gameLevel === "ultra"
-        ? Globals.gameLevel : (gm.laptop ? "balanced" : "ultra")
-    // the level in use while on (the state file's), else effectiveLevel
-    property string level: gm.effectiveLevel
+    // the level a start uses, as `ewe-game status` answers it (effective_level:
+    // it reads ewe.conf and resolves auto — Balanced on a laptop, Ultra
+    // otherwise). Never Globals.gameLevel itself: the shell's copy can lag
+    // ewe.conf (older versions wrote "ultra" there for everyone), and the
+    // tile then said Ultra while `ewe-game on` ran Balanced.
+    property string effectiveLevel: "ultra"
+    // the level in use while on (the state file's)
+    property string level: "ultra"
     property var reasons: []
     property var steps: []
     property bool busy: false
@@ -54,10 +55,14 @@ QtObject {
         if (!d || typeof d !== "object") return
         if (d.ok === false) { Log.warn("game", d.error || "ewe-game failed"); return }
         gm.on = d.on === true
-        if (typeof d.laptop === "boolean") gm.laptop = d.laptop
-        // status answers effective_level; the state file only `level`
-        var lv = d.effective_level || d.level
-        if (lv === "ultra" || lv === "balanced") gm.level = lv
+        // status answers effective_level; the state file only `level` (the
+        // level in use, or last used)
+        if (d.effective_level === "ultra" || d.effective_level === "balanced") {
+            gm.effectiveLevel = d.effective_level
+            gm.level = d.effective_level
+        } else if (d.level === "ultra" || d.level === "balanced") {
+            gm.level = d.level
+        }
         gm.reasons = d.reasons || []
         gm.steps = d.steps || []
         if (typeof d.games === "number") gm.games = d.games
@@ -73,7 +78,12 @@ QtObject {
 
     property var _queued: null
     function _run(args) {
-        if (gm._proc.running) { gm._queued = args; return }
+        if (gm._proc.running) {
+            // a status never pushes out a queued scan or toggle (each answers
+            // a status too)
+            if (!(args[0] === "status" && gm._queued && gm._queued[0] !== "status")) gm._queued = args
+            return
+        }
         gm.busy = args[0] !== "scan" && args[0] !== "status"
         gm._proc.command = [gm.tool].concat(args)
         gm._proc.running = true
@@ -132,6 +142,14 @@ QtObject {
         function off(): void { gm.setOn(false) }
         function status(): string { return gm.on ? gm.level : "off" }
     }
+
+    // Settings changed the level (user-theme.json → Globals): ask ewe-game
+    // what that means here — the tile follows ewe.conf, not the copy
+    property Connections _pref: Connections {
+        target: Globals
+        function onGameLevelChanged() { gm._run(["status"]) }
+    }
+    Component.onCompleted: gm._run(["status"])
 
     // after a shell restart mid-game: read the state, and look once (a
     // window placed before is never placed again)
