@@ -2638,9 +2638,9 @@ ENUMS = {
     "desktop.cursor.size": (24, 36, 48, 60, 72, 96),     # the sizes Mocu draws
     "desktop.cursor.color": ("auto", "white", "black"),
     "desktop.game.level": ("balanced", "ultra"),
-    "system.power.limits": ("auto", "off"),
     "safe.place": ("local", "nextcloud", "webdav", "folder", "sftp", "dropbox", "gdrive"),
     "safe.ssh_confirm": ("once", "first-use", "every-time", "never"),
+    "system.power.limits": ("auto", "off"),     # quiet laptop power (ewe-power)
 }
 THEME_DEFAULTS = {ck: dflt for ck, _jk, dflt in THEME_MAP}
 # keys outside THEME_MAP whose unset value `get` still answers
