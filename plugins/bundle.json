@@ -110,8 +110,8 @@
       "repo": "https://github.com/prj786/ewe-plugin-sysmon",
       "default": false,
       "migrate": true,
-      "commit": "b084775a0678d2c893aae8f57adcbe966fce9ac5",
-      "version": "2.1.0"
+      "commit": "20b212a554987c978e81b5d1e5b54bda93b9853d",
+      "version": "2.2.0"
     },
     "ewe.vpn": {
       "repo": "https://github.com/prj786/ewe-plugin-vpn",

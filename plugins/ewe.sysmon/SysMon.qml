@@ -35,6 +35,10 @@ QtObject {
     property real memUsage: 0             // 0..1
     property real memTotalKb: 0
     property real memUsedKb: 0
+    // GPUActive (kernel 6.18+): the part of "used" the graphics driver holds
+    // — on a computer whose GPU is the processor's own, the GPU's memory;
+    // -1 when the kernel does not say (older kernels): no graphics share
+    property real memGpuKb: -1
     property real swapTotalKb: 0
     property real swapUsedKb: 0
     property bool memKnown: false
@@ -109,6 +113,7 @@ QtObject {
             sm.memUsage = Math.max(0, Math.min(1, j.mem))
             sm.memTotalKb = j.memTotal || 0
             sm.memUsedKb = j.memUsed || 0
+            sm.memGpuKb = typeof j.memGpu === "number" ? j.memGpu : -1
             sm.memKnown = sm.memTotalKb > 0
         }
         sm.swapTotalKb = j.swapTotal || 0
@@ -176,11 +181,18 @@ QtObject {
     function gb(kb) { return (kb / 1048576).toFixed(1) }
     readonly property string memUsedText: sm.memKnown ? sm.gb(sm.memUsedKb) + " GB" : "—"
     readonly property string memTotalText: sm.memKnown ? "of " + sm.gb(sm.memTotalKb) + " GB" : ""
+    // "1.1 GB for graphics" — nothing under 1 MB (a GPU the counters do not
+    // see says 0) or when the kernel does not say
+    readonly property string gpuText: !sm.memKnown || sm.memGpuKb < 1024 ? ""
+                                    : sm.memGpuKb < 1048576 ? Math.round(sm.memGpuKb / 1024) + " MB for graphics"
+                                    : sm.gb(sm.memGpuKb) + " GB for graphics"
     readonly property string swapText: sm.swapTotalKb <= 0 ? ""
                                      : sm.swapUsedKb < 1024 ? "swap empty"
                                      : sm.swapUsedKb < 1048576 ? Math.round(sm.swapUsedKb / 1024) + " MB in swap"
                                      : sm.gb(sm.swapUsedKb) + " GB in swap"
-    readonly property string memCaption: !sm.memKnown ? "" : sm.memPct + "% in use" + (sm.swapText !== "" ? " · " + sm.swapText : "")
+    readonly property string memCaption: !sm.memKnown ? "" : sm.memPct + "% in use"
+                                         + (sm.gpuText !== "" ? " · " + sm.gpuText : "")
+                                         + (sm.swapText !== "" ? " · " + sm.swapText : "")
     readonly property string cpuText: sm.cpuKnown ? sm.cpuPct + "%" : "—"
     readonly property string memText: sm.memKnown ? sm.memPct + "%" : "—"
     readonly property string cpuCaption: (sm.cores > 0 ? sm.cores + (sm.cores === 1 ? " core" : " cores") + " · " : "") + "last 60 seconds"

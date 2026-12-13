@@ -108,6 +108,7 @@ check "memory total kB"          "$(field "$out" memTotal)" 16000000
 check "memory used kB"           "$(field "$out" memUsed)" 10000000
 check "swap total kB"            "$(field "$out" swapTotal)" 8000000
 check "swap used kB"             "$(field "$out" swapUsed)" 500000
+check "no GPUActive line (older kernel) → memGpu null" "$(field "$out" memGpu)" null
 
 # the GPU driver's reclaimable buffer pool (kernel 6.18+ GPUReclaim) is
 # available memory, not "used" — 4.5 GB of it showed as used on an xe laptop
@@ -115,6 +116,22 @@ printf 'MemTotal: 16000000 kB\nMemAvailable: 6000000 kB\nSwapTotal: 0 kB\nSwapFr
 out="$(run "$SB/stat1" "$SB/memgpu" "$SB/route" "$SB/dev1" "$SB/up1")"
 check "GPUReclaim counts as available (16G, 6G+2G)" "$(field "$out" mem)" 0.5
 check "memUsed leaves the GPU pool out" "$(field "$out" memUsed)" 8000000
+check "memGpu is GPUActive: the graphics share of used" "$(field "$out" memGpu)" 900000
+
+# a GPU that holds more than "used" (counters read a moment apart) never
+# shows more graphics than used
+printf 'MemTotal: 16000000 kB\nMemAvailable: 15500000 kB\nGPUActive: 900000 kB\nGPUReclaim: 0 kB\n' > "$SB/memgpu2"
+out="$(run "$SB/stat1" "$SB/memgpu2" "$SB/route" "$SB/dev1" "$SB/up1")"
+check "memGpu is clamped to memUsed" "$(field "$out" memUsed):$(field "$out" memGpu)" "500000:500000"
+
+# a discrete GPU the counters do not see: the line is there and says 0
+printf 'MemTotal: 16000000 kB\nMemAvailable: 6000000 kB\nGPUActive: 0 kB\nGPUReclaim: 0 kB\n' > "$SB/memgpu0"
+out="$(run "$SB/stat1" "$SB/memgpu0" "$SB/route" "$SB/dev1" "$SB/up1")"
+check "GPUActive 0 → memGpu 0, used unchanged" "$(field "$out" memGpu):$(field "$out" memUsed)" "0:10000000"
+
+printf 'MemTotal: 16000000 kB\nMemAvailable: 6000000 kB\nGPUActive: lots kB\n' > "$SB/memgpu3"
+out="$(run "$SB/stat1" "$SB/memgpu3" "$SB/route" "$SB/dev1" "$SB/up1")"
+check "garbage GPUActive → memGpu null" "$(field "$out" memGpu)" null
 
 out="$(run "$SB/stat2" "$SB/mem" "$SB/route" "$SB/dev1" "$SB/up1" 1000 400)"
 check "cpu delta: 700 busy of 1000" "$(field "$out" cpu)" 0.7
@@ -206,6 +223,7 @@ assert j["cpu"] is None, j
 assert j["cores"] >= 1, j
 assert 0.0 <= j["mem"] <= 1.0 and 0 < j["memUsed"] <= j["memTotal"], j
 assert 0 <= j["swapUsed"] <= max(j["swapTotal"], 0), j
+assert j["memGpu"] is None or 0 <= j["memGpu"] <= j["memUsed"], j
 n = j["net"]
 assert n is None or (n["kind"] in ("wifi", "ethernet", "vpn") and n["down"] is None and n["rx"] >= 0), j
 print("ok   real /proc values in range (net: %s)" % (n and n["if"] + "/" + n["kind"]))

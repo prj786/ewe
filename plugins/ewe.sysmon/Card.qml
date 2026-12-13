@@ -8,7 +8,10 @@ import qs
 //
 //   CPU      a well: the figure, the last minute as a sparkline, "8 cores ·
 //             last 60 seconds"
-//   Memory    a well: "6.1 GB of 15.5 GB", a Level, "39% in use · swap empty"
+//   Memory    a well: "6.1 GB of 15.5 GB", a Level, "39% in use · 1.1 GB for
+//             graphics · swap empty" (the graphics share only where the
+//             kernel counts it: GPUActive, 6.18+; the caption wraps to a
+//             second line rather than cut it off)
 //   Internet  a well: the link it uses ("Wi-Fi · home-5G", "Ethernet",
 //             "Offline"), ↓ download (accent) and ↑ upload (muted), their
 //             sparklines
@@ -95,7 +98,7 @@ Column {
             TextCaption { text: SysMon.memTotalText; visible: text !== ""; Layout.alignment: Qt.AlignVCenter }
         }
         Level { width: parent.width; value: SysMon.memUsage }
-        TextCaption { width: parent.width; text: SysMon.memCaption }
+        TextCaption { width: parent.width; text: SysMon.memCaption; wrapMode: Text.WordWrap }
     }
 
     // ── Internet ──
