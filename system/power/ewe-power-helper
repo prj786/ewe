@@ -24,9 +24,11 @@ Every rule, always:
     boot (/run/ewe-power/state.json). A value that changes under ewe — the
     firmware after a wake or on the charger, an admin — becomes the new
     ceiling, and the limit is applied again;
-  · ONE owner per knob: with thermald (or throttled) running, ewe puts the
-    firmware's values back and leaves the limit alone; thermald's unit asks
-    `thermald-ok` first and stays off while ewe manages the limit.
+  · ONE owner per knob: with thermald (or throttled) running — its systemd
+    unit active, or a process ROOT started; a user's process of that name
+    never counts — ewe puts the firmware's values back and leaves the limit
+    alone; thermald's unit asks `thermald-ok` first and stays off while ewe
+    manages the limit.
   · only Intel processors, only laptops (a battery that powers the
     computer, or DMI chassis type 8 9 10 14 31 32), only with RAPL.
 
@@ -78,6 +80,9 @@ BASE_MIN_UW, BASE_MAX_UW = 3_000_000, 250_000_000   # a base power outside is a 
 TOL_UW = 250_000                    # RAPL counts in 1/8 W: a write reads back rounded
 LAPTOP_CHASSIS = {8, 9, 10, 14, 31, 32}  # portable, laptop, notebook, sub notebook, convertible, detachable
 TICK_S = 60
+# the other programs that set PL1: their units → the name status reports
+OTHER_UNITS = {"thermald.service": "thermald", "throttled.service": "throttled",
+               "lenovo_fix.service": "throttled"}
 
 # platform_profile names → power-profiles-daemon's, when ppd is not there
 PLATFORM_MAP = {"low-power": "power-saver", "quiet": "power-saver", "cool": "power-saver",
@@ -278,26 +283,52 @@ def profile_now():
     return PLATFORM_MAP.get(read(os.path.join(SYS, "firmware", "acpi", "platform_profile")) or "")
 
 
+def owner_units():
+    """another owner's unit that is active now: its name, or None"""
+    units = list(OTHER_UNITS)
+    ok, v = run(["systemctl", "is-active"] + units, 5)
+    for unit, state in zip(units, v.splitlines()):
+        if state.strip() == "active":
+            return OTHER_UNITS[unit]
+    return None
+
+
+def root_owned(pid):
+    """True for a process whose real uid is root. Anyone can name a process
+    "thermald"; only root can run one as root."""
+    st = read(os.path.join(PROC, pid, "status")) or ""
+    m = re.search(r"^Uid:\s+(\d+)", st, re.M)
+    return bool(m) and m.group(1) == "0"
+
+
 def other_owner():
-    """another program that sets the same limit, running now: its name"""
+    """another program that sets the same limit, running now: its name.
+    Its systemd unit first; then a root process started by hand. A user's
+    process never counts — or any user could make the service step aside."""
+    name = owner_units()
+    if name:
+        return name
     try:
         pids = [p for p in os.listdir(PROC) if p.isdigit()]
     except OSError:
         return None
     for pid in pids:
         comm = read(os.path.join(PROC, pid, "comm"))
+        if comm not in ("thermald", "throttled", "lenovo_fix") and not (comm or "").startswith("python"):
+            continue
+        if not root_owned(pid):
+            continue
         if comm == "thermald":
             return "thermald"
         if comm in ("throttled", "lenovo_fix"):
             return "throttled"
-        if comm and comm.startswith("python"):
-            try:
-                with open(os.path.join(PROC, pid, "cmdline"), "rb") as f:
-                    cl = f.read()
-            except OSError:
-                continue
-            if b"throttled.py" in cl or b"lenovo_fix" in cl:
-                return "throttled"
+        try:
+            with open(os.path.join(PROC, pid, "cmdline"), "rb") as f:
+                cl = f.read()
+        except OSError:
+            continue
+        if b"throttled.py" in cl or b"lenovo_fix" in cl:
+            return "throttled"
     return None
 
 
@@ -329,6 +360,14 @@ def write_uw(path, uw):
         return True, None
     except OSError as e:
         return False, {13: "locked", 1: "locked", 22: "refused"}.get(e.errno, "failed")
+
+
+def write_error(zone_id, err):
+    """a failed write in plain words"""
+    what = "MMIO" if "mmio" in zone_id else "MSR"
+    if err == "refused":
+        return "The processor refused the new limit on %s (%s)" % (zone_id, what)
+    return "Could not write the limit on %s (%s)" % (zone_id, what)
 
 
 def firmware_of(rec, cur):
@@ -367,7 +406,7 @@ def apply(profile=None, why="apply"):
                 if rec.get("set_pl1_uw") is not None and abs(cur - rec["set_pl1_uw"]) <= TOL_UW:
                     ok, err = write_uw(z["pl1"], fw)
                     if not ok:
-                        errors.append("%s: %s" % (z["id"], err))
+                        errors.append(write_error(z["id"], err))
                 rec["set_pl1_uw"] = None
             elif not z["enabled"]:
                 rec["set_pl1_uw"] = None
@@ -375,10 +414,10 @@ def apply(profile=None, why="apply"):
                 tgt = fw if want is None else min(want, fw)
                 if abs(cur - tgt) > TOL_UW and not rec.get("locked"):
                     ok, err = write_uw(z["pl1"], tgt)
-                    if not ok:
-                        errors.append("%s: %s" % (z["id"], err))
-                        if err == "locked":
-                            rec["locked"] = True        # the firmware's lock holds until a reboot
+                    if err == "locked":
+                        rec["locked"] = True            # the firmware's lock holds until a reboot
+                    elif not ok:
+                        errors.append(write_error(z["id"], err))
                     cur = read_int(z["pl1"]) if ok else cur
                 # what reads back after the write is ewe's (1/8 W rounding)
                 rec["set_pl1_uw"] = cur if (cur is not None and cur < fw - TOL_UW) else None
@@ -406,10 +445,14 @@ def check():
         cur1 = read_int(z["pl1"])
         cur2 = read_int(z["pl2"]) if z["pl2"] else None
         fw1 = firmware_of(rec, cur1) if cur1 is not None else None
+        mine = rec.get("set_pl1_uw")
+        # held: ewe's value is the one in the register right now
+        held = bool(z["enabled"] and cur1 is not None and mine is not None
+                    and abs(cur1 - mine) <= TOL_UW and not rec.get("locked"))
         # PL2 is never written: what reads is the firmware's
         zs.append({"id": z["id"], "enabled": z["enabled"], "pl1_w": watts(cur1), "pl2_w": watts(cur2),
                    "firmware_pl1_w": watts(fw1), "firmware_pl2_w": watts(cur2),
-                   "set_pl1_w": watts(rec.get("set_pl1_uw")), "locked": bool(rec.get("locked"))})
+                   "set_pl1_w": watts(mine), "locked": bool(rec.get("locked")), "held": held})
     live = [z for z in zs if z["enabled"]] or zs
 
     def low(key):
@@ -417,9 +460,11 @@ def check():
         return min(v) if v else None
 
     owner = other_owner()
+    profile = profile_now()
+    target = target_uw(profile or "balanced", f["base_uw"]) if f["base_uw"] else None
     return {"ok": True, "supported": f["supported"], "reason": f["reason"],
             "laptop": f["laptop"], "vendor": f["vendor"], "base_w": watts(f["base_uw"]),
-            "profile": profile_now(), "system_mode": system_mode(),
+            "profile": profile, "target_w": watts(target), "system_mode": system_mode(),
             "active": service_active(), "other_owner": owner,
             # the hardware obeys the lowest of the zones
             "pl1_w": low("pl1_w"), "pl2_w": low("pl2_w"),
@@ -543,7 +588,7 @@ def restore():
             if cur is not None and mine is not None and abs(cur - mine) <= TOL_UW:
                 ok, err = write_uw(z["pl1"], rec["firmware_pl1_uw"])
                 if not ok:
-                    errors.append("%s: %s" % (z["id"], err))
+                    errors.append(write_error(z["id"], err))
             rec["set_pl1_uw"] = None
         if recs:
             st.update({"zones": recs, "owner": "firmware", "target_pl1_uw": None,
@@ -572,11 +617,14 @@ def set_mode(word):
             except FileNotFoundError:
                 pass
     st = apply(why="set " + word)
-    # auto asks for the service too (started, not enabled: an admin's
-    # disable stands for the next boot)
-    if word == "auto" and facts()["supported"] and os.environ.get("EWE_POWER_NO_SYSTEMD") != "1" \
-            and not service_active():
-        run(["systemctl", "start", "--no-block", UNIT], 10)
+    # auto really turns it on: the service enabled and running, so the
+    # limit is still held after a reboot (a masked unit stays masked)
+    if word == "auto" and facts()["supported"] and os.environ.get("EWE_POWER_NO_SYSTEMD") != "1":
+        _, state = run(["systemctl", "is-enabled", UNIT], 5)
+        if state == "disabled":
+            run(["systemctl", "enable", "--now", "--no-block", UNIT], 15)
+        elif state == "enabled" and not service_active():
+            run(["systemctl", "start", "--no-block", UNIT], 10)
     return st
 
 

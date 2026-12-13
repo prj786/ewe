@@ -13,7 +13,9 @@ A="$PWD/system/power/apply.sh"
 SB="$(mktemp -d)"
 trap 'chmod -R u+w "$SB" 2>/dev/null; rm -rf "$SB"' EXIT
 pass=0; failn=0
-check() { if eval "$2"; then pass=$((pass+1)); else failn=$((failn+1)); echo "FAIL: $1"; fi; }
+# EWE_POWER_TEST_DEBUG=1: a failure prints the last JSON it looked at
+check() { if eval "$2"; then pass=$((pass+1)); else failn=$((failn+1)); echo "FAIL: $1"
+          [ -n "${EWE_POWER_TEST_DEBUG:-}" ] && { cat "$SB/r" 2>/dev/null; echo; }; fi; }
 j() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 W=000000      # µW per W, as a suffix: 37$W = 37 W
 
@@ -25,7 +27,15 @@ cat > "$SB/bin/systemctl" <<EOF
 #!/bin/sh
 echo "systemctl \$*" >> "$LOG"
 case "\$1" in
-  is-active) v="\$(cat "$SB/active" 2>/dev/null || echo inactive)"; echo "\$v"; [ "\$v" = active ]; exit ;;
+  is-active)
+    shift; rc=3
+    for u in "\$@"; do
+      case "\$u" in -*) continue ;; esac
+      if [ "\$u" = ewe-power.service ]; then v="\$(cat "$SB/active" 2>/dev/null || echo inactive)"
+      else v="\$(cat "$SB/unit-\$u" 2>/dev/null || echo inactive)"; fi
+      echo "\$v"; [ "\$v" = active ] && rc=0
+    done
+    exit \$rc ;;
   is-enabled) v="\$(cat "$SB/enabled" 2>/dev/null || echo disabled)"; echo "\$v"; [ "\$v" = enabled ]; exit ;;
   start)
     [ -e "$SB/deny" ] && { echo "Failed to start \$3: Interactive authentication required." >&2; exit 1; }
@@ -45,7 +55,7 @@ EOF
 cat > "$SB/bin/fake-conf" <<EOF
 #!/bin/sh
 case "\$1" in
-  get) if [ -s "$SB/conf" ]; then cat "$SB/conf"; else echo auto; fi ;;
+  get) if [ -s "$SB/conf" ]; then cat "$SB/conf"; else echo '{"error": "no-key"}' >&2; exit 1; fi ;;
   set) case "\$3" in auto|off) echo "\$3" > "$SB/conf" ;; *) echo '{"error": "bad-value"}' >&2; exit 1 ;; esac ;;
 esac
 EOF
@@ -53,8 +63,12 @@ printf '#!/bin/sh\necho "qs $*" >> "%s"\n' "$LOG" > "$SB/bin/qs"
 printf '#!/bin/sh\necho "hyprctl $*" >> "%s"\n' "$LOG" > "$SB/bin/hyprctl"
 chmod +x "$SB"/bin/*
 export PATH="$SB/bin:$PATH" EWE_POWER_HELPER="$H" EWE_POWER_CONF="$SB/bin/fake-conf"
-export HYPRLAND_INSTANCE_SIGNATURE=test-only-stub
+export HYPRLAND_INSTANCE_SIGNATURE=test-only-stub XDG_RUNTIME_DIR="$SB/rt"
 echo active > "$SB/active"
+# a process in the fake /proc: PID COMM UID [CMDLINE]
+proc() { mkdir -p "$EWE_POWER_PROC/$1"; echo "$2" > "$EWE_POWER_PROC/$1/comm"
+         printf 'Name:\t%s\nUid:\t%s\t%s\t%s\t%s\n' "$2" "$3" "$3" "$3" "$3" > "$EWE_POWER_PROC/$1/status"
+         [ -n "${4:-}" ] && printf '%s' "$4" | tr ' ' '\0' > "$EWE_POWER_PROC/$1/cmdline"; return 0; }
 
 # machine NAME VENDOR KIND(laptop|chassis|desktop) ZONES(both|msr|mmio|none)
 #         [FW_PL1_W [BASE_W [MMIO_FW_PL1_W]]]
@@ -197,8 +211,17 @@ machine locked GenuineIntel laptop both 37 17
 chmod 444 "$MSR"
 ap balanced
 r="$("$H" check)"; printf %s "$r" > "$SB/r"
-check "MSR locked by the firmware: MMIO set to 17, the error recorded" "[ \"\$(pl \$MMIO)\" = 17$W ] && [ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(j < \"$SB/r\" 'd[\"pl1_w\"], d[\"zones\"][0][\"locked\"], bool(d[\"errors\"])')\" = '17.0 True True' ]"
+check "MSR locked by the firmware: MMIO set to 17, the lock is the zone's state (not an error)" "[ \"\$(pl \$MMIO)\" = 17$W ] && [ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(j < \"$SB/r\" 'd[\"pl1_w\"], d[\"zones\"][0][\"locked\"], d[\"zones\"][1][\"held\"], d[\"errors\"]')\" = '17.0 True True []' ]"
+: > "$SB/conf"
+r="$(EWE_POWER_PROFILE=balanced "$P" status)"; printf %s "$r" > "$SB/r"
+check "status, one zone locked: still on (MMIO holds 17), the lock shown in zones" "[ \"\$(j < \"$SB/r\" 'd[\"on\"], repr(d[\"reason\"]), [(z[\"name\"], z[\"locked\"], z[\"pl1_w\"]) for z in d[\"zones\"]]')\" = \"True '' [('intel-rapl:0', True, 37.0), ('intel-rapl-mmio:0', False, 17.0)]\" ]"
 chmod 644 "$MSR"
+machine locked2 GenuineIntel laptop both 37 17
+chmod 444 "$MSR" "$MMIO"
+ap balanced
+r="$(EWE_POWER_PROFILE=balanced "$P" status)"; printf %s "$r" > "$SB/r"
+check "status, every zone locked: NOT on, mechanism firmware, says the firmware locked it" "[ \"\$(j < \"$SB/r\" 'd[\"on\"], d[\"mechanism\"], \"locked\" in d[\"reason\"], d[\"pl1_w\"], all(z[\"locked\"] for z in d[\"zones\"])')\" = 'False firmware True 37.0 True' ]"
+chmod 644 "$MSR" "$MMIO"
 
 # ── off, on, restore ───────────────────────────────────────────────────────
 machine zen GenuineIntel laptop both 37 17
@@ -218,18 +241,30 @@ check "restore leaves a value that is not ewe's alone" "[ \"\$(pl \$MSR)\" = 33$
 # ── one owner per knob ─────────────────────────────────────────────────────
 machine zen GenuineIntel laptop both 37 17
 ap balanced
-mkdir -p "$EWE_POWER_PROC/4242"; echo thermald > "$EWE_POWER_PROC/4242/comm"
+proc 4141 thermald 1000                    # a user's process that calls itself thermald
+proc 4144 python3 1000 "python3 /home/u/throttled.py"
+ap balanced
+check "a USER's process named thermald or running throttled.py changes nothing" "[ \"\$(pl \$MSR)\" = 17$W ] && [ \"\$(\"$H\" check | j 'd[\"other_owner\"]')\" = None ]"
+echo active > "$SB/unit-thermald.service"
 ap balanced
 r="$("$H" check)"; printf %s "$r" > "$SB/r"
-check "thermald running: ewe puts the firmware's 37 back and steps aside" "[ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(pl \$MMIO)\" = 37$W ] && [ \"\$(j < \"$SB/r\" 'd[\"other_owner\"]')\" = thermald ]"
+check "thermald.service active: ewe puts the firmware's 37 back and steps aside" "[ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(pl \$MMIO)\" = 37$W ] && [ \"\$(j < \"$SB/r\" 'd[\"other_owner\"]')\" = thermald ]"
 r="$("$P" status)"; printf %s "$r" > "$SB/r"
 check "status: mechanism thermald, not on, says why" "[ \"\$(j < \"$SB/r\" 'd[\"mechanism\"], d[\"on\"], \"thermald\" in d[\"reason\"]')\" = 'thermald False True' ]"
-rm -rf "$EWE_POWER_PROC/4242"
-mkdir -p "$EWE_POWER_PROC/4343"; echo python3 > "$EWE_POWER_PROC/4343/comm"
-printf 'python3\0/usr/lib/throttled/throttled.py\0' > "$EWE_POWER_PROC/4343/cmdline"
+rm -f "$SB/unit-thermald.service"
 ap balanced
-check "throttled running: ewe stays out too" "[ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(\"$H\" check | j 'd[\"other_owner\"]')\" = throttled ]"
-rm -rf "$EWE_POWER_PROC/4343"
+proc 4242 thermald 0                       # thermald started by hand, as root
+ap balanced
+check "a ROOT thermald without its unit: ewe steps aside too" "[ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(\"$H\" check | j 'd[\"other_owner\"]')\" = thermald ]"
+rm -rf "$EWE_POWER_PROC/4242"
+echo active > "$SB/unit-throttled.service"
+ap balanced
+check "throttled.service active: ewe stays out" "[ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(\"$H\" check | j 'd[\"other_owner\"]')\" = throttled ]"
+rm -f "$SB/unit-throttled.service"
+proc 4343 python3 0 "python3 /usr/lib/throttled/throttled.py"
+ap balanced
+check "root's python running throttled.py: ewe stays out" "[ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(\"$H\" check | j 'd[\"other_owner\"]')\" = throttled ]"
+rm -rf "$EWE_POWER_PROC/4343" "$EWE_POWER_PROC/4141" "$EWE_POWER_PROC/4144"
 "$H" thermald-ok 2>/dev/null; rc=$?
 check "thermald-ok: 1 while ewe manages the limit (thermald skipped)" "[ $rc = 1 ]"
 echo inactive > "$SB/active"; "$H" thermald-ok; rc=$?; echo active > "$SB/active"
@@ -245,7 +280,8 @@ export EWE_POWER_PROFILE=balanced
 ap balanced
 : > "$SB/conf"
 r="$("$P" status)"; printf %s "$r" > "$SB/r"
-check "status: exactly the documented keys" "[ \"\$(j < \"$SB/r\" '\",\".join(sorted(d))')\" = 'base_w,firmware_pl1_w,firmware_pl2_w,laptop,mechanism,mode,ok,on,pl1_w,pl2_w,profile,reason,supported' ]"
+check "status: exactly the documented keys" "[ \"\$(j < \"$SB/r\" '\",\".join(sorted(d))')\" = 'base_w,errors,firmware_pl1_w,firmware_pl2_w,laptop,mechanism,mode,ok,on,pl1_w,pl2_w,profile,reason,supported,zones' ]"
+check "status: zones name/locked/pl1_w, no errors" "[ \"\$(j < \"$SB/r\" '[sorted(z) for z in d[\"zones\"]], [z[\"name\"] for z in d[\"zones\"]], [z[\"pl1_w\"] for z in d[\"zones\"]], d[\"errors\"]')\" = \"[['locked', 'name', 'pl1_w'], ['locked', 'name', 'pl1_w']] ['intel-rapl:0', 'intel-rapl-mmio:0'] [17.0, 17.0] []\" ]"
 check "status: on, auto, ewe, balanced, 17 of 37, PL2 40" "[ \"\$(j < \"$SB/r\" 'd[\"on\"], d[\"mode\"], d[\"mechanism\"], d[\"profile\"], d[\"base_w\"], d[\"pl1_w\"], d[\"firmware_pl1_w\"], d[\"pl2_w\"], d[\"firmware_pl2_w\"], d[\"laptop\"], repr(d[\"reason\"])')\" = \"True auto ewe balanced 17.0 17.0 37.0 40.0 40.0 True ''\" ]"
 : > "$LOG"
 r="$("$P" set off)"; printf %s "$r" > "$SB/r"
@@ -261,22 +297,32 @@ touch "$SB/deny"
 r="$("$P" set off)"; printf %s "$r" > "$SB/r"
 check "polkit says no: saved, and the answer says the system side did not follow" "[ \"\$(j < \"$SB/r\" 'd[\"ok\"], d[\"code\"]')\" = 'False not-applied' ] && [ \"\$(pl \$MSR)\" = 17$W ]"
 r="$("$P" status)"; printf %s "$r" > "$SB/r"
-check "status then tells the two apart" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"], \"not followed\" in d[\"reason\"]')\" = 'off True True' ]"
+check "status then says the system refused (reason + errors), still holding 17" "[ \"\$(j < \"$SB/r\" 'd[\"on\"], \"did not follow\" in d[\"reason\"], \"authentication\" in d[\"reason\"], any(\"authentication\" in e for e in d[\"errors\"])')\" = 'True True True True' ]"
+r="$("$P" status)"; printf %s "$r" > "$SB/r"
+check "...and keeps saying it on the next status" "[ \"\$(j < \"$SB/r\" 'bool(d[\"errors\"]), \"did not follow\" in d[\"reason\"]')\" = 'True True' ]"
 rm -f "$SB/deny"
 r="$("$P" sync)"; printf %s "$r" > "$SB/r"
-check "sync: the system side follows ewe.conf" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"]')\" = 'off False' ] && [ \"\$(pl \$MSR)\" = 37$W ]"
+check "sync: the system side follows ewe.conf, the refusal forgotten" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"], d[\"errors\"], \"Off\" in d[\"reason\"]')\" = 'off False [] True' ] && [ \"\$(pl \$MSR)\" = 37$W ]"
 check "sync is a no-op while ewe-power itself writes" "[ \"\$(EWE_POWER_SELF=1 \"$P\" sync | j 'd[\"skipped\"]')\" = True ]"
 echo inactive > "$SB/active"; echo auto > "$SB/conf"; "$P" sync >/dev/null
 r="$("$P" status)"; printf %s "$r" > "$SB/r"
-check "service not running: not on, says how to start it" "[ \"\$(j < \"$SB/r\" 'd[\"on\"], \"not running\" in d[\"reason\"]')\" = 'False True' ]"
+check "service not running: not on, says how to start it" "[ \"\$(j < \"$SB/r\" 'd[\"on\"], d[\"mechanism\"], \"not running\" in d[\"reason\"]')\" = 'False firmware True' ]"
 echo active > "$SB/active"
+ap performance
+r="$(EWE_POWER_PROFILE=performance "$P" status)"; printf %s "$r" > "$SB/r"
+check "Performance: not on (the firmware's 37 is in force), says so - never 'on at 37'" "[ \"\$(j < \"$SB/r\" 'd[\"on\"], d[\"mode\"], d[\"mechanism\"], d[\"pl1_w\"], d[\"reason\"]')\" = \"False auto firmware 37.0 Performance uses the firmware's own limit (37 W)\" ]"
+machine low2 GenuineIntel laptop both 15 17; ap balanced
+r="$("$P" status)"; printf %s "$r" > "$SB/r"
+check "firmware already under the target: not on, says it is already low" "[ \"\$(j < \"$SB/r\" 'd[\"on\"], \"already at or below\" in d[\"reason\"], \"15 W\" in d[\"reason\"]')\" = 'False True True' ]"
+machine zen GenuineIntel laptop both 37 17; ap balanced
 check "unknown verb: JSON, exit 0" "\"$P\" fly | j 'd[\"code\"]' | grep -qx bad-verb"
 
 # ── ewe-conf: the key, its vocabulary, its default, its hand-off ───────────
 export XDG_CONFIG_HOME="$SB/cfg" XDG_STATE_HOME="$SB/state"
 unset EWE_POWER_CONF
 C="$PWD/bin/ewe-conf"
-check "ewe-conf: unset reads as auto" "[ \"\$(\"$C\" get system.power.limits)\" = auto ]"
+"$C" get system.power.limits >/dev/null 2>&1; rc=$?
+check "ewe-conf: unset answers nothing (the machine's own default stands)" "[ $rc = 1 ]"
 "$C" set system.power.limits loud 2>/dev/null; rc=$?
 check "ewe-conf: refuses a word that is not auto|off" "[ $rc = 1 ] && ! grep -qs limits '$SB/cfg/ewe/ewe.conf'"
 "$C" set system.power '{"limits": "max"}' 2>/dev/null; rc=$?
@@ -305,6 +351,7 @@ export EWE_POWER_ROOT="$RT"
 echo disabled > "$SB/enabled"; : > "$LOG"
 o="$(EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A")"; printf %s "$o" > "$SB/o"
 check "install.sh machine: helper, units, drop-in, rule in place" "[ -x '$RT/usr/local/lib/ewe/ewe-power-helper' ] && [ -f '$RT/etc/systemd/system/ewe-power.service' ] && [ -f '$RT/etc/systemd/system/ewe-power-set@.service' ] && [ -f '$RT/etc/systemd/system/thermald.service.d/50-ewe-power.conf' ] && [ -f '$RT/etc/polkit-1/rules.d/70-ewe-power.rules' ]"
+check "install.sh machine: every copy carries the managed-copy marker" "for f in usr/local/lib/ewe/ewe-power-helper etc/systemd/system/ewe-power.service etc/systemd/system/ewe-power-set@.service etc/systemd/system/thermald.service.d/50-ewe-power.conf; do grep -qx '# ewe: managed copy, removed on upgrade' \"$RT/\$f\" || exit 1; done; grep -qx '// ewe: managed copy, removed on upgrade' '$RT/etc/polkit-1/rules.d/70-ewe-power.rules' && head -1 '$RT/usr/local/lib/ewe/ewe-power-helper' | grep -q '^#!' && python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' '$RT/usr/local/lib/ewe/ewe-power-helper'"
 check "install.sh machine: the units point at /usr/local" "grep -q 'ExecStart=/usr/local/lib/ewe/ewe-power-helper daemon' '$RT/etc/systemd/system/ewe-power.service' && grep -q 'exec /usr/local/lib/ewe/ewe-power-helper thermald-ok' '$RT/etc/systemd/system/thermald.service.d/50-ewe-power.conf' && ! grep -q '/usr/lib/ewe' '$RT/etc/systemd/system/ewe-power-set@.service'"
 check "supported: enabled --now once, and says so" "grep -q 'systemctl enable --now ewe-power.service' '$LOG' && [ -e '$RT/var/lib/ewe-power/enabled-once' ] && grep -q 'quiet laptop power is on' '$SB/o'"
 echo disabled > "$SB/enabled"; : > "$LOG"
@@ -316,16 +363,66 @@ check "enabled: restarted onto the new helper" "grep -q 'systemctl try-restart e
 rm -f "$RT/var/lib/ewe-power/enabled-once"; echo disabled > "$SB/enabled"; : > "$LOG"
 EWE_POWER_CHECK="$SB/bin/check-no" sh "$A" >/dev/null
 check "not supported: not enabled, not marked" "! grep -q 'enable --now' '$LOG' && [ ! -e '$RT/var/lib/ewe-power/enabled-once' ]"
-mkdir -p "$RT/usr/lib/ewe"; cp "$H" "$RT/usr/lib/ewe/ewe-power-helper"
+# an admin's own copy (edited, marker line deleted) is never refreshed over
+sed -i '/^# ewe: managed copy, removed on upgrade$/d; s/^Type=oneshot$/Type=oneshot\nTimeoutStartSec=20/' "$RT/etc/systemd/system/ewe-power-set@.service"
+cp "$RT/etc/systemd/system/ewe-power-set@.service" "$SB/admin-set.service"
 o="$(EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A")"; printf %s "$o" > "$SB/o"
-check "package machine: the install.sh copies go (they would shadow its units)" "[ ! -e '$RT/usr/local/lib/ewe/ewe-power-helper' ] && [ ! -e '$RT/etc/systemd/system/ewe-power.service' ] && [ ! -e '$RT/etc/polkit-1/rules.d/70-ewe-power.rules' ] && grep -q 'from the package' '$SB/o'"
+check "install.sh machine: a copy without the marker is the admin's - not overwritten" "cmp -s '$SB/admin-set.service' '$RT/etc/systemd/system/ewe-power-set@.service' && grep -q 'TimeoutStartSec=20' '$RT/etc/systemd/system/ewe-power-set@.service' && grep -q 'no ewe marker' '$SB/o'"
+rm -f "$RT/etc/systemd/system/ewe-power-set@.service"
+EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A" >/dev/null
+mkdir -p "$RT/usr/lib/ewe"; cp "$H" "$RT/usr/lib/ewe/ewe-power-helper"
+# on the package machine an admin ran `systemctl edit --full ewe-power.service`
+# (a copy of the package's unit: no marker)
+grep -v 'managed copy\|Delete the line above' "$RT/etc/systemd/system/ewe-power.service" > "$SB/admin.service"
+cp "$SB/admin.service" "$RT/etc/systemd/system/ewe-power.service"
+o="$(EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A")"; printf %s "$o" > "$SB/o"
+check "package machine: the install.sh copies go (they would shadow its units)" "[ ! -e '$RT/usr/local/lib/ewe/ewe-power-helper' ] && [ ! -e '$RT/etc/systemd/system/ewe-power-set@.service' ] && [ ! -e '$RT/etc/polkit-1/rules.d/70-ewe-power.rules' ] && grep -q 'from the package' '$SB/o'"
+check "package machine: the admin's systemctl edit --full copy (no marker) survives the upgrade" "cmp -s '$SB/admin.service' '$RT/etc/systemd/system/ewe-power.service' && grep -q 'no ewe marker' '$SB/o'"
+rm -f "$RT/etc/systemd/system/ewe-power.service"
 rm -rf "$RT/usr/lib/ewe"; EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A" >/dev/null
 echo 'polkit.addRule(function () {});' > "$RT/etc/polkit-1/rules.d/70-ewe-power.rules"   # someone else's file by that name
 echo enabled > "$SB/enabled"; : > "$LOG"
 o="$(sh "$A" --remove)"; printf %s "$o" > "$SB/o"
 check "--remove: stopped and disabled (firmware's values back), files gone" "grep -q 'systemctl disable --now ewe-power.service' '$LOG' && [ ! -e '$RT/usr/local/lib/ewe/ewe-power-helper' ] && [ ! -e '$RT/etc/systemd/system/ewe-power.service' ] && [ ! -e '$RT/etc/systemd/system/thermald.service.d' ]"
-check "--remove: a file that is not ewe's is left alone" "[ -e '$RT/etc/polkit-1/rules.d/70-ewe-power.rules' ] && grep -q 'not ewe' '$SB/o'"
+check "--remove: a file without the marker (someone else's) is left alone" "[ -e '$RT/etc/polkit-1/rules.d/70-ewe-power.rules' ] && grep -q 'no ewe marker' '$SB/o'"
 unset EWE_POWER_ROOT
+
+# ── on by default for NEW installs only (the owner, 2026-12-13) ────────────
+export EWE_POWER_CONF="$SB/bin/fake-conf"     # a person who never touched the switch
+# a new install (post_install, or phase 30 without ewe.conf)
+RF="$SB/root-fresh"; mkdir -p "$RF"
+echo disabled > "$SB/enabled"; : > "$LOG"
+o="$(EWE_POWER_ROOT="$RF" EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A")"; printf %s "$o" > "$SB/o"
+check "new install: service enabled, nothing recorded (= auto), says it is on" "grep -q 'systemctl enable --now ewe-power.service' '$LOG' && [ ! -e '$RF/var/lib/ewe-power/mode' ] && grep -q 'quiet laptop power is on' '$SB/o'"
+machine fresh GenuineIntel laptop both 37 17; export EWE_POWER_LIB="$RF/var/lib/ewe-power"
+echo active > "$SB/active"; : > "$SB/conf"; ap balanced
+r="$("$P" status)"; printf %s "$r" > "$SB/r"
+check "new install: status says on, mode auto, 17 W of 37" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"], d[\"pl1_w\"], d[\"firmware_pl1_w\"], repr(d[\"reason\"])')\" = \"auto True 17.0 37.0 ''\" ]"
+
+# an existing install that updates to the feature (post_upgrade, or phase 30
+# with ewe.conf present)
+RU="$SB/root-upgraded"; mkdir -p "$RU"
+echo disabled > "$SB/enabled"; : > "$LOG"
+o="$(EWE_POWER_ROOT="$RU" EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A" --upgrade)"; printf %s "$o" > "$SB/o"
+check "upgrade bringing the feature: recorded off, service enabled but idle, says how to turn it on" "[ \"\$(cat '$RU/var/lib/ewe-power/mode')\" = off ] && grep -q 'systemctl enable --now ewe-power.service' '$LOG' && grep -q 'available and off' '$SB/o' && grep -q 'ewe-power set auto' '$SB/o'"
+machine upgraded GenuineIntel laptop both 37 17; export EWE_POWER_LIB="$RU/var/lib/ewe-power"
+: > "$SB/conf"; ap balanced
+check "upgrade: today's behaviour kept - the firmware's 37 W, nothing written" "[ \"\$(pl \$MSR)\" = 37$W ] && [ \"\$(pl \$MMIO)\" = 37$W ]"
+r="$("$P" status)"; printf %s "$r" > "$SB/r"
+check "upgrade: status tells the truth - mode off, not on, firmware, Off reason" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"], d[\"mechanism\"], d[\"reason\"]')\" = \"off False firmware Off: the firmware's own limit applies (37 W)\" ]"
+"$H" thermald-ok; rc=$?
+check "upgrade: off, so thermald may run" "[ $rc = 0 ]"
+: > "$LOG"; "$P" sync >/dev/null
+check "upgrade: sync with no saved choice turns nothing on" "! grep -q 'ewe-power-set@' '$LOG' && [ \"\$(pl \$MSR)\" = 37$W ]"
+: > "$LOG"; echo disabled > "$SB/enabled"
+r="$("$P" set auto)"; printf %s "$r" > "$SB/r"
+check "then set auto (Settings, Shaun): really on - 17 W, mode auto, the record gone" "[ \"\$(j < \"$SB/r\" 'd[\"ok\"], d[\"mode\"], d[\"on\"], d[\"pl1_w\"]')\" = 'True auto True 17.0' ] && [ ! -e '$RU/var/lib/ewe-power/mode' ] && [ \"\$(cat '$SB/conf')\" = auto ]"
+check "set auto enables the service for good (it holds after a reboot)" "grep -q 'systemctl enable --now --no-block ewe-power.service' '$LOG'"
+r="$("$P" set off)"; printf %s "$r" > "$SB/r"
+check "Shaun's Undo (set off): firmware's 37 back, mode off" "[ \"\$(j < \"$SB/r\" 'd[\"mode\"], d[\"on\"], d[\"pl1_w\"]')\" = 'off False 37.0' ]"
+"$P" set auto >/dev/null; : > "$LOG"
+o="$(EWE_POWER_ROOT="$RU" EWE_POWER_CHECK="$SB/bin/check-yes" sh "$A" --upgrade)"
+check "a later upgrade never turns it off again" "[ ! -e '$RU/var/lib/ewe-power/mode' ] && [ \"\$(pl \$MSR)\" = 17$W ]"
 
 # ── the polkit rule allows exactly the two words ───────────────────────────
 if command -v node >/dev/null 2>&1; then

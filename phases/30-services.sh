@@ -33,7 +33,11 @@ phase_services() {
     # quiet laptop power: the sustained power limit follows the power profile
     # on an Intel laptop (docs/POWER-LIMITS.md). The package's own files when
     # it is installed, else a root-owned copy; enabled once where supported.
-    sudo_run sh "$DOTREPO/system/power/apply.sh" || true
+    # On by default for new installs only: a machine that already has ewe.conf
+    # is an upgrade, and gets it recorded off until its person turns it on.
+    local pw_upgrade=""
+    [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/ewe/ewe.conf" ] && pw_upgrade="--upgrade"
+    sudo_run sh "$DOTREPO/system/power/apply.sh" $pw_upgrade || true
 
     # ── bluez tuning for modern devices ──
     # /etc/bluetooth/main.conf ships every key commented out. Three matter:
