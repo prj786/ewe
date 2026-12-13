@@ -79,6 +79,8 @@ if [ "$PURGE" = "1" ]; then
     fi
     # the memory/journal/file-index drop-ins (system/tuning, phase 60)
     sudo_run sh "$DOTREPO/system/tuning/apply.sh" --remove || true
+    # quiet laptop power (phase 30): the firmware's limits back, files gone
+    sudo_run sh "$DOTREPO/system/power/apply.sh" --remove || true
 fi
 
 ok "uninstall done (packages left installed; use your package manager to remove them)"

@@ -492,6 +492,21 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   12.5 GB LZO image. The Electron ewe Browser's own "Start with ewe" entry
   (`ewe-browser --background` in `apps.startup`) is dropped once
   (`startup-ewe-browser.done`, ewe-setup + phase 60).
+- **Quiet laptop power (`bin/ewe-power` + `system/power/`,
+  docs/POWER-LIMITS.md):** on an Intel laptop the root service
+  `ewe-power.service` (`ewe-power-helper daemon`) sets PL1 — and only PL1 —
+  per power profile: Power saver 0.7 × base power (≥ 8 W), Balanced the base
+  power (`constraint_<long_term>_max_power_uw` = PKG_POWER_INFO), Performance
+  the firmware's own; never above the firmware's value, on every package zone
+  (intel-rapl AND intel-rapl-mmio), firmware values back on off/stop; re-applied
+  on a profile change, wake, charger change and each minute. Own helper, not
+  thermald (why: the doc). One owner per knob: thermald running → ewe steps
+  aside; thermald's `ExecCondition` drop-in skips it while ewe manages.
+  The person's only choice is `[system.power] limits = auto|off`; root follows
+  through `ewe-power-set@auto|off.service`, the one unit polkit lets a local
+  active session start. Files land via the package (/usr/lib) or
+  `system/power/apply.sh` (phase 30: /usr/local + /etc), enabled ONCE on a
+  supported laptop. Test: `tests/ewe-power-test.sh` (`EWE_POWER_SYS/PROC/RUN/LIB`).
 
 **Apps are cards (0.49, RFC-010); apps live in `/Applications` (0.53, eep
 0.5):** `ewe` depends on **eep ≥ 0.5** (`prj786/eep` → `/usr/bin/eep`,

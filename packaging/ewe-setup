@@ -81,6 +81,7 @@ if [ -x "$DEST/bin/ewe-conf" ]; then
     [ -x "$DEST/bin/ewe-drive" ] && ln -sf "$DEST/bin/ewe-drive" "$HOME/.local/bin/ewe-drive"
     [ -x "$DEST/bin/ewe-plugin" ] && ln -sf "$DEST/bin/ewe-plugin" "$HOME/.local/bin/ewe-plugin"
     [ -x "$DEST/bin/ewe-remote" ] && ln -sf "$DEST/bin/ewe-remote" "$HOME/.local/bin/ewe-remote"
+    [ -x "$DEST/bin/ewe-power" ] && ln -sf "$DEST/bin/ewe-power" "$HOME/.local/bin/ewe-power"
     rm -f "$HOME/.local/bin/ewe-pass" 2>/dev/null || true   # 0.21: ewe-pass lives inside the ewe.passwords plugin
     [ -x "$DEST/bin/ewe-globalshortcuts" ] && ln -sf "$DEST/bin/ewe-globalshortcuts" "$HOME/.local/bin/ewe-globalshortcuts"
     [ -x "$DEST/bin/ewe-game" ] && ln -sf "$DEST/bin/ewe-game" "$HOME/.local/bin/ewe-game"

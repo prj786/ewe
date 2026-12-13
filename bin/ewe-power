@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""ewe-power — quiet laptop power: the processor's sustained power follows
+the power profile (docs/POWER-LIMITS.md).
+
+On an Intel laptop ewe sets the sustained power limit (PL1) the way Windows'
+Intel DTT does: Power saver 0.7 × the processor's base power, Balanced the
+base power, Performance the firmware's own value — never above what the
+firmware set. The root half is ewe-power.service (ewe-power-helper); this is
+the person's half: one choice, on or off, kept in ewe.conf
+([system.power] limits = auto | off, this machine's own, never synced).
+
+Prints ONE JSON object per call and exits 0 (errors are {"ok": false,
+"error": "<plain words>", "code": "<machine word>"}).
+
+  status          the shape below — ewe Settings (Power) and Shaun's setup
+                  advisor read it; keep it exactly
+  set auto|off    saves the choice through ewe-conf, then the system side
+                  follows (it starts ewe-power-set@auto|off.service, the one
+                  unit polkit lets the person at the computer start);
+                  answers the status
+  sync            makes the system side follow ewe.conf (ewe-conf runs it
+                  after a [system.power] write); answers the status
+
+status → {
+  "ok": true,
+  "supported": bool,        an Intel laptop with RAPL power limits and a base
+                            power the processor reports
+  "reason": str,            plain words: why not supported, or why ewe is not
+                            managing the limit now; "" when it is
+  "on": bool,               ewe manages the limit right now (service running,
+                            the system side on auto, no thermald)
+  "mode": "auto" | "off",   the choice in ewe.conf (default auto)
+  "mechanism": str,         who sets the sustained limit now: "ewe" |
+                            "thermald" | "throttled" | "firmware"
+  "profile": str | null,    "power-saver" | "balanced" | "performance"
+  "base_w": num | null,     the processor's base power (Intel's rating)
+  "pl1_w": num | null,      the sustained limit in force (the lowest zone)
+  "pl2_w": num | null,      the short-burst limit in force (never changed)
+  "firmware_pl1_w": num | null,  the firmware's own sustained limit
+  "firmware_pl2_w": num | null,  the firmware's own short-burst limit
+  "laptop": bool
+}
+Watts with one decimal. Example (ASUS Zenbook S 14, Core Ultra 7 258V, on
+Balanced): base_w 17, pl1_w 17, pl2_w 40, firmware_pl1_w 37, firmware_pl2_w 40.
+
+Tests: EWE_POWER_HELPER (the root half's path, for `check`), EWE_POWER_CONF
+(the ewe.conf tool, default `ewe-conf`) and a `systemctl` on PATH;
+EWE_POWER_SELF=1 makes `sync` a no-op (set is writing and follows itself).
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+KEY = "system.power.limits"
+MODES = ("auto", "off")
+SET_UNIT = "ewe-power-set@%s.service"
+
+
+def out(obj):
+    print(json.dumps(obj))
+    sys.exit(0)
+
+
+def fail(msg, code="failed"):
+    out({"ok": False, "error": msg, "code": code})
+
+
+def run(argv, timeout=10, env=None):
+    """(ok, stdout, stderr) — never raises, never hangs"""
+    try:
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+                           stdin=subprocess.DEVNULL, env=env)
+        return r.returncode == 0, r.stdout.strip(), r.stderr.strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, "", str(e)
+
+
+def helper():
+    """the root half — any copy will do for `check`, which only reads"""
+    for c in (os.environ.get("EWE_POWER_HELPER"),
+              "/usr/lib/ewe/ewe-power-helper",
+              "/usr/local/lib/ewe/ewe-power-helper",
+              os.path.join(HERE, "..", "system", "power", "ewe-power-helper")):
+        if c and os.path.isfile(c):
+            return c
+    return None
+
+
+def conf_tool():
+    """the ewe-conf of the same payload first (/usr/bin beside /usr/bin, the
+    payload's bin/ beside a ~/.local/bin link's target), then PATH's"""
+    mine = os.path.join(HERE, "ewe-conf")
+    return os.environ.get("EWE_POWER_CONF") \
+        or (mine if os.access(mine, os.X_OK) else None) or shutil.which("ewe-conf") or mine
+
+
+def mode_chosen():
+    ok, v, _ = run([conf_tool(), "get", KEY], 10)
+    return v if ok and v in MODES else "auto"
+
+
+def facts():
+    h = helper()
+    if not h:
+        return None
+    ok, v, _ = run([sys.executable, h, "check"], 15)
+    try:
+        d = json.loads(v)
+    except ValueError:
+        return None
+    return d if isinstance(d, dict) and d.get("ok") else None
+
+
+def status(f=None):
+    f = facts() if f is None else f
+    mode = mode_chosen()
+    if f is None:
+        return {"ok": True, "supported": False,
+                "reason": "ewe's power limits are not installed here (ewe-power-helper is missing)",
+                "on": False, "mode": mode, "mechanism": "firmware", "profile": None,
+                "base_w": None, "pl1_w": None, "pl2_w": None,
+                "firmware_pl1_w": None, "firmware_pl2_w": None, "laptop": False}
+    other = f.get("other_owner")
+    sysmode = f.get("system_mode")
+    on = bool(f.get("supported") and sysmode == "auto" and f.get("active") and not other)
+    if not f.get("supported"):
+        reason = f.get("reason") or "Not supported on this computer"
+    elif other:
+        reason = "%s sets the power limits on this computer, so ewe stays out of the way" % other
+    elif sysmode != mode:
+        reason = ("Saved as %s, but the system side has not followed yet (ewe-power sync)"
+                  % ("off" if mode == "off" else "on"))
+    elif sysmode == "off":
+        reason = "Off: the firmware's own limits apply"
+    elif not f.get("active"):
+        reason = "The ewe-power service is not running (sudo systemctl enable --now ewe-power.service)"
+    else:
+        reason = ""
+    return {"ok": True, "supported": bool(f.get("supported")), "reason": reason, "on": on,
+            "mode": mode, "mechanism": "ewe" if on else (other or "firmware"),
+            "profile": f.get("profile"), "base_w": f.get("base_w"),
+            "pl1_w": f.get("pl1_w"), "pl2_w": f.get("pl2_w"),
+            "firmware_pl1_w": f.get("firmware_pl1_w"), "firmware_pl2_w": f.get("firmware_pl2_w"),
+            "laptop": bool(f.get("laptop"))}
+
+
+def follow():
+    """make the system side match ewe.conf: None, or an error dict"""
+    f = facts()
+    if f is None or not f.get("supported"):
+        return None                 # nothing to follow on this computer
+    want = mode_chosen()
+    if f.get("system_mode") == want:
+        return None
+    ok, _, err = run(["systemctl", "start", "--no-ask-password", SET_UNIT % want], 30)
+    if ok:
+        return None
+    line = (err.splitlines() or ["systemctl failed"])[0]
+    return {"ok": False, "code": "not-applied",
+            "error": "Saved, but the system side did not follow: " + line}
+
+
+def do_set(word):
+    if word not in MODES:
+        fail("set takes auto or off", "bad-arg")
+    env = dict(os.environ, EWE_POWER_SELF="1")      # ewe-conf's own follow-up is ours
+    ok, _, err = run([conf_tool(), "set", KEY, word], 30, env=env)
+    if not ok:
+        fail("Could not save the choice: " + ((err.splitlines() or ["ewe-conf failed"])[0]), "conf")
+    e = follow()
+    if e:
+        out(e)
+    out(status())
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return
+    verb, args = argv[0], argv[1:]
+    if verb == "status":
+        out(status())
+    if verb == "set":
+        do_set(args[0] if args else "")
+    if verb == "sync":
+        if os.environ.get("EWE_POWER_SELF") == "1":
+            out({"ok": True, "skipped": True})
+        e = follow()
+        if e:
+            out(e)
+        out(status())
+    fail("unknown verb: " + verb, "bad-verb")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except SystemExit:
+        raise
+    except Exception as e:      # the contract: JSON, exit 0
+        fail("ewe-power: %s" % e, "internal")
