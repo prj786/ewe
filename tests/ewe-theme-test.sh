@@ -643,7 +643,35 @@ check "apps started later follow it: session env says XCURSOR_THEME=default (~/.
 r="$(bin/ewe-conf set --no-hooks desktop.cursor.size 50 2>&1 || true)"
 check "ewe-conf set: a cursor size Mocu does not draw is refused" "echo '$r' | grep -q 'bad-value' && [ \"\$(bin/ewe-conf get desktop.cursor.size)\" = 48 ]"
 r="$(bin/ewe-conf set --no-hooks desktop.game.level '"turbo"' 2>&1 || true)"
-check "ewe-conf set: game level must be balanced or ultra; unset it reads ultra" "echo '$r' | grep -q 'bad-value' && [ \"\$(bin/ewe-conf get desktop.game.level)\" = ultra ] && [ \"\$(bin/ewe-conf get desktop.game.auto)\" = true ]"
+check "ewe-conf set: game level must be auto, balanced or ultra; unset it reads auto" "echo '$r' | grep -q 'bad-value' && [ \"\$(bin/ewe-conf get desktop.game.level)\" = auto ] && [ \"\$(bin/ewe-conf get desktop.game.auto)\" = true ]"
+check "ewe-conf get: unset display auto, fullscreen true, fps_cap off" "[ \"\$(bin/ewe-conf get desktop.game.display)\" = auto ] && [ \"\$(bin/ewe-conf get desktop.game.fullscreen)\" = true ] && [ \"\$(bin/ewe-conf get desktop.game.fps_cap)\" = off ]"
+bin/ewe-conf set --no-hooks desktop.game.level ultra >/dev/null
+bin/ewe-conf set --no-hooks desktop.game.display DP-1 >/dev/null
+bin/ewe-conf set --no-hooks desktop.game.fullscreen false >/dev/null
+bin/ewe-conf set --no-hooks desktop.game.fps_cap 50 >/dev/null
+check "ewe-conf set: level ultra, display DP-1, fullscreen false, fps_cap 50 (a number)" "[ \"\$(bin/ewe-conf get desktop.game.level)\" = ultra ] && [ \"\$(bin/ewe-conf get desktop.game.display)\" = DP-1 ] && [ \"\$(bin/ewe-conf get desktop.game.fullscreen)\" = false ] && grep -qx 'fps_cap = 50' '$SB/cfg/ewe/ewe.conf'"
+bin/ewe-conf set --no-hooks desktop.game.fps_cap '"AUTO"' >/dev/null
+check "ewe-conf set: fps_cap auto (any case) is stored as auto" "[ \"\$(bin/ewe-conf get desktop.game.fps_cap)\" = auto ]"
+r1="$(bin/ewe-conf set --no-hooks desktop.game.fps_cap 20 2>&1 || true)"; r2="$(bin/ewe-conf set --no-hooks desktop.game.fps_cap 500 2>&1 || true)"
+r3="$(bin/ewe-conf set --no-hooks desktop.game.display '"DP 1; rm"' 2>&1 || true)"; r4="$(bin/ewe-conf set --no-hooks desktop.game.fullscreen maybe 2>&1 || true)"
+check "ewe-conf set: fps_cap 20 and 500, a display with a space, fullscreen maybe are refused" "echo '$r1' | grep -q bad-value && echo '$r2' | grep -q bad-value && echo '$r3' | grep -q bad-value && echo '$r4' | grep -q bad-value && [ \"\$(bin/ewe-conf get desktop.game.fps_cap)\" = auto ]"
+check "ewe-conf: the game keys reach user-theme.json" "grep -q '\"gameDisplay\": \"DP-1\"' '$SB/cfg/quickshell/user-theme.json' && grep -q '\"gameFpsCap\": \"auto\"' '$SB/cfg/quickshell/user-theme.json'"
+# a game setting, hooks on, inside a session: the shell's copy only — no
+# theme rebuild, no colorscheme.sh, no Hyprland reload (it would bring back
+# the effects game mode turned off, mid-game)
+printf '#!/bin/sh\necho "qs $*" >> "%s/qs.log"\n' "$SB" > "$SB/bin/qs"; chmod +x "$SB/bin/qs"
+: > "$SB/hyprctl.log"
+HYPRLAND_INSTANCE_SIGNATURE="sig-test" bin/ewe-conf set desktop.game.level balanced >/dev/null
+check "ewe-conf set desktop.game.* (hooks on): user-theme.json follows, no Hyprland reload" "grep -q '\"gameLevel\": \"balanced\"' '$SB/cfg/quickshell/user-theme.json' && ! grep -q reload '$SB/hyprctl.log' && grep -q 'settings reload' '$SB/qs.log'"
+HYPRLAND_INSTANCE_SIGNATURE="sig-test" bin/ewe-conf set desktop.cursor.size 24 >/dev/null
+check "…while a theme setting still reloads Hyprland (the shim sees it)" "grep -qx reload '$SB/hyprctl.log'"
+: > "$SB/hyprctl.log"
+HYPRLAND_INSTANCE_SIGNATURE="sig-test" bin/ewe-conf absorb user-theme "$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); d['gameLevel']='ultra'; print(json.dumps(d))" "$SB/cfg/quickshell/user-theme.json")" >/dev/null
+check "ewe-conf absorb with only gameLevel changed (Settings' level): stored, no Hyprland reload" "[ \"\$(bin/ewe-conf get desktop.game.level)\" = ultra ] && ! grep -q reload '$SB/hyprctl.log'"
+HYPRLAND_INSTANCE_SIGNATURE="sig-test" bin/ewe-conf absorb user-theme "$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); d['gameLevel']='balanced'; d['cursorSize']=36; print(json.dumps(d))" "$SB/cfg/quickshell/user-theme.json")" >/dev/null
+check "…with a theme pref changed too: the full apply, Hyprland reloads" "[ \"\$(bin/ewe-conf get desktop.game.level)\" = balanced ] && grep -qx reload '$SB/hyprctl.log'"
+bin/ewe-conf set --no-hooks desktop.cursor.size 24 >/dev/null
+for k in level display fullscreen fps_cap; do bin/ewe-conf unset --no-hooks "desktop.game.$k" >/dev/null; done
 bin/ewe-conf set --no-hooks desktop.theme.scheme '"ewe-dark"' >/dev/null
 
 echo "ewe-theme: $pass passed, $failn failed"

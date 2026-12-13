@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""ewe-game — Game mode: what gets in a game's way, out of it until it ends.
+"""ewe-game — games behave like games: game mode, the game display, fullscreen,
+the frame cap.
 
 Prints ONE JSON object per call and exits 0 (errors are {"ok": false,
 "error": "<plain words>", "code": "<machine word>"}); every child process has
@@ -7,9 +8,8 @@ a timeout, so callers never hang on it. The Quick settings tile, ewe Settings
 → Power → Gaming, Shaun ("game mode on") and GameMode's own start/end hooks
 all come through here, so there is one game mode with one state.
 
-  status                     {ok, on, level, reasons, since, steps, auto,
-                             close_apps, ready}
-  on  [--level ultra|balanced] [--by manual|window|gamemode]
+  status                     the JSON below
+  on  [--level auto|balanced|ultra] [--by manual|window|gamemode]
   off [--by manual|window|gamemode]
                              --by says who asks. A manual `off` ends game
                              mode whatever started it; window/gamemode take
@@ -17,17 +17,74 @@ all come through here, so there is one game mode with one state.
                              never ends a game mode you turned on yourself.
   toggle                     manual on/off
   scan                       the shell calls this when a window opens or
-                             closes: a game window on screen (a Steam game —
-                             its process carries SteamAppId — or gamescope)
-                             adds the `window` reason, none takes it away.
-                             Does nothing while [desktop.game] auto is off.
+                             closes or goes fullscreen. A game window (a
+                             Steam game — its process or its parent carries
+                             SteamAppId —, steam_app_N, gamescope) seen for
+                             the first time goes to the game display and
+                             fullscreen (see GAMES OPEN …). With [desktop.game]
+                             auto on, a game on screen adds the `window`
+                             reason, none takes it away. Adds `games` (game
+                             windows now), `placed` (what this scan moved or
+                             fullscreened) and `pending` (game windows not
+                             placed yet: too small for a game so far — the
+                             shell asks again a little later).
   setup [--force]            write ~/.config/gamemode.ini: GameMode's start/end
                              hooks call this tool, and on a computer whose
                              only GPU is the processor's own it leaves the CPU
                              governor alone (see ini_text). Only rewrites a
-                             file that ewe wrote, unless --force.
+                             file that ewe wrote, unless --force. Also brings
+                             the frame cap's files up to date.
+  trace [--seconds N] [--out FILE]
+                             read-only recorder for "how did that game run":
+                             one sample a second as JSON lines (the game
+                             window, what the compositor did with it — direct
+                             scanout, VRR, tearing —, memory incl. the iGPU's
+                             share of RAM, the game's own RAM and GPU memory,
+                             GPU clock and throttling, package temperature,
+                             fan, platform profile, EPP). Default file
+                             $XDG_STATE_HOME/ewe/game-trace-<time>.jsonl.
+                             Runs until Ctrl+C / SIGTERM or N samples, then
+                             prints one summary.
 
-THE TWO LEVELS ([desktop.game] level, default ultra):
+ewe.conf [desktop.game] (ewe-conf; shared with ewe Settings and Shaun):
+  level      = auto | balanced | ultra   default auto: balanced on a laptop
+               (a battery that powers the computer, or a laptop chassis in
+               DMI), ultra otherwise
+  auto       = true | false              game mode while a game runs
+  close_apps = true | false              Ultra closes ewe's background apps
+  display    = auto | <connector>        default auto: the largest lit
+               external display, else the built-in panel. A connector that
+               is not lit counts as auto.
+  fullscreen = true | false              default true
+  fps_cap    = off | auto | 30–360       default off. auto: no cap when the
+               game display has VRR; otherwise half the refresh rate at 90 Hz
+               and up (99.95 → 50), else the refresh rate.
+
+`status` answers (keep this shape — ewe Settings and Shaun read it):
+  {"ok": true, "on": false,
+   "level": "auto",                  configured
+   "effective_level": "balanced",    the level game mode uses (has used, when on)
+   "reasons": [], "since": null, "steps": [],
+   "auto": true, "close_apps": true,
+   "laptop": true,
+   "display": "DP-1",                the game display, or null
+   "displays": [{"name": "DP-1", "description": "Samsung …", "width": 2560,
+                 "height": 1440, "refresh": 99.95, "scale": 1.0,
+                 "vrr_capable": false, "vrr": false, "external": true}, …],
+                                     vrr_capable: the connector's DRM property
+                                     (null = unknown); vrr: on for a
+                                     fullscreen game (on now, or capable and
+                                     Hyprland's misc.vrr turns it on)
+   "fullscreen": true,
+   "fps_cap": 50,                    the cap in force, or null
+   "fps_cap_ready": true,            the cap can work (MangoHud + Steam, and a
+   "fps_cap_why": null,              running Steam was started with it); why
+                                     not, in plain words
+   "windowed_apps": ["570"],         games you took out of fullscreen
+   "ready": {"gamemode": true, "boost_allowed": true, "gamemode_ini": true,
+             "mangohud": true, "ntsync": true}}
+
+THE TWO LEVELS:
 
   balanced  · banners quiet (the shell reads the state file)
             · Hyprland: no animations, blur or shadows
@@ -36,9 +93,7 @@ THE TWO LEVELS ([desktop.game] level, default ultra):
   ultra     everything above, and
             · the power profile on Performance (power-profiles-daemon) — on
               a laptop this raises the processor's power limit, the one knob
-              that feeds an integrated GPU
-            · direct scanout: a fullscreen game goes to the display without
-              the compositor drawing it again (render.direct_scanout)
+              that feeds an integrated GPU, and the fans get loud
             · ewe's own background apps closed (close_apps, default on):
               ewe Sync's background service and ewe Browser's background
               process when it has no window. They open again when game mode
@@ -50,31 +105,86 @@ profile returns to what it was (unless you changed it meanwhile), the closed
 apps start again. The state lives in $XDG_RUNTIME_DIR/ewe/game.json — a
 reboot ends game mode with everything it changed.
 
+GAMES OPEN ON THE GAME DISPLAY, FULLSCREEN (whatever the level, game mode on
+or off). The first time `scan` sees a game's main window it tags it
+`ewe-game`, moves it to the game display's active workspace and fullscreens
+it (mode 0, as Super+F) — once per window. Leave fullscreen and ewe
+remembers it for that game (Steam app id, $XDG_STATE_HOME/ewe/
+game-windowed.json): its windows open windowed from then on, until you
+fullscreen one again. The main window: one Hyprland tiles (dialogs, splashes
+and fixed-size windows float), or a floating one at least half the game
+display in both directions, or at a common game shape (4:3 5:4 16:10 16:9
+21:9 32:9) of 1280x720 or more — never one titled like a launcher, setup,
+configuration, updater or crash reporter.
+
+THE DISPLAY PATH. hyprland.lua ships render.direct_scanout = 2: a fullscreen
+window whose content type is "game" goes to the display without the
+compositor drawing it again. A rule gives steam_app_N and gamescope windows
+that content type when they open, and the `ewe-game` tag keeps the screen
+awake while a game is fullscreen. Hyprland 0.57 cannot change a window's
+content type after it opened (setprop has no `content`, and a tag added
+later does not re-run the static rule), so for a game it only recognises
+here — a native game like Dota 2, class dota2 — scan turns direct scanout
+on for every fullscreen window (direct_scanout = 1) while that game is
+fullscreen, and back to 2 after. Ultra no longer touches direct scanout.
+
+THE FRAME CAP. On a display without VRR an even 50 fps on a 100 Hz screen
+looks smoother than 55-75. With fps_cap on, ewe writes a `steam` in
+~/.local/bin and a copy of Steam's own launcher entry (both start
+/usr/bin/steam with MANGOHUD=1 MANGOHUD_CONFIGFILE=$XDG_STATE_HOME/ewe/
+mangohud.conf) — so only what Steam starts loads MangoHud's Vulkan layer,
+which holds the frame rate (fps_limit, fps_limit_method=early) and draws
+nothing (no_display; Shift_R+F12 shows its overlay). MangoHud skips Steam's
+own windows by itself. The cap changes in a running game (MangoHud watches
+the file); turning it on needs a Steam restart (fps_cap_why says so). Off
+removes both files; the cap file stays, at fps_limit=0. OpenGL games and
+32-bit games without lib32-mangohud are not capped.
+
 Tests: EWE_GAME_STATE (the state file), EWE_GAME_CONF (the ewe.conf
-tool, default `ewe-conf`), EWE_GAME_PROC (/proc), EWE_GAME_SYS (/sys) and
-the usual PATH shims for hyprctl, busctl, systemctl, gamemoded.
+tool, default `ewe-conf`), EWE_GAME_PROC (/proc), EWE_GAME_SYS (/sys),
+EWE_GAME_DEV (/dev), EWE_GAME_VKLAYERS (Vulkan's implicit layers),
+EWE_GAME_STEAM (/usr/bin/steam), EWE_GAME_STEAM_DESKTOP (Steam's entry),
+HOME and XDG_* and the usual PATH shims for hyprctl, busctl, systemctl,
+gamemoded, pkcheck, modetest.
 """
 
 import fcntl
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
 import time
 
+HOME = os.path.expanduser("~")
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
 STATE = os.environ.get("EWE_GAME_STATE") or os.path.join(RUNTIME, "ewe", "game.json")
 LOCK = STATE + ".lock"
+WINDOWS = os.path.join(os.path.dirname(STATE), "game-windows.json")   # per window, this session
+VRR_CACHE = os.path.join(os.path.dirname(STATE), "game-vrr.json")      # connector → vrr_capable
 PROC = os.environ.get("EWE_GAME_PROC") or "/proc"
 SYS = os.environ.get("EWE_GAME_SYS") or "/sys"
-CFG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+DEV = os.environ.get("EWE_GAME_DEV") or "/dev"
+CFG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
+STATE_HOME = os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local", "state")
+DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share")
 GAMEMODE_INI = os.path.join(CFG, "gamemode.ini")
 INI_MARK = "; ewe-game setup"          # first line of a gamemode.ini ewe wrote
+WINDOWED = os.path.join(STATE_HOME, "ewe", "game-windowed.json")       # games you keep windowed
+CAP_CONF = os.path.join(STATE_HOME, "ewe", "mangohud.conf")
+STEAM_BIN = os.environ.get("EWE_GAME_STEAM") or "/usr/bin/steam"
+STEAM_ENTRY = os.environ.get("EWE_GAME_STEAM_DESKTOP") or "/usr/share/applications/steam.desktop"
+STEAM_SHIM = os.path.join(HOME, ".local", "bin", "steam")
+STEAM_OVERRIDE = os.path.join(DATA_HOME, "applications", "steam.desktop")
+VK_LAYERS = os.environ.get("EWE_GAME_VKLAYERS") or "/usr/share/vulkan/implicit_layer.d"
+SHIM_MARK = "# ewe-game: frame cap"
+ENTRY_MARK = "X-Ewe-Game=frame-cap"
 
 LEVELS = ("balanced", "ultra")
+LEVEL_PREFS = ("auto",) + LEVELS
 REASONS = ("manual", "window", "gamemode")
 PPD = ["--system", "net.hadess.PowerProfiles", "/net/hadess/PowerProfiles",
        "net.hadess.PowerProfiles"]
@@ -82,11 +192,22 @@ GM = ["--user", "com.feralinteractive.GameMode", "/com/feralinteractive/GameMode
       "com.feralinteractive.GameMode"]
 SYNC_UNIT = "ewe-sync.service"
 GAME_CLASS = re.compile(r"^(steam_app_\d+|gamescope)$")
+STEAM_CLASS = re.compile(r"^steam_app_(\d+)$")
+ADDRESS = re.compile(r"^0x[0-9a-fA-F]{1,16}$")
+CONNECTOR = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$")
+BUILTIN = re.compile(r"^(eDP|LVDS|DSI)(-|$)")
+VIRTUAL = re.compile(r"^(FALLBACK|HEADLESS-)")     # never the game display by itself
+# DMI chassis types: portable, laptop, notebook, sub notebook, convertible,
+# detachable
+LAPTOP_CHASSIS = {8, 9, 10, 14, 31, 32}
+# the window shapes games run at; launchers, splashes and settings dialogs
+# are rarely one of them at 1280x720 or more
+GAME_SHAPES = (4 / 3, 5 / 4, 16 / 10, 16 / 9, 21 / 9, 32 / 9)
+NOT_MAIN = re.compile(r"\b(launcher|setup|configuration|updater|crash\s*report(er)?)\b", re.I)
 
 # Hyprland at runtime only; `reload config-only` puts the user's config back
 QUIET_LUA = ("hl.config({ animations = { enabled = false }, decoration = { "
              "blur = { enabled = false }, shadow = { enabled = false } } })")
-SCANOUT_LUA = "hl.config({ render = { direct_scanout = 1 } })"
 
 
 # ── plumbing ────────────────────────────────────────────────────────────────
@@ -100,14 +221,20 @@ def fail(msg, code="failed"):
     out({"ok": False, "error": msg, "code": code})
 
 
-def run(argv, timeout=8, env=None):
-    """(ok, stdout) — never raises, never hangs past `timeout`."""
+def run_rc(argv, timeout=8, env=None):
+    """(exit code or None, stdout) — never raises, never hangs past `timeout`."""
     try:
         r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
                            stdin=subprocess.DEVNULL, env=env)
-        return r.returncode == 0, r.stdout.strip()
+        return r.returncode, r.stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
-        return False, ""
+        return None, ""
+
+
+def run(argv, timeout=8, env=None):
+    """(ok, stdout)"""
+    rc, txt = run_rc(argv, timeout, env)
+    return rc == 0, txt
 
 
 def spawn(argv, env=None):
@@ -126,8 +253,68 @@ def spawn(argv, env=None):
         return None
 
 
-PREF_DEFAULTS = {"level": "ultra", "auto": True, "close_apps": True}
+def rd(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def read_json(path):
+    try:
+        with open(path) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_file(path, text, mode=0o644):
+    """atomically; True when the file changed"""
+    try:
+        with open(path) as f:
+            if f.read() == text:
+                return False
+    except (OSError, UnicodeDecodeError):
+        pass
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".ewe-tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+    return True
+
+
+def write_json(path, d):
+    write_file(path, json.dumps(d, indent=1) + "\n")
+
+
+# ── what you chose ──────────────────────────────────────────────────────────
+
+PREF_DEFAULTS = {"level": "auto", "auto": True, "close_apps": True,
+                 "display": "auto", "fullscreen": True, "fps_cap": "off"}
 _prefs = None
+
+
+def fps_cap_pref(v):
+    """`off` | `auto` | 30–360, or None for anything else (ewe-conf refuses
+    the same values)"""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, str):
+        s = v.strip().lower()
+        if s in ("off", "auto"):
+            return s
+        if not s.isdigit():
+            return None
+        v = int(s)
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    if isinstance(v, int) and 30 <= v <= 360:
+        return v
+    return None
 
 
 def prefs():
@@ -145,22 +332,47 @@ def prefs():
                 d = {}
         p = dict(PREF_DEFAULTS)
         if isinstance(d, dict):
-            if d.get("level") in LEVELS:
+            if d.get("level") in LEVEL_PREFS:
                 p["level"] = d["level"]
-            for k in ("auto", "close_apps"):
+            for k in ("auto", "close_apps", "fullscreen"):
                 if isinstance(d.get(k), bool):
                     p[k] = d[k]
+            disp = d.get("display")
+            if isinstance(disp, str) and (disp == "auto" or CONNECTOR.match(disp)):
+                p["display"] = disp
+            cap = fps_cap_pref(d.get("fps_cap"))
+            if cap is not None:
+                p["fps_cap"] = cap
         _prefs = p
     return _prefs
 
 
-def load():
+def laptop():
+    """a battery that powers this computer (a mouse's or a headset's says
+    scope=Device), or a laptop chassis in DMI"""
+    base = os.path.join(SYS, "class", "power_supply")
     try:
-        with open(STATE) as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+        names = os.listdir(base)
+    except OSError:
+        names = []
+    for n in names:
+        if rd(os.path.join(base, n, "type")) == "Battery" \
+                and rd(os.path.join(base, n, "scope")) != "Device":
+            return True
+    try:
+        return int(rd(os.path.join(SYS, "class", "dmi", "id", "chassis_type")) or 0) in LAPTOP_CHASSIS
+    except ValueError:
+        return False
+
+
+def effective_level(level, lap):
+    return level if level in LEVELS else ("balanced" if lap else "ultra")
+
+
+# ── state ───────────────────────────────────────────────────────────────────
+
+def load():
+    return read_json(STATE)
 
 
 def save(d):
@@ -197,6 +409,8 @@ class Locked:
             self.f.close()
 
 
+# ── Hyprland, processes ─────────────────────────────────────────────────────
+
 def hypr_env():
     """the environment hyprctl needs. GameMode runs its hooks from the user
     manager, which has HYPRLAND_INSTANCE_SIGNATURE only when the session put
@@ -220,6 +434,23 @@ def hyprctl(*args):
     return run(["hyprctl", *args], timeout=5, env=hypr_env())
 
 
+def hypr_json(*args, want=list):
+    ok, txt = hyprctl(*args, "-j")
+    if not ok:
+        return want()
+    try:
+        v = json.loads(txt)
+    except ValueError:
+        return want()
+    return v if isinstance(v, want) else want()
+
+
+def hypr_option(name):
+    """an integer option's value, or None"""
+    v = hypr_json("getoption", name, want=dict).get("int")
+    return v if isinstance(v, int) else None
+
+
 def alive(pid):
     try:
         os.kill(int(pid), 0)
@@ -236,16 +467,18 @@ def cmdline(pid, proc=None):
         return []
 
 
-def environ_has(pid, name):
+def environ(pid):
     try:
         with open(os.path.join(PROC, str(pid), "environ"), "rb") as f:
-            for kv in f.read().split(b"\0"):
-                k, _, v = kv.partition(b"=")
-                if k == name.encode() and v not in (b"", b"0"):
-                    return True
+            raw = f.read()
     except OSError:
-        pass
-    return False
+        return {}
+    env = {}
+    for kv in raw.split(b"\0"):
+        k, _, v = kv.partition(b"=")
+        if k:
+            env[k.decode(errors="replace")] = v.decode(errors="replace")
+    return env
 
 
 def ppid(pid):
@@ -256,25 +489,423 @@ def ppid(pid):
         return 0
 
 
-def clients():
-    ok, txt = hyprctl("clients", "-j")
-    if not ok:
-        return []
+def my_pids():
+    uid = os.getuid()
     try:
-        c = json.loads(txt)
-        return c if isinstance(c, list) else []
-    except ValueError:
+        pids = [p for p in os.listdir(PROC) if p.isdigit()]
+    except OSError:
         return []
+    mine = []
+    for p in pids:
+        try:
+            if os.stat(os.path.join(PROC, p)).st_uid == uid:
+                mine.append(p)
+        except OSError:
+            pass
+    return mine
+
+
+def clients():
+    return hypr_json("clients")
+
+
+def monitors():
+    return hypr_json("monitors")
+
+
+def steam_app_id(c):
+    """the Steam app id of a window: from its class (Proton) or from
+    SteamAppId in its process or the parent (a launcher script may sit
+    between), or None"""
+    m = STEAM_CLASS.match(str(c.get("class") or ""))
+    if m:
+        return m.group(1)
+    pid = c.get("pid")
+    if not pid:
+        return None
+    for p in (pid, ppid(pid)):
+        v = environ(p).get("SteamAppId")
+        if v and v != "0":
+            return v
+    return None
 
 
 def is_game(c):
-    if GAME_CLASS.match(str(c.get("class") or "")):
-        return True
-    pid = c.get("pid")
     # a Steam game, native or through Proton, carries SteamAppId (the Steam
-    # client itself does not); a launcher script may sit between, so look one
-    # parent up too
-    return bool(pid) and (environ_has(pid, "SteamAppId") or environ_has(ppid(pid), "SteamAppId"))
+    # client itself does not)
+    return bool(GAME_CLASS.match(str(c.get("class") or ""))) or steam_app_id(c) is not None
+
+
+def app_key(c):
+    return steam_app_id(c) or ("class:" + str(c.get("class") or ""))
+
+
+def is_fullscreen(c):
+    """Hyprland's fullscreen (mode 0), not maximised"""
+    try:
+        return bool(int(c.get("fullscreen") or 0) & 2)
+    except (TypeError, ValueError):
+        return False
+
+
+# ── displays ────────────────────────────────────────────────────────────────
+
+def lit(m):
+    return not m.get("disabled") and m.get("dpmsStatus", True) is not False
+
+
+def logical_size(m):
+    try:
+        s = float(m.get("scale") or 1) or 1.0
+        w, h = float(m.get("width") or 0) / s, float(m.get("height") or 0) / s
+    except (TypeError, ValueError):
+        return 0.0, 0.0
+    if int(m.get("transform") or 0) % 2:
+        w, h = h, w
+    return w, h
+
+
+def parse_modetest(txt):
+    """connector name → vrr_capable from `modetest -c`"""
+    caps, conn, want = {}, None, False
+    for line in txt.splitlines():
+        m = re.match(r"^\d+\s+\d+\s+(?:connected|disconnected|unknown)\s+(\S+)", line)
+        if m:
+            conn, want = m.group(1), False
+            continue
+        if conn and re.match(r"^\s+\d+\s+vrr_capable:", line):
+            want = True
+            continue
+        v = re.match(r"^\s+value:\s*(\d+)\s*$", line) if want else None
+        if v:
+            caps[conn] = v.group(1) == "1"
+            want = False
+    return caps
+
+
+def drm_vrr_caps():
+    """every connector's vrr_capable, through each GPU's own modetest"""
+    caps = {}
+    if not shutil.which("modetest"):
+        return caps
+    base = os.path.join(SYS, "class", "drm")
+    try:
+        cards = sorted(n for n in os.listdir(base) if re.fullmatch(r"card\d+", n))
+    except OSError:
+        return caps
+    for n in cards:
+        dev = os.path.join(base, n, "device")
+        try:
+            drv = os.path.basename(os.readlink(os.path.join(dev, "driver")))
+        except OSError:
+            continue
+        argv = ["modetest", "-M", drv]
+        slot = os.path.basename(os.path.realpath(dev))
+        if re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]", slot):
+            argv += ["-D", "pci:" + slot]
+        _, txt = run_rc(argv + ["-c"], timeout=4)
+        for k, v in parse_modetest(txt).items():
+            caps.setdefault(k, v)
+    return caps
+
+
+def vrr_capable(mons):
+    """{name: bool|None} — a connector's capability never changes while the
+    same display is on it, so it is asked once per session (modetest takes
+    ~0.3 s)"""
+    cache = read_json(VRR_CACHE)
+    keys = {m.get("name"): "%s|%s" % (m.get("name"), m.get("description") or "") for m in mons}
+    if any(k not in cache for k in keys.values()):
+        caps = drm_vrr_caps()
+        for name, k in keys.items():
+            cache[k] = caps.get(name)
+        try:
+            write_json(VRR_CACHE, cache)
+        except OSError:
+            pass
+    return {name: cache.get(k) for name, k in keys.items()}
+
+
+def display_info(mons):
+    caps = vrr_capable(mons)
+    mode = None
+    res = []
+    for m in mons:
+        if not lit(m):
+            continue
+        name = str(m.get("name") or "")
+        cap = caps.get(name)
+        vrr = bool(m.get("vrr"))
+        if not vrr and cap:
+            # misc.vrr 1 = always, 2 = fullscreen, 3 = fullscreen game/video
+            if mode is None:
+                mode = hypr_option("misc:vrr") or 0
+            vrr = mode in (1, 2, 3)
+        try:
+            refresh = round(float(m.get("refreshRate") or 0), 2)
+            scale = round(float(m.get("scale") or 1), 3)
+        except (TypeError, ValueError):
+            refresh, scale = 0.0, 1.0
+        res.append({"name": name, "description": m.get("description") or "",
+                    "width": int(m.get("width") or 0), "height": int(m.get("height") or 0),
+                    "refresh": refresh, "scale": scale,
+                    "vrr_capable": cap, "vrr": vrr,
+                    "external": not BUILTIN.match(name)})
+    return res
+
+
+def game_display(mons, want):
+    """the monitor games go to: the one you named when it is lit, else the
+    largest lit external display, else the built-in panel"""
+    on = [m for m in mons if lit(m)]
+    if want and want != "auto":
+        for m in on:
+            if m.get("name") == want:
+                return m
+    real = [m for m in on if not VIRTUAL.match(str(m.get("name") or ""))]
+    ext = [m for m in real if not BUILTIN.match(str(m.get("name") or ""))]
+    if ext:
+        return max(ext, key=lambda m: (int(m.get("width") or 0) * int(m.get("height") or 0),
+                                       float(m.get("refreshRate") or 0), -int(m.get("id") or 0)))
+    for m in real:
+        return m
+    return on[0] if on else None
+
+
+def resolve_cap(p, disp):
+    """the frame cap in force (fps), or None"""
+    v = p["fps_cap"]
+    if v == "off":
+        return None
+    if isinstance(v, int):
+        return v
+    if not disp or disp.get("vrr"):
+        return None          # VRR: the display follows the game, no cap needed
+    r = disp.get("refresh") or 0
+    if r <= 0:
+        return None
+    n = int(round(r / 2)) if r >= 90 else int(round(r))
+    return max(30, min(360, n))
+
+
+# ── games open on the game display, fullscreen ──────────────────────────────
+
+def main_window(c, mon):
+    """a game's main window, not its launcher, splash or settings dialog"""
+    if is_fullscreen(c):
+        return True
+    if NOT_MAIN.search(str(c.get("title") or "")):
+        return False
+    if not c.get("floating"):
+        return True          # Hyprland floats dialogs, splashes and fixed-size windows
+    size = c.get("size") or [0, 0]
+    try:
+        w, h = float(size[0]), float(size[1])
+    except (TypeError, ValueError, IndexError):
+        return False
+    if w <= 0 or h <= 0:
+        return False
+    if mon:
+        mw, mh = logical_size(mon)
+        if mw > 0 and mh > 0 and w >= mw * 0.5 and h >= mh * 0.5:
+            return True
+    return w >= 1280 and h >= 720 and any(abs(w / h - r) <= r * 0.015 for r in GAME_SHAPES)
+
+
+def place(p, cl, games, mons):
+    """{"placed": [...], "pending": n}. Once per window: tag, game display,
+    fullscreen; then the direct-scanout fallback (module docstring)."""
+    now = int(time.time())
+    rec = read_json(WINDOWS)
+    wins = rec.get("windows") if isinstance(rec.get("windows"), dict) else {}
+    present = {c.get("address") for c in cl}
+    wins = {a: r for a, r in wins.items() if a in present and isinstance(r, dict)}
+    wd = read_json(WINDOWED)
+    apps = wd.get("apps") if isinstance(wd.get("apps"), dict) else {}
+    apps_changed = False
+    target = game_display(mons, p["display"])
+    by_id = {m.get("id"): m for m in mons}
+    placed, pending, fresh = [], 0, set()
+    # workspaces with a fullscreen window now: a workspace has one, so a
+    # game pushed out by another window going fullscreen did not leave it
+    fs_ws = {(c.get("workspace") or {}).get("id") for c in cl if is_fullscreen(c)}
+
+    for c in games:
+        a = str(c.get("address") or "")
+        if not ADDRESS.match(a):
+            continue
+        key = app_key(c)
+        fs = is_fullscreen(c)
+        r = wins.get(a)
+        ws = c.get("workspace") or {}
+        away = c.get("hidden") or c.get("mapped") is False \
+            or str(ws.get("name") or "").startswith("special:")
+        if r is not None:
+            # r["fs"] = fullscreen when last seen
+            if away:
+                r["fs"] = False      # minimised: fullscreen ends, not your choice
+            elif r.get("fs") and not fs:
+                # out of fullscreen: this game opens windowed from now on —
+                # unless another window took the workspace's fullscreen
+                if ws.get("id") not in fs_ws:
+                    apps[key] = now
+                    apps_changed = True
+            elif fs and not r.get("fs") and key in apps:
+                # …and back in: fullscreen again next time
+                apps.pop(key, None)
+                apps_changed = True
+            if not away:
+                r["fs"] = fs
+            continue
+        if away:
+            continue
+        if not main_window(c, target or by_id.get(c.get("monitor"))):
+            pending += 1
+            continue
+        r = {"app": key, "at": now, "fs": False}
+        sel = 'window = "address:%s"' % a
+        acts = ['hl.dispatch(hl.dsp.window.tag({ %s, tag = "+ewe-game" }))' % sel]
+        if target is not None and c.get("monitor") != target.get("id"):
+            wsid = (target.get("activeWorkspace") or {}).get("id")
+            if isinstance(wsid, int) and wsid > 0:
+                acts.append("hl.dispatch(hl.dsp.window.move({ workspace = %d, %s, follow = false }))" % (wsid, sel))
+                acts.append("hl.dispatch(hl.dsp.focus({ %s }))" % sel)
+                r["display"] = target.get("name")
+        made_fs = p["fullscreen"] and key not in apps and not fs
+        if made_fs or (fs and r.get("display")):
+            # (a fullscreen window moved to another display stays fullscreen)
+            acts.append('hl.dispatch(hl.dsp.window.fullscreen({ mode = 0, action = "set", %s }))' % sel)
+        ok, _ = hyprctl("eval", " ".join(acts))
+        if not ok:
+            continue         # the next scan tries again
+        r["fs"] = fs or made_fs
+        wins[a] = r
+        fresh.add(a)
+        placed.append({"address": a, "app": key, "display": r.get("display"), "fullscreen": made_fs})
+
+    # direct scanout for a fullscreen game Hyprland does not know as one
+    need = False
+    for c in games:
+        a = c.get("address")
+        if (is_fullscreen(c) or (a in fresh and wins[a]["fs"])) \
+                and c.get("contentType") != "game":
+            need = True
+    sc = rec.get("scanout") if isinstance(rec.get("scanout"), dict) else {}
+    if need:
+        # 2 = ewe's default (game content only); 0 = you turned it off, 1 = on already
+        if hypr_option("render:direct_scanout") == 2 \
+                and hyprctl("eval", "hl.config({ render = { direct_scanout = 1 } })")[0]:
+            sc = {"forced": True}
+    elif sc.get("forced"):
+        if hypr_option("render:direct_scanout") == 1:
+            hyprctl("eval", "hl.config({ render = { direct_scanout = 2 } })")
+        sc = {}
+
+    try:
+        write_json(WINDOWS, {"windows": wins, "scanout": sc})
+        if apps_changed:
+            write_json(WINDOWED, {"apps": apps})
+    except OSError:
+        pass
+    return {"placed": placed, "pending": pending}
+
+
+def windowed_apps():
+    wd = read_json(WINDOWED)
+    return sorted(wd["apps"]) if isinstance(wd.get("apps"), dict) else []
+
+
+# ── the frame cap (MangoHud, for what Steam starts) ─────────────────────────
+
+def mangohud_layer():
+    try:
+        return any(n.startswith("MangoHud") and n.endswith(".json") for n in os.listdir(VK_LAYERS))
+    except OSError:
+        return False
+
+
+def steam_envs():
+    """the environment of each running Steam process of ours"""
+    res = []
+    for p in my_pids():
+        if rd(os.path.join(PROC, p, "comm")) == "steam":
+            res.append(environ(p))
+    return res
+
+
+def cap_text(cap):
+    return "\n".join([
+        "# ewe-game: the frame cap for games Steam starts ([desktop.game] fps_cap in ewe.conf).",
+        "# MangoHud reads this file and draws nothing (Shift_R+F12 shows its overlay).",
+        "# ewe rewrites it: change the cap in ewe Settings, not here.",
+        "no_display",
+        "fps_limit=%d" % (cap or 0),
+        "fps_limit_method=early",
+        ""])
+
+
+def shim_text():
+    return "\n".join([
+        "#!/bin/sh",
+        SHIM_MARK + " ([desktop.game] fps_cap in ewe.conf). ewe writes this file",
+        "# while the cap is on and removes it when it is off: games Steam starts",
+        "# load MangoHud, which holds their frame rate and draws nothing.",
+        "command -v ewe-game >/dev/null 2>&1 && ewe-game status >/dev/null 2>&1",
+        "export MANGOHUD=1 MANGOHUD_CONFIGFILE=" + shlex.quote(CAP_CONF),
+        'exec %s "$@"' % shlex.quote(STEAM_BIN),
+        ""])
+
+
+def entry_text():
+    """Steam's own launcher entry, started through the shim"""
+    src = rd(STEAM_ENTRY)
+    if src is None:
+        return None
+    exe = '"%s"' % STEAM_SHIM if re.search(r"\s", STEAM_SHIM) else STEAM_SHIM
+    lines = ["# ewe-game: Steam's own entry, started with ewe's frame cap ([desktop.game] fps_cap).",
+             "# ewe writes this copy while the cap is on and removes it when it is off."]
+    for line in src.splitlines():
+        m = re.match(r"^Exec=(\S+)(.*)$", line)
+        if m and os.path.basename(m.group(1)) == "steam":
+            line = "Exec=" + exe + m.group(2)
+        lines.append(line)
+        if line.strip() == "[Desktop Entry]":
+            lines.append(ENTRY_MARK)
+    return "\n".join(lines) + "\n"
+
+
+def sync_cap(p, cap):
+    """the cap file always says the cap in force; the Steam shim and entry
+    exist exactly while the cap is on (never touching a file of your own)"""
+    want = p["fps_cap"] != "off" and os.path.exists(STEAM_BIN) and mangohud_layer()
+    try:
+        if want or os.path.exists(CAP_CONF):
+            # kept once written: a Steam started with it may still read it
+            write_file(CAP_CONF, cap_text(cap if want else None))
+        for path, text, mark, mode in ((STEAM_SHIM, shim_text(), SHIM_MARK, 0o755),
+                                       (STEAM_OVERRIDE, entry_text(), ENTRY_MARK, 0o644)):
+            cur = rd(path) if os.path.lexists(path) else None
+            if os.path.lexists(path) and (cur is None or mark not in cur):
+                continue     # someone's own file
+            if want and text:
+                write_file(path, text, mode)
+            elif cur is not None:
+                os.remove(path)
+    except OSError:
+        pass
+
+
+def cap_state(p):
+    """(ready, why) — whether the cap can work here"""
+    if not mangohud_layer():
+        return False, "MangoHud is not installed (Komble → mangohud)"
+    if not os.path.exists(STEAM_BIN):
+        return False, "Steam is not installed"
+    if p["fps_cap"] != "off":
+        envs = steam_envs()
+        if envs and not any(e.get("MANGOHUD_CONFIGFILE") == CAP_CONF for e in envs):
+            return False, "Restart Steam to start the frame cap"
+    return True, None
 
 
 # ── the steps ───────────────────────────────────────────────────────────────
@@ -302,17 +933,7 @@ def browser_background():
     if any(str(c.get("class") or "").lower().startswith("ewe-browser") for c in clients()):
         return []
     found = []
-    try:
-        pids = [p for p in os.listdir(PROC) if p.isdigit()]
-    except OSError:
-        return []
-    uid = os.getuid()
-    for p in pids:
-        try:
-            if os.stat(os.path.join(PROC, p)).st_uid != uid:
-                continue
-        except OSError:
-            continue
+    for p in my_pids():
         a = cmdline(p)
         if a and os.path.basename(a[0]) == "ewe-browser" and "--background" in a \
                 and not any(x.startswith("--type=") for x in a):
@@ -329,12 +950,9 @@ def turn_on(level, by, close_apps):
         steps.append({"id": sid, "ok": bool(ok), "note": note})
 
     step("quiet", True, "Banners wait in the notification list")
-    lua = QUIET_LUA + (" " + SCANOUT_LUA if level == "ultra" else "")
-    ok, _ = hyprctl("eval", lua)
+    ok, _ = hyprctl("eval", QUIET_LUA)
     undo["hypr"] = ok
-    step("effects", ok, ("No animations, blur or shadows"
-                         + (", and a fullscreen game goes straight to the display" if level == "ultra" else ""))
-         if ok else "Hyprland did not answer")
+    step("effects", ok, "No animations, blur or shadows" if ok else "Hyprland did not answer")
 
     # GameMode: hold it ourselves unless a game already asked for it
     if by == "gamemode":
@@ -407,11 +1025,26 @@ def turn_off(st):
             "steps": [], "ended": int(time.time())}
 
 
+GM_ACTION = "com.feralinteractive.GameMode.governor-helper"
+GM_RULES = ("/usr/share/polkit-1/rules.d/70-ewe-gamemode.rules",
+            "/etc/polkit-1/rules.d/70-ewe-gamemode.rules")
+
+
 def boost_allowed():
     """GameMode's helpers need root through polkit: ewe's rule (system
     tuning, 0.42) or membership of the `gamemode` group — without either,
-    every boost is refused and game mode "does nothing" (2026-11-08)."""
-    if os.path.exists("/etc/polkit-1/rules.d/70-ewe-gamemode.rules"):
+    every boost is refused and game mode "does nothing" (2026-11-08).
+    Asked of polkit itself (pkcheck, no prompt): /etc/polkit-1/rules.d is
+    root's and polkitd's only, so looking for the file there always said no.
+    The action has no default grant, so only a rule can say yes."""
+    if shutil.which("pkcheck"):
+        rc, _ = run_rc(["pkcheck", "--action-id", GM_ACTION, "--process", str(os.getpid())], timeout=5)
+        if rc == 0:
+            return True
+        if rc in (1, 2, 3):          # not authorized / would ask / dismissed
+            return False
+    # no polkit answer (GameMode not installed: the action is unknown)
+    if any(os.path.exists(f) for f in GM_RULES):
         return True
     try:
         import grp
@@ -423,24 +1056,48 @@ def boost_allowed():
         return False
 
 
-def status(st=None):
+def status(st=None, extra=None, mons=None):
     st = load() if st is None else st
+    p = prefs()
     on = bool(st.get("on"))
-    return {
+    lap = laptop()
+    mons = monitors() if mons is None else mons
+    infos = display_info(mons)
+    target = game_display(mons, p["display"])
+    disp = next((d for d in infos if target is not None and d["name"] == target.get("name")), None)
+    cap = resolve_cap(p, disp)
+    sync_cap(p, cap)
+    cap_ok, cap_why = cap_state(p)
+    applied = st.get("level") if on and st.get("level") in LEVELS else None
+    d = {
         "ok": True,
         "on": on,
-        "level": st.get("level") if on else prefs()["level"],
+        "level": p["level"],
+        "effective_level": applied or effective_level(p["level"], lap),
         "reasons": st.get("reasons") or [],
         "since": st.get("since"),
         "steps": st.get("steps") or [],
-        "auto": prefs()["auto"],
-        "close_apps": prefs()["close_apps"],
+        "auto": p["auto"],
+        "close_apps": p["close_apps"],
+        "laptop": lap,
+        "display": disp["name"] if disp else None,
+        "displays": infos,
+        "fullscreen": p["fullscreen"],
+        "fps_cap": cap,
+        "fps_cap_ready": cap_ok,
+        "fps_cap_why": cap_why,
+        "windowed_apps": windowed_apps(),
         "ready": {
             "gamemode": bool(shutil.which("gamemoded")),
             "boost_allowed": boost_allowed(),
             "gamemode_ini": os.path.exists(GAMEMODE_INI),
+            "mangohud": mangohud_layer(),
+            "ntsync": os.path.exists(os.path.join(DEV, "ntsync")),
         },
     }
+    if extra:
+        d.update(extra)
+    return d
 
 
 # ── setup: GameMode's own config ────────────────────────────────────────────
@@ -515,6 +1172,7 @@ def ini_text():
 
 
 def setup(force):
+    status()          # the frame cap's files, for this login
     try:
         with open(GAMEMODE_INI) as f:
             cur = f.read()
@@ -533,6 +1191,294 @@ def setup(force):
     os.replace(tmp, GAMEMODE_INI)
     return {"ok": True, "written": True, "path": GAMEMODE_INI,
             "integrated_only": integrated_only()}
+
+
+# ── trace: how did that game run ────────────────────────────────────────────
+
+MEM_KEYS = ("MemTotal", "MemAvailable", "AnonPages", "Cached", "Shmem", "GPUActive", "GPUReclaim")
+
+
+def meminfo():
+    m = {}
+    for line in (rd(os.path.join(PROC, "meminfo")) or "").splitlines():
+        k, _, v = line.partition(":")
+        try:
+            m[k] = int(v.split()[0]) // 1024        # MiB
+        except (ValueError, IndexError):
+            pass
+    rec = {k: m.get(k) for k in MEM_KEYS}
+    rec["SwapUsed"] = m.get("SwapTotal", 0) - m.get("SwapFree", 0)
+    return rec
+
+
+def proc_mem(pid):
+    """the game's RSS and the GPU memory it holds (DRM fdinfo), MiB"""
+    rss = None
+    for line in (rd(os.path.join(PROC, str(pid), "status")) or "").splitlines():
+        if line.startswith("VmRSS:"):
+            try:
+                rss = int(line.split()[1]) // 1024
+            except (ValueError, IndexError):
+                pass
+    gpu, seen = {}, set()
+    d = os.path.join(PROC, str(pid), "fdinfo")
+    try:
+        fds = os.listdir(d)
+    except OSError:
+        fds = []
+    for fd in fds:
+        t = rd(os.path.join(d, fd)) or ""
+        if "drm-driver:" not in t:
+            continue
+        cid = next((ln.split()[1] for ln in t.splitlines()
+                    if ln.startswith("drm-client-id:") and len(ln.split()) > 1), fd)
+        if cid in seen:
+            continue
+        seen.add(cid)
+        for ln in t.splitlines():
+            if ln.startswith(("drm-total-", "drm-resident-")):
+                k, _, v = ln.partition(":")
+                parts = v.split()
+                try:
+                    n = int(parts[0])
+                except (ValueError, IndexError):
+                    continue
+                unit = parts[1] if len(parts) > 1 else ""
+                mib = n / 1024 if unit == "KiB" else n if unit == "MiB" else n * 1024 if unit == "GiB" else n / 1048576
+                gpu[k] = round(gpu.get(k, 0) + mib)
+    return {"rss": rss, "gpu": gpu}
+
+
+def gpu_freq():
+    """the GPU's clock (MHz) and why it is held back: xe, i915, amdgpu"""
+    base = os.path.join(SYS, "class", "drm")
+    try:
+        cards = sorted(n for n in os.listdir(base) if re.fullmatch(r"card\d+", n))
+    except OSError:
+        return {}
+
+    def num(p):
+        try:
+            return int(float(rd(p)))
+        except (TypeError, ValueError):
+            return None
+
+    for n in cards:
+        dev = os.path.join(base, n, "device")
+        xe = os.path.join(dev, "tile0", "gt0", "freq0")
+        if os.path.isdir(xe):
+            thr = {}
+            try:
+                for t in os.listdir(os.path.join(xe, "throttle")):
+                    v = rd(os.path.join(xe, "throttle", t))
+                    if v and v != "0":
+                        thr[t] = v
+            except OSError:
+                pass
+            return {"card": n, "act": num(os.path.join(xe, "act_freq")), "cur": num(os.path.join(xe, "cur_freq")),
+                    "max": num(os.path.join(xe, "max_freq")), "throttle": thr}
+        if os.path.exists(os.path.join(base, n, "gt_act_freq_mhz")):
+            thr = {}
+            gt = os.path.join(base, n, "gt", "gt0")
+            try:
+                for t in os.listdir(gt):
+                    if t.startswith("throttle_reason_"):
+                        v = rd(os.path.join(gt, t))
+                        if v and v != "0":
+                            thr[t[len("throttle_reason_"):]] = v
+            except OSError:
+                pass
+            return {"card": n, "act": num(os.path.join(base, n, "gt_act_freq_mhz")),
+                    "cur": num(os.path.join(base, n, "gt_cur_freq_mhz")),
+                    "max": num(os.path.join(base, n, "gt_max_freq_mhz")), "throttle": thr}
+        sclk = rd(os.path.join(dev, "pp_dpm_sclk"))
+        if sclk:
+            levels = re.findall(r"(\d+)\s*Mhz(\s*\*)?", sclk, re.I)
+            act = next((int(f) for f, star in levels if star), None)
+            return {"card": n, "act": act, "cur": act,
+                    "max": max((int(f) for f, _ in levels), default=None), "throttle": {}}
+    return {}
+
+
+def hwmon():
+    """the processor package's temperature (°C) and the fastest fan (rpm)"""
+    temp, fan = None, None
+    base = os.path.join(SYS, "class", "hwmon")
+    try:
+        hs = sorted(os.listdir(base))
+    except OSError:
+        hs = []
+    for h in hs:
+        d = os.path.join(base, h)
+        name = rd(os.path.join(d, "name"))
+        if name in ("coretemp", "k10temp", "zenpower") and temp is None:
+            v = rd(os.path.join(d, "temp1_input"))
+            try:
+                temp = int(v) // 1000
+            except (TypeError, ValueError):
+                pass
+        try:
+            files = os.listdir(d)
+        except OSError:
+            files = []
+        for f in files:
+            if re.fullmatch(r"fan\d+_input", f):
+                try:
+                    rpm = int(rd(os.path.join(d, f)) or 0)
+                except ValueError:
+                    continue
+                fan = rpm if fan is None else max(fan, rpm)
+    return temp, fan
+
+
+def trace_sample():
+    cl = clients()
+    games = [c for c in cl if is_game(c)]
+    win = None
+    if games:
+        win = max(games, key=lambda c: (is_fullscreen(c),
+                                        (c.get("size") or [0, 0])[0] * (c.get("size") or [0, 0])[1]))
+    else:
+        win = hypr_json("activewindow", want=dict)
+    mons = monitors()
+    names = {m.get("id"): m.get("name") for m in mons}
+    w = {k: win.get(k) for k in ("class", "xwayland", "fullscreen", "floating", "size",
+                                 "contentType", "tags", "pid")} if win else {}
+    if win:
+        w["monitor"] = names.get(win.get("monitor"))
+        w["fullscreen_mode0"] = is_fullscreen(win)
+        if games:
+            w["title"] = win.get("title")
+            w["app"] = steam_app_id(win)
+    temp, fan = hwmon()
+    rec = {
+        "t": round(time.time(), 1),
+        "game": bool(games),
+        "win": w,
+        "mon": [{k: m.get(k) for k in ("name", "width", "height", "refreshRate", "scale", "focused",
+                                       "vrr", "solitary", "solitaryBlockedBy", "directScanoutTo",
+                                       "directScanoutBlockedBy", "activelyTearing", "tearingBlockedBy")}
+                for m in mons],
+        "mem": meminfo(),
+        "gpu": gpu_freq(),
+        "temp_c": temp,
+        "fan_rpm": fan,
+        "platform_profile": rd(os.path.join(SYS, "firmware", "acpi", "platform_profile")),
+        "epp": rd(os.path.join(SYS, "devices", "system", "cpu", "cpu0", "cpufreq",
+                               "energy_performance_preference")),
+    }
+    if win and win.get("pid"):
+        rec["proc"] = proc_mem(win["pid"])
+    return rec
+
+
+class TraceSummary:
+    def __init__(self):
+        self.n = self.game_n = self.fs_n = self.ds_n = self.thr_n = 0
+        self.game = None
+        self.mx = {}
+        self.mn = {}
+        self.freq = []
+        self.profiles, self.epp = [], []
+
+    def _max(self, k, v):
+        if isinstance(v, (int, float)):
+            self.mx[k] = v if k not in self.mx else max(self.mx[k], v)
+
+    def _min(self, k, v):
+        if isinstance(v, (int, float)):
+            self.mn[k] = v if k not in self.mn else min(self.mn[k], v)
+
+    def add(self, r):
+        self.n += 1
+        w = r.get("win") or {}
+        if r.get("game"):
+            self.game_n += 1
+            self.game = {"class": w.get("class"), "app": w.get("app")}
+            if w.get("fullscreen_mode0"):
+                self.fs_n += 1
+            if any(str(m.get("directScanoutTo") or "0") not in ("0", "") for m in r.get("mon") or []):
+                self.ds_n += 1
+            pm = r.get("proc") or {}
+            self._max("game_rss_max_mib", pm.get("rss"))
+            gm = pm.get("gpu") or {}
+            self._max("game_gpu_mem_max_mib", sum(v for k, v in gm.items() if k.startswith("drm-total-")) or None)
+        mem = r.get("mem") or {}
+        self._min("mem_available_min_mib", mem.get("MemAvailable"))
+        self._max("gpu_active_max_mib", mem.get("GPUActive"))
+        self._max("gpu_reclaim_max_mib", mem.get("GPUReclaim"))
+        self._max("swap_used_max_mib", mem.get("SwapUsed"))
+        g = r.get("gpu") or {}
+        if isinstance(g.get("act"), int):
+            self.freq.append(g["act"])
+        if g.get("throttle"):
+            self.thr_n += 1
+        self._max("temp_max_c", r.get("temp_c"))
+        self._max("fan_max_rpm", r.get("fan_rpm"))
+        for lst, v in ((self.profiles, r.get("platform_profile")), (self.epp, r.get("epp"))):
+            if v and v not in lst:
+                lst.append(v)
+
+    def result(self, path, seconds):
+        share = (lambda k: round(k / self.game_n, 2) if self.game_n else None)
+        d = {"ok": True, "file": path, "samples": self.n, "seconds": seconds,
+             "game": self.game, "game_samples": self.game_n,
+             "fullscreen": share(self.fs_n), "direct_scanout": share(self.ds_n),
+             "gpu_mhz_avg": round(sum(self.freq) / len(self.freq)) if self.freq else None,
+             "gpu_throttled_samples": self.thr_n,
+             "platform_profiles": self.profiles, "epp": self.epp}
+        for k in ("mem_available_min_mib",):
+            d[k] = self.mn.get(k)
+        for k in ("gpu_active_max_mib", "gpu_reclaim_max_mib", "swap_used_max_mib", "game_rss_max_mib",
+                  "game_gpu_mem_max_mib", "temp_max_c", "fan_max_rpm"):
+            d[k] = self.mx.get(k)
+        return d
+
+
+def trace(args):
+    secs = None
+    if "--seconds" in args:
+        i = args.index("--seconds")
+        try:
+            secs = int(args[i + 1])
+        except (IndexError, ValueError):
+            secs = 0
+        if secs < 1:
+            fail("--seconds wants a whole number of seconds, 1 or more", "bad-arg")
+    if "--out" in args:
+        i = args.index("--out")
+        path = args[i + 1] if i + 1 < len(args) else ""
+        if not path:
+            fail("--out wants a file", "bad-arg")
+        path = os.path.abspath(path)
+    else:
+        path = os.path.join(STATE_HOME, "ewe", time.strftime("game-trace-%Y%m%d-%H%M%S.jsonl"))
+    stop = {"now": False}
+
+    def _stop(*_a):
+        stop["now"] = True
+
+    signal.signal(signal.SIGINT, _stop)
+    signal.signal(signal.SIGTERM, _stop)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        f = open(path, "a")
+    except OSError as e:
+        fail("cannot write %s: %s" % (path, e.strerror or e), "io")
+    summ = TraceSummary()
+    t_start = time.monotonic()
+    with f:
+        while not stop["now"]:
+            t0 = time.monotonic()
+            rec = trace_sample()
+            f.write(json.dumps(rec) + "\n")
+            f.flush()
+            summ.add(rec)
+            if secs and summ.n >= secs:
+                break
+            while not stop["now"] and time.monotonic() < t0 + 1:
+                time.sleep(0.05)
+    return summ.result(path, round(time.monotonic() - t_start, 1))
 
 
 # ── verbs ───────────────────────────────────────────────────────────────────
@@ -557,51 +1503,56 @@ def foreign_gamemode(st):
     return any(p != hold for p in pids)
 
 
-def do_on(args):
+def do_on(args, extra=None):
     by = opt(args, "--by", REASONS, "manual")
-    level = opt(args, "--level", LEVELS, None)
+    level = opt(args, "--level", LEVEL_PREFS, None)
     with Locked():
         st = load()
         if by == "gamemode" and not foreign_gamemode(st):
-            return status(st)           # only our own hold asked: not a game
+            return status(st, extra)        # only our own hold asked: not a game
         if st.get("on"):
             if by not in st.get("reasons", []):
                 st.setdefault("reasons", []).append(by)
                 save(st)
-            return status(st)
-        level = level or prefs()["level"]
+            return status(st, extra)
+        level = effective_level(level or prefs()["level"], laptop())
         st = turn_on(level, by, prefs()["close_apps"])
         save(st)
-        return status(st)
+        return status(st, extra)
 
 
-def do_off(args):
+def do_off(args, extra=None):
     by = opt(args, "--by", REASONS, "manual")
     with Locked():
         st = load()
         if not st.get("on"):
-            return status(st)
+            return status(st, extra)
         if by != "manual":
             st["reasons"] = [r for r in st.get("reasons", []) if r != by]
             if st["reasons"]:
                 save(st)
-                return status(st)
+                return status(st, extra)
         st = turn_off(st)
         save(st)
-        return status(st)
+        return status(st, extra)
 
 
 def do_scan():
-    if not prefs()["auto"]:
-        return status()
-    games = [c for c in clients() if is_game(c)]
+    p = prefs()
+    cl = clients()
+    games = [c for c in cl if is_game(c)]
+    mons = monitors()
+    res = place(p, cl, games, mons)
+    extra = {"games": len(games), "placed": res["placed"], "pending": res["pending"]}
     st = load()
+    if not p["auto"]:
+        return status(st, extra, mons)
     has = st.get("on") and "window" in (st.get("reasons") or [])
     if games and not has:
-        return do_on(["--by", "window"])
+        return do_on(["--by", "window"], extra)
     if not games and has:
-        return do_off(["--by", "window"])
-    return status(st)
+        return do_off(["--by", "window"], extra)
+    return status(st, extra, mons)
 
 
 def main(argv):
@@ -628,6 +1579,8 @@ def main(argv):
         out(do_scan())
     if verb == "setup":
         out(setup("--force" in args))
+    if verb == "trace":
+        out(trace(args))
     fail("unknown verb: " + verb, "bad-verb")
 
 

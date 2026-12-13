@@ -134,7 +134,7 @@ SECTION_NOTES = {
     "desktop.keybinds": "your own launch bindings: {combo, exec} records",
     "desktop.cursor": "the pointer: size = 24 | 36 | 48 | 60 | 72 | 96 (px); color = auto (white on dark, black on light) | white | black",
     "desktop.language": "spelling: spellcheck = the dictionaries apps check with (hunspell names, e.g. [\"en_US\", \"ka_GE\"]; unset = the system language's dictionary + en_US; a name with no dictionary on this machine is skipped there); check_spelling = check as you type (bool, default true). The display language and the regional formats are the machine's locale (localectl), never here",
-    "desktop.game": "Game mode (ewe-game): level = ultra | balanced; auto = on while a game runs; close_apps = Ultra closes ewe's background apps until it ends",
+    "desktop.game": "games (ewe-game): level = auto | balanced | ultra (auto: balanced on a laptop, ultra otherwise); auto = game mode while a game runs; close_apps = Ultra closes ewe's background apps until it ends; display = auto | <connector> (where games open; auto: the largest external display, else the built-in one); fullscreen = games open fullscreen; fps_cap = off | auto | 30-360 (frames per second for games Steam starts; auto: half the refresh rate on a display without VRR)",
     "passwords": "the fill picker (Super+P): provider = auto | ewe | 1password | bitwarden | pass; press_enter; type_delay_ms",
     "desktop.wallpapers": "per-output wallpaper map (image/GIF/video)",
     "desktop.power": "lid/idle/screensaver behaviour",
@@ -434,13 +434,21 @@ THEME_MAP = [  # ewe.conf key ↔ user-theme.json key (with defaults)
     # its result at login.
     ("desktop.cursor.size", "cursorSize", 24),
     ("desktop.cursor.color", "cursorColor", "auto"),
-    # Game mode (bin/ewe-game, 0.42): level balanced | ultra, `auto` turns it
-    # on while a game runs, `close_apps` lets Ultra close ewe's own
-    # background apps (they come back when it ends). The shell reads them
-    # for its tile and its game watcher.
-    ("desktop.game.level", "gameLevel", "ultra"),
+    # Game mode (bin/ewe-game, 0.42): level auto | balanced | ultra (auto,
+    # 2026-12: balanced on a laptop, ultra otherwise — Ultra's Performance
+    # profile is loud fans for little on a laptop), `auto` turns it on while
+    # a game runs, `close_apps` lets Ultra close ewe's own background apps
+    # (they come back when it ends). The shell reads them for its tile and
+    # its game watcher. Where games open (2026-12): `display` auto | a
+    # connector, `fullscreen`; `fps_cap` off | auto | 30-360 holds the frame
+    # rate of what Steam starts (MangoHud). ewe Settings and Shaun read the
+    # same keys through `ewe-game status`.
+    ("desktop.game.level", "gameLevel", "auto"),
     ("desktop.game.auto", "gameAuto", True),
     ("desktop.game.close_apps", "gameCloseApps", True),
+    ("desktop.game.display", "gameDisplay", "auto"),
+    ("desktop.game.fullscreen", "gameFullscreen", True),
+    ("desktop.game.fps_cap", "gameFpsCap", "off"),
 ]
 
 
@@ -686,6 +694,17 @@ def do_apply(doc, only=None, hooks=True):
         node, last = dig(doc, "desktop.workspaces.mode")
         ut = _rj("user-theme.json", {})
         ut["workspacesMode"] = (node or {}).get(last, "separate") if node else "separate"
+        _wj("user-theme.json", ut)
+    if want("game") and not want("theme"):
+        # [desktop.game]: only the shell's copy (Globals.gameLevel, gameAuto
+        # …); bin/ewe-game reads ewe.conf itself on every call. Never the
+        # theme, colorscheme.sh or a Hyprland reload: a reload in the middle
+        # of a game brings back the effects game mode turned off (2026-12)
+        ut = _rj("user-theme.json", {})
+        for ck, jk, dflt in THEME_MAP:
+            if ck.startswith("desktop.game."):
+                node, last = dig(doc, ck)
+                ut[jk] = (node or {}).get(last, dflt) if node else dflt
         _wj("user-theme.json", ut)
     if want("theme") or want("animations") or want("layout") or want("workspaces"):
         # trailing extra \n matches the shell's heredoc atomicWrite
@@ -2616,7 +2635,7 @@ ENUMS = {
     "desktop.workspaces.mode": ("separate", "shared"),
     "desktop.cursor.size": (24, 36, 48, 60, 72, 96),     # the sizes Mocu draws
     "desktop.cursor.color": ("auto", "white", "black"),
-    "desktop.game.level": ("balanced", "ultra"),
+    "desktop.game.level": ("auto", "balanced", "ultra"),
     "safe.place": ("local", "nextcloud", "webdav", "folder", "sftp", "dropbox", "gdrive"),
     "safe.ssh_confirm": ("once", "first-use", "every-time", "never"),
 }
@@ -2624,6 +2643,8 @@ THEME_DEFAULTS = {ck: dflt for ck, _jk, dflt in THEME_MAP}
 # keys outside THEME_MAP whose unset value `get` still answers
 GET_DEFAULTS = {"desktop.language.check_spelling": True}
 _DICT_NAME = re.compile(r"^[a-z]{2,3}(_[A-Z]{2})?(-[A-Za-z0-9]{2,12})?$")
+# a display connector as Hyprland names it (DP-1, eDP-1, HDMI-A-1)
+_CONNECTOR = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$")
 
 
 def validate(key, value):
@@ -2713,6 +2734,31 @@ def validate(key, value):
         if not 1024 <= v <= 65535:
             return False, "remote.port must be 1024-65535"
         return True, v
+    if key == "desktop.game.fullscreen":
+        s = str(value).strip().lower()
+        if isinstance(value, bool) or s in ("1", "true", "yes", "on", "0", "false", "no", "off"):
+            return True, value if isinstance(value, bool) else s in ("1", "true", "yes", "on")
+        return False, "desktop.game.fullscreen must be true or false"
+    if key == "desktop.game.display":
+        s = str(value).strip() if isinstance(value, str) else ""
+        if s.lower() == "auto":
+            return True, "auto"
+        if _CONNECTOR.match(s):
+            return True, s
+        return False, "desktop.game.display must be auto or a display connector (DP-1, eDP-1, HDMI-A-1)"
+    if key == "desktop.game.fps_cap":
+        # off | auto | 30-360 frames per second (bin/ewe-game reads the same)
+        v = value
+        if isinstance(v, str):
+            s = v.strip().lower()
+            if s in ("off", "auto"):
+                return True, s
+            v = int(s) if s.isdigit() else None
+        if isinstance(v, float) and v.is_integer():
+            v = int(v)
+        if isinstance(v, int) and not isinstance(v, bool) and 30 <= v <= 360:
+            return True, v
+        return False, "desktop.game.fps_cap must be off, auto or 30-360"
     if key == "desktop.theme.bar_opacity":
         try:
             v = int(value)
@@ -2796,12 +2842,18 @@ def main(argv):
             return 1
         with locked():
             doc = load()
+            changed = set()
             for ck, jk, dflt in THEME_MAP:
                 if jk in ut:
                     node, last = dig(doc, ck, create=True)
+                    if node.get(last, dflt) != ut[jk]:
+                        changed.add(ck)
                     node[last] = ut[jk]
             save(doc)
-            do_apply(doc, only="theme", hooks=hooks)
+            # only game settings changed (Settings → Power → Gaming): no
+            # theme rebuild and no Hyprland reload mid-game (_domain "game")
+            game_only = changed and all(c.startswith("desktop.game.") for c in changed)
+            do_apply(doc, only="game" if game_only else "theme", hooks=hooks)
             maybe_auto_push(doc, hooks)
     elif cmd == "sync-status":
         print(json.dumps(sync_status()))
@@ -2849,9 +2901,11 @@ def _domain(dotted):
                 "workspaces": "workspaces",
                 # typing in other languages: bin/ewe-ime applies it
                 "ime": "ime",
-                # cursor: the theme hook runs colorscheme.sh, its one writer;
-                # game: user-theme.json carries it to the shell
-                "cursor": "theme", "game": "theme",
+                # cursor: the theme hook runs colorscheme.sh, its one writer
+                "cursor": "theme",
+                # game: user-theme.json carries it to the shell — nothing
+                # else (no theme rebuild, no Hyprland reload mid-game)
+                "game": "game",
                 # spelling: read by the apps themselves (ewe Browser watches
                 # the file) — nothing to generate, no theme rebuild
                 "language": "language",

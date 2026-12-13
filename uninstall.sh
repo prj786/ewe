@@ -43,6 +43,14 @@ done
 [ -L "$HOME/.local/bin/ewe-portal" ] && run rm -f "$HOME/.local/bin/ewe-portal"
 run systemctl --user try-restart xdg-desktop-portal.service 2>/dev/null || true
 
+# the frame cap's way into Steam (ewe-game, written only while fps_cap is
+# on): a `steam` in ~/.local/bin and a copy of Steam's entry — only ewe's
+for f in "$HOME/.local/bin/steam" "$HOME/.local/share/applications/steam.desktop"; do
+    if [ -f "$f" ] && grep -q -e '^# ewe-game: frame cap' -e '^X-Ewe-Game=frame-cap' "$f" 2>/dev/null; then
+        run rm -f "$f"; ok "removed $(basename "$f") (ewe's frame cap for Steam)"
+    fi
+done
+
 # the Zed mime-override we copied into the user apps dir
 if [ -e "$HOME/.local/share/applications/dev.zed.Zed.desktop" ]; then
     run rm -f "$HOME/.local/share/applications/dev.zed.Zed.desktop"; ok "removed dev.zed.Zed.desktop"

@@ -307,11 +307,21 @@ the change keep the old one until they restart.
 
 ### `[desktop.game]`
 
-Game mode (`ewe-game`, 0.42): `level` (`ultra`, default, or `balanced`) ·
-`auto` (bool, default `true` — on while a Steam game, gamescope, or anything
-that asks GameMode runs) · `close_apps` (bool, default `true` — Ultra closes
-ewe's own background apps and opens them again afterwards). What each level
-does is in `ewe-game --help`.
+Games (`ewe-game`, 0.42; display, fullscreen and the frame cap 2026-12):
+`level` (`auto`, default — Balanced on a laptop, Ultra otherwise — or
+`balanced` or `ultra`) · `auto` (bool, default `true` — game mode while a
+Steam game, gamescope, or anything that asks GameMode runs) · `close_apps`
+(bool, default `true` — Ultra closes ewe's own background apps and opens
+them again afterwards) · `display` (`auto`, default — the largest external
+display, else the built-in one — or a connector such as `DP-1`) — where a
+game opens · `fullscreen` (bool, default `true` — a game opens fullscreen;
+take one out of fullscreen and that game stays windowed) · `fps_cap` (`off`,
+default, `auto` — half the refresh rate on a display without VRR, 99.95 Hz
+→ 50 — or a number 30–360) — the frame rate of games Steam starts, through
+MangoHud. ewe-game reads these on every call, so a change needs no reload;
+a `set` of one of them touches nothing but the shell's copy (no theme
+rebuild, no Hyprland reload in the middle of a game). What each level does
+and the `status` answer are in `ewe-game --help`.
 
 ### `[desktop.displays]`
 

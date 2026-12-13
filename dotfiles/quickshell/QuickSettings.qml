@@ -1262,13 +1262,14 @@ Scope {
                                         onClicked: Globals.dnd = !Globals.dnd
                                     }
                                     // Game mode (0.42): bin/ewe-game, at the level ewe
-                                    // Settings → Power → Gaming chose (Ultra by default)
+                                    // Settings → Power → Gaming chose (auto by default:
+                                    // Balanced on a laptop, Ultra otherwise)
                                     Tile {
                                         ic: Theme.icGamepad; label: "Game mode"
                                         active: GameMode.on
                                         busy: GameMode.busy
                                         sub: GameMode.on ? GameMode.label
-                                           : (Globals.gameLevel === "balanced" ? "Off · Balanced" : "Off · Ultra")
+                                           : (GameMode.effectiveLevel === "balanced" ? "Off · Balanced" : "Off · Ultra")
                                         onClicked: GameMode.toggle()
                                     }
                                     // Remote (RFC-009). Turning sharing ON is never one
