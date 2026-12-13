@@ -30,6 +30,10 @@ phase_services() {
     _enable_system NetworkManager.service
     _enable_system bluetooth.service
     _enable_system power-profiles-daemon.service
+    # quiet laptop power: the sustained power limit follows the power profile
+    # on an Intel laptop (docs/POWER-LIMITS.md). The package's own files when
+    # it is installed, else a root-owned copy; enabled once where supported.
+    sudo_run sh "$DOTREPO/system/power/apply.sh" || true
 
     # ── bluez tuning for modern devices ──
     # /etc/bluetooth/main.conf ships every key commented out. Three matter:

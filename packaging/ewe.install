@@ -219,12 +219,22 @@ _ewe_tuning() {
     return 0
 }
 
+# Quiet laptop power (docs/POWER-LIMITS.md): the package brings the service,
+# its helper and the polkit rule; this turns the service on ONCE on a
+# supported Intel laptop and restarts a running one onto the new helper.
+# The same script phase 30 and uninstall --purge run.
+_ewe_power() {
+    [ -r /usr/share/ewe/system/power/apply.sh ] && sh /usr/share/ewe/system/power/apply.sh "$@"
+    return 0
+}
+
 post_install() {
     _ewe_ikev1_accept
     _ewe_network_defaults
     _ewe_system_defaults
     _ewe_system_files
     _ewe_tuning
+    _ewe_power
     cat <<'EOF'
 :: ewe is installed. Two steps remain:
 ::   1. per user:  ewe-setup            (deploys the dotfiles into your home)
@@ -241,6 +251,7 @@ post_upgrade() {
     _ewe_system_defaults
     _ewe_system_files
     _ewe_tuning
+    _ewe_power
     cat <<'EOF'
 :: ewe payload updated. Each user's desktop refreshes itself at next login
 :: (or run `ewe-setup` now and restart the shell).
@@ -256,5 +267,6 @@ EOF
 pre_remove() {
     # the payload (and apply.sh with it) is gone by post_remove
     [ -r /usr/share/ewe/system/tuning/apply.sh ] && sh /usr/share/ewe/system/tuning/apply.sh --remove
+    _ewe_power --remove     # the firmware's power limits back before the files go
     return 0
 }

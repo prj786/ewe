@@ -1,0 +1,17 @@
+# ewe — quiet laptop power: on (auto) or off for this computer. The ONE thing
+# a person may change: polkit (70-ewe-power.rules) lets whoever sits at the
+# computer start exactly ewe-power-set@auto.service and
+# ewe-power-set@off.service; the helper checks the word again. bin/ewe-power
+# `set` (ewe Settings → Power, Shaun) starts it after saving ewe.conf.
+[Unit]
+Description=ewe quiet laptop power: %i
+Documentation=file:///usr/share/ewe/docs/POWER-LIMITS.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ewe/ewe-power-helper set %i
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX

@@ -1,0 +1,31 @@
+# ewe — quiet laptop power (docs/POWER-LIMITS.md). The processor's sustained
+# power limit (PL1) follows the power profile on an Intel laptop: Power saver
+# 0.7 × base power, Balanced the base power, Performance the firmware's own.
+# Never above the firmware's value; the firmware's values come back when it
+# stops. Enabled by system/power/apply.sh on a supported laptop only.
+[Unit]
+Description=ewe quiet laptop power (sustained power limit per power profile)
+Documentation=file:///usr/share/ewe/docs/POWER-LIMITS.md
+# one owner per knob: up before thermald, whose drop-in (50-ewe-power.conf)
+# then stays off while this one manages the limit. NOT After= the power
+# profiles daemon: it orders itself after multi-user.target, and this is
+# wanted by it (a cycle) — the profile is read when it appears.
+Before=thermald.service
+ConditionPathExistsGlob=/sys/class/powercap/intel-rapl*
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/ewe/ewe-power-helper daemon
+# whatever ended it, the firmware's values come back
+ExecStopPost=/usr/lib/ewe/ewe-power-helper restore
+Restart=on-failure
+RestartSec=10
+# it writes powercap sysfs, /run/ewe-power and /var/lib/ewe-power — nothing else
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

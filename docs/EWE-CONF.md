@@ -514,6 +514,14 @@ stack) record which install profiles this machine carries. Flags only ever
 raise on import — a box with Steam installed is a gaming box, whatever the
 file said.
 
+`[system.power] limits` = `"auto"` (default; `get` answers it unset) |
+`"off"` — quiet laptop power (`ewe-power`, docs/POWER-LIMITS.md): on auto an
+Intel laptop's sustained power follows the power profile (Power saver 0.7 ×
+the processor's base power, Balanced the base power, Performance the
+firmware's own). A write hands off to `ewe-power sync`, which makes the
+system side follow through the polkit-allowed `ewe-power-set@auto|off`
+unit; a full apply never does. Like all of `[system]`, never synced.
+
 ### `[sync]`
 
 `provider` (`"nextcloud"` | `"google"`) · `server` · `user` · `folder`
