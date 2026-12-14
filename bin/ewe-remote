@@ -6,7 +6,7 @@ ewe-remote-sshd.service, port 3933, key-only, ewe's own authorized_keys —
 never ~/.ssh/authorized_keys, never root). Another computer of yours pairs
 ONCE by typing the 8-digit code this one shows; nobody has to be at this
 one when that happens. After that it has a terminal here, SFTP, port
-forwards, and a SOCKS tunnel for ewe browser's remote workspace.
+forwards, and a SOCKS tunnel for ewe Web's remote workspace.
 
 Every command prints one JSON object and exits 0 (rule 5):
 

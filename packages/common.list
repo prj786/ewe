@@ -120,7 +120,7 @@ fastfetch                # the neofetch replacement (neofetch is gone from the r
 #    ewe Files (folders + archives), ewe Player (video + music) and ewe Viewer
 #    (PDF, books, documents, pictures) come in the `ewe-apps` package from the
 #    [ewe] repo (a dependency of the ewe package, see packaging/PKGBUILD) — the
-#    ewe Browser look, the design-system tokens, nothing resident. They replaced
+#    look of ewe's own apps, the design-system tokens, nothing resident. They replaced
 #    Nemo, Engrampa, imv, Zathura (+ mupdf/tesseract) and mpv as the defaults
 #    (2026-11-19). mpv itself stays installed: mpvpaper (aur.list) links libmpv.
 #    Defaults stay the standard way: ONE ~/.config/mimeapps.list, read natively
@@ -161,8 +161,9 @@ xdg-terminal-exec        # GIO runs Terminal=true apps through it: "Open With �
 # mime, themed by colorscheme.sh (~/.config/zed/themes/ewe.json). micro covers
 # $EDITOR in a TTY (git commit, visudo, ssh) — a GUI editor can't. neovim/vim
 # stay dropped.
-# (browser: ewe browser — a first-party app like Komble, served from [ewe] and a
-# dependency of the ewe package; Helium left the lists when it replaced it)
+# (browser: ewe Web — the `ewe-web` package, served from [ewe] and a dependency
+# of the ewe package; the Electron ewe-browser before it is retired (0.57.1),
+# Helium before that left the lists when it was replaced)
 zed
 micro
 
