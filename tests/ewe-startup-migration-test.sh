@@ -2,7 +2,9 @@
 # 0.55: the Electron ewe Browser's "Start with ewe" entry (exec
 # `…/ewe-browser --background`, written by that browser into apps.startup)
 # is retired once by packaging/ewe-setup and phase 60 — ewe Web replaced it,
-# and it kept ~740 MB running at every login. Runs the real ewe-conf inside a
+# and it kept ~740 MB running at every login. 0.57.1 removed the browser
+# itself, so the sweep runs once more under a new marker, also where 0.55's
+# marker is there. Runs the real ewe-conf inside a
 # throwaway XDG_CONFIG_HOME/XDG_STATE_HOME (never the live config, no sync).
 set -u
 cd "$(dirname "$0")/.."
@@ -37,7 +39,9 @@ CONF
 block() { sed -n "/$2/,/$3/p" "$1"; }
 for src in packaging/ewe-setup phases/60-userconfig.sh; do
   cp "$XDG_CONFIG_HOME/ewe/ewe.conf" "$S/ewe.conf.orig"
-  rm -f "$XDG_STATE_HOME/ewe/startup-ewe-browser.done"
+  rm -f "$XDG_STATE_HOME/ewe/startup-ewe-browser-gone.done"
+  # a machine that ran 0.55's sweep: its marker does not stop this one
+  mkdir -p "$XDG_STATE_HOME/ewe" && touch "$XDG_STATE_HOME/ewe/startup-ewe-browser.done"
   if [ "$src" = packaging/ewe-setup ]; then
     code="$(block "$src" '_sa_stamp=' 'unset _sa_stamp _sa')"
     bash -c "$code" || no "$src: the block failed"
@@ -53,7 +57,7 @@ for src in packaging/ewe-setup phases/60-userconfig.sh; do
   grep -q 'ewe-browser' "$XDG_CONFIG_HOME/quickshell/startup-apps.json" 2>/dev/null \
     && no "$src: startup-apps.json (what autostart.sh reads) still has it" \
     || ok "$src: startup-apps.json regenerated without it"
-  [ -e "$XDG_STATE_HOME/ewe/startup-ewe-browser.done" ] && ok "$src: marker written" || no "$src: no marker"
+  [ -e "$XDG_STATE_HOME/ewe/startup-ewe-browser-gone.done" ] && ok "$src: marker written" || no "$src: no marker"
   # once: an entry added back by hand after the migration is left alone
   ewe-conf set --no-hooks apps.startup '[{"enabled":true,"exec":"ewe-browser --background","name":"mine"}]' >/dev/null 2>&1
   if [ "$src" = packaging/ewe-setup ]; then bash -c "$code"; else bash -c "run() { \"\$@\"; }; f() { $code
