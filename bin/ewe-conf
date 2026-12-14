@@ -2939,8 +2939,8 @@ def _domain(dotted):
                 # game: user-theme.json carries it to the shell — nothing
                 # else (no theme rebuild, no Hyprland reload mid-game)
                 "game": "game",
-                # spelling: read by the apps themselves (ewe Browser watches
-                # the file) — nothing to generate, no theme rebuild
+                # spelling: read by the apps themselves (the Electron ewe
+                # Browser watched the file) — nothing to generate, no theme rebuild
                 "language": "language",
                 # RFC-016: ewe-shell's module placement (the shell watches
                 # the file) — store only; an unknown desktop table would

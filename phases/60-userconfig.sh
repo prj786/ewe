@@ -18,7 +18,7 @@ phase_userconfig() {
         if _desktop_ok "$cur_browser"; then
             info "default browser: keeping your choice ($cur_browser)"
         else
-            for b in ewe-web.desktop ewe-browser.desktop helium.desktop firefox.desktop firefox-esr.desktop org.mozilla.firefox.desktop; do
+            for b in ewe-web.desktop helium.desktop firefox.desktop firefox-esr.desktop org.mozilla.firefox.desktop; do
                 [ -r "/usr/share/applications/$b" ] && { run xdg-settings set default-web-browser "$b" && break; }
             done
         fi
@@ -149,7 +149,10 @@ if isinstance(a, list) and "ewe-browser.desktop" in a and "ewe-web.desktop" not 
         # 0.55: the Electron ewe Browser's own "Start with ewe" entry kept it
         # running at every login after ewe Web replaced it (~740 MB doing
         # nothing): it goes, once (marker below) — packaging/ewe-setup's twin.
-        local sa_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/startup-ewe-browser.done"
+        # 0.57.1: the package is gone too (phase 20 removes it, the ewe
+        # package replaces it), so the sweep runs once more under a new marker
+        # (the 0.55 one was startup-ewe-browser.done).
+        local sa_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/startup-ewe-browser-gone.done"
         if [ ! -e "$sa_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ] && command -v ewe-conf >/dev/null 2>&1; then
             local sa="$(ewe-conf get apps.startup 2>/dev/null | python3 -c '
 import json, sys

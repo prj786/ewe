@@ -111,7 +111,7 @@ move with progress and Undo, Trash with Restore, drives, phones and network
 shares, Open with, archives: Extract here / Compress), **ewe Player**
 (`ewe-player` — video with subtitles and audio tracks, the music library,
 media keys) and **ewe Viewer** (`ewe-viewer` — PDFs, books, comics, Markdown
-and code, Word and spreadsheet files, pictures). They share ewe Browser's look
+and code, Word and spreadsheet files, pictures). They share ewe's look
 and the design-system tokens, follow the live theme, and nothing of them stays
 running after the window closes. They replaced Nemo, Engrampa, imv, Zathura and
 mpv (still installed for video wallpapers) as the defaults; after an upgrade
@@ -162,7 +162,7 @@ applied by `dotfiles/quickshell/scripts/colorscheme.sh` and changed live in
   `kdeglobals` fallback covers any KDE app added later. No `plasma-integration`.
 - **Icons** — **Reversal**, auto-matched to the accent by hue (its light
   variant on a light scheme).
-- **Apps** — kitty, Zed, mpv (video wallpapers), ewe Browser, Helium (while installed); ewe's own apps read theme-tokens.json themselves
+- **Apps** — kitty, Zed, mpv (video wallpapers), ewe Web, Helium (while installed); ewe's own apps read theme-tokens.json themselves
   and ewe's own apps (ewe Settings, Komble, ewe Sync) take the scheme too; Zed switches to a light theme with
   the scheme's own syntax colours. The lock screen stays Ewe Dark over the
   wallpaper.
@@ -290,7 +290,7 @@ definition, never the secrets, so a restored machine asks once again.
 ## Remote: your other computers, over SSH
 
 Share a computer, then reach it from your other ewe computers: a terminal
-on it, its files (SFTP), and an ewe Browser workspace whose web traffic
+on it, its files (SFTP), and an ewe Web workspace whose web traffic
 leaves from it (RFC-009). Not screen sharing: a full SSH login as you.
 
 1. On the computer to share: **Control Centre → Sharing** (the tile's
@@ -299,7 +299,7 @@ leaves from it (RFC-009). Not screen sharing: a full SSH login as you.
    the shared one → **Pair** → type the code. Nobody needs to be at the
    shared computer when you do this; it can be locked, across town.
 3. From then on: the row's terminal icon opens kitty on it, the globe opens
-   ewe Browser's remote workspace for it. In a terminal:
+   ewe Web's remote workspace for it. In a terminal:
    `ssh -F ~/.local/share/ewe/remote/ssh_config <name>`.
 
 Nothing on the shared computer asks you anything. `git` and `ssh` in a remote
@@ -496,12 +496,12 @@ Settings → Keyboard and mouse → Cursor, or `ewe-conf set desktop.cursor.size
 
 ewe Settings → **Language** holds the display language, **Spell checking**
 and **Also for your apps**. Spelling languages are kept in your ewe.conf
-(`[desktop.language] spellcheck`, synced; `check_spelling` turns it off) and
-ewe Browser follows them as you change them. US English ships with ewe;
-"Add a language…" downloads another dictionary (one password prompt), or
-opens Komble when only the AUR has it (Georgian, Ukrainian, Portuguese…).
-ewe Browser checks with Chromium's own dictionaries, so a few languages
-(Georgian among them) are not checked there yet — the page says which.
+(`[desktop.language] spellcheck`, synced; `check_spelling` turns it off).
+US English ships with ewe; "Add a language…" downloads another dictionary
+(one password prompt), or opens Komble when only the AUR has it (Georgian,
+Ukrainian, Portuguese…). ewe Web checks with every dictionary on the
+computer (right-click a text field → Languages); it does not follow the
+list or the switch yet.
 "Also for your apps" offers the language packs of Firefox, Thunderbird and
 LibreOffice for the display language — only for the ones you have.
 
@@ -523,8 +523,8 @@ it ends. Two levels:
   gaming stack is installed).
 - **Ultra** — all of that, and the **Performance** power profile (on a
   laptop this raises the processor's power limit: the one knob that feeds an
-  integrated GPU — and the fans get loud), ewe Sync and ewe Browser's
-  background process close until the game ends, desktop widgets hide and a
+  integrated GPU — and the fans get loud), ewe Sync's background service
+  closes until the game ends, desktop widgets hide and a
   video wallpaper stands still.
 
 The level is **Auto** unless you pick one: Balanced on a laptop, Ultra on a

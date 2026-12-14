@@ -98,7 +98,7 @@ Then reboot, pick **Ewe** at the greeter, and you're in —
 - **The machine as one file** — `~/.config/ewe/ewe.conf` describes the desktop;
   every runtime file is generated from it ([RFC-001](docs/RFC-001-one-config.md)).
 - **ewe's own apps** — ewe Files (folders, archives), ewe Player (video and
-  music) and ewe Viewer (PDFs, books, documents, pictures), in the ewe Browser
+  music) and ewe Viewer (PDFs, books, documents, pictures), in ewe's own
   look, plus kitty and Zed; defaults managed in one `mimeapps.list`.
 - **ewe Web** — the browser (0.54): Firefox's engine in ewe's window, with
   workspaces (one can browse from another of your computers, ewe Share),

@@ -46,9 +46,9 @@ depends=('pipewire-jack'            # claims 'jack' before ffmpeg/mpv/portaudio 
          'komble-arch' 'ewe-settings'
          'ewe-sync'                 # the account app (RFC-006), served from [ewe]
          'ewe-web'                  # THE browser since 0.54: ewe Web, Firefox's engine in ewe's
-                                    # window (RFC-013's cut-over), served from [ewe]. The Electron
-                                    # ewe-browser stays in [ewe] and on machines that have it,
-                                    # no longer pulled in
+                                    # window (RFC-013's cut-over), served from [ewe]. The
+                                    # Electron ewe-browser before it is retired (0.57.1):
+                                    # replaced below, gone from [ewe]
          'ewe-apps'                 # ewe Files, ewe Player, ewe Viewer (0.44), served from [ewe]
          'ewe-mail'                 # ewe Mail (0.51): Gmail and any other account, the mailto: handler
                                     # and the Mail plugin's one source. Served from [ewe]
@@ -66,8 +66,14 @@ depends=('pipewire-jack'            # claims 'jack' before ffmpeg/mpv/portaudio 
 # it into "Replace strongswan with ewe/ewe?", whose default is YES — the
 # upgrade removes strongswan on its own and libreswan comes in as a
 # dependency. (install.sh phase 20 does the same for the tarball path.)
-conflicts=('strongswan')
-replaces=('strongswan')
+# The Electron ewe-browser goes the same way (0.57.1, owner: "i want ewe
+# browser to be deleted and replace it ewe web"): ewe Web is the one browser,
+# nothing depends on the old one, and [ewe] stops carrying it — so the next
+# -Syu says "Replace ewe-browser with ewe/ewe?" and, under --noconfirm, does.
+# Its profile in the home folder stays (pacman never touches home); what in
+# it pointed at the browser is cleaned at login (start-hyprland.sh).
+conflicts=('strongswan' 'ewe-browser')
+replaces=('strongswan' 'ewe-browser')
 install=ewe.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/$_tag.tar.gz"
         'ewe-setup')

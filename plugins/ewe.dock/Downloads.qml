@@ -3,21 +3,19 @@ import Quickshell
 import Quickshell.Io
 import qs
 
-// Downloads (dock 1.2.0) — the ewe browsers' downloads, on the dock.
+// Downloads (dock 1.2.0) — ewe Web's downloads, on the dock.
 //
-// The source is each browser's own record — the Electron ewe Browser's
-// `$XDG_CONFIG_HOME/ewe-browser/downloads.json` and, since 1.7.0, ewe Web's
-// `$XDG_CONFIG_HOME/ewe-web/downloads.json` (the Firefox-based browser,
-// installed beside it from eep) — the same format in both ({version: 1,
-// entries: [{id, url, filename, path, mime, received, total, speed, status,
-// started, ended}]}, newest first, times in ms). Each browser writes its own
-// atomically, at most once a second while anything runs; a FileView watches
-// each, so the dock spends nothing while nothing downloads — no poll, no
-// process. The two lists are merged, newest first, and every row remembers
-// whose it is: a click on a running one brings that browser forward.
-// (The Electron browser's CLI, `ewe-browser downloads`, prints the same list
-// but starts Electron's Node for every call: fine for a script, far too
-// heavy for a progress ring.)
+// The source is the browser's own record, `$XDG_CONFIG_HOME/ewe-web/
+// downloads.json` ({version: 1, entries: [{id, url, filename, path, mime,
+// received, total, speed, status, started, ended}]}, newest first, times in
+// ms), written atomically at most once a second while anything runs; a
+// FileView watches it, so the dock spends nothing while nothing downloads —
+// no poll, no process. A click on a running row brings ewe Web forward.
+// (Until 1.7.2 it read the Electron ewe Browser's record too,
+// `$XDG_CONFIG_HOME/ewe-browser/downloads.json`, the same format. ewe 0.57.1
+// retired that browser; its profile stays in the home folder, and with it a
+// record that would show old rows — a "running" one forever if it quit
+// mid-download — and a missing file was looked for every 5 s for good.)
 //
 // The dock button shows while a download runs (with a progress ring) or one
 // finished in the last day; "Clear" hides those that are there now — the
@@ -37,9 +35,8 @@ Scope {
     property real now: Date.now()
     Timer { interval: dl.minute; running: true; repeat: true; onTriggered: dl.now = Date.now() }
 
-    // what each browser's record holds, and the two merged (each entry
-    // tagged with its browser's window class: `app`)
-    property var browserEntries: []
+    // what the record holds, newest first (each entry tagged with the
+    // browser's window class: `app`)
     property var webEntries: []
     readonly property var entries: {
         var all = []
@@ -53,7 +50,6 @@ Scope {
                 all.push(c)
             }
         }
-        add(dl.browserEntries, "ewe-browser")
         add(dl.webEntries, "ewe-web")
         all.sort(function (a, b) { return (b.started || 0) - (a.started || 0) })
         return all
@@ -67,17 +63,7 @@ Scope {
         return (o && Array.isArray(o.entries)) ? o.entries : []
     }
 
-    // the Electron ewe Browser's record
-    FileView {
-        id: record
-        path: dl.configDir + "/ewe-browser/downloads.json"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: record.reload()
-        onLoaded: { dl.missing = false; dl.browserEntries = dl.parse(record.text()) }
-        onLoadFailed: { dl.missing = true; dl.browserEntries = [] }
-    }
-    // ewe Web's (1.7.0)
+    // ewe Web's record (1.7.0)
     FileView {
         id: webRecord
         path: dl.configDir + "/ewe-web/downloads.json"
@@ -87,14 +73,13 @@ Scope {
         onLoaded: { dl.webMissing = false; dl.webEntries = dl.parse(webRecord.text()) }
         onLoadFailed: { dl.webMissing = true; dl.webEntries = [] }
     }
-    // A watch needs the file: until a browser's first download writes it,
+    // A watch needs the file: until the browser's first download writes it,
     // look again every few seconds (a failed open, nothing more); from then
     // on the watch carries it.
-    property bool missing: false
     property bool webMissing: false
     readonly property int retryMs: 5 * 1000
-    Timer { interval: dl.retryMs; running: dl.missing || dl.webMissing; repeat: true
-            onTriggered: { if (dl.missing) record.reload(); if (dl.webMissing) webRecord.reload() } }
+    Timer { interval: dl.retryMs; running: dl.webMissing; repeat: true
+            onTriggered: webRecord.reload() }
 
     FileView {
         id: mark
@@ -195,7 +180,7 @@ Scope {
     }
     function openFolder() { Quickshell.execDetached(["xdg-open", dl.downloadsDir]); pop.close() }
     // a running download: the browser it runs in has the controls
-    function toBrowser(e) { Shell.focusApp([(e && e.app) || "ewe-browser"]); pop.close() }
+    function toBrowser(e) { Shell.focusApp([(e && e.app) || "ewe-web"]); pop.close() }
 
     readonly property bool open: pop.open
     function toggleAt(a) { pop.toggleAt(a) }

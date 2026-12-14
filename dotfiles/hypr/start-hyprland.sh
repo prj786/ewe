@@ -23,28 +23,46 @@ _hs_old_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-shell"
 [ -d "$_hs_old_dir" ] && [ ! -e "$_hs_log_dir" ] && mv "$_hs_old_dir" "$_hs_log_dir" 2>/dev/null
 mkdir -p "$_hs_log_dir" 2>/dev/null && exec >"$_hs_log_dir/session.log" 2>&1
 
-# migrate: ewe browser before 0.5 wrote its "open folders" handler as
-# ~/.local/share/applications/ewe-browser.desktop — the package's own id, so
-# the user copy shadowed the real entry and the launcher found a folder-icon
-# file manager instead of the browser. The handler is ewe-browser-folders.desktop
-# now; drop the old copy (only the folder-only one, never a user's own edit of
-# the browser entry) and hand inode/directory back if it pointed there.
+# migrate: the Electron ewe Browser is gone (0.57.1 — the ewe package
+# replaces it; ewe Web is the browser). Its profile stays in the home folder,
+# and with it what pointed at a browser that no longer exists: its "open
+# folders" handler, ~/.local/share/applications/ewe-browser-folders.desktop
+# (when it was the default for folders, a folder opened nothing), a copy of
+# its own entry there from before its 0.5, and defaults naming either. The
+# entries go (only ours: their Exec runs ewe-browser); folders go back to ewe
+# Files and links to ewe Web; any other line naming only the old browser
+# goes, so GIO falls back to what is installed. This runs before the
+# payload refresh below, so ewe-setup's seeds find no dead entry to keep. A
+# login with nothing of it left costs a `command -v`, two file tests, a grep.
 _hs_apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-if [ -f "$_hs_apps/ewe-browser.desktop" ] && [ -f /usr/share/applications/ewe-browser.desktop ] \
-   && grep -qx 'MimeType=inode/directory;' "$_hs_apps/ewe-browser.desktop"; then
-    rm -f "$_hs_apps/ewe-browser.desktop"
-    _hs_mimeapps="${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list"
+_hs_mimeapps="${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list"
+if ! command -v ewe-browser >/dev/null 2>&1 \
+   && { [ -f "$_hs_apps/ewe-browser-folders.desktop" ] || [ -f "$_hs_apps/ewe-browser.desktop" ] \
+        || grep -qsE '(=|;)ewe-browser(-folders)?\.desktop' "$_hs_mimeapps"; }; then
+    for _hs_f in ewe-browser-folders.desktop ewe-browser.desktop; do
+        grep -qs '^Exec=.*ewe-browser' "$_hs_apps/$_hs_f" && rm -f "$_hs_apps/$_hs_f"
+    done
     if [ -f "$_hs_mimeapps" ]; then
-        if [ "$(awk -F= '/^\[/{s=($0=="[Default Applications]")} s && $1=="inode/directory" {sub(/;.*/,"",$2); print $2; exit}' "$_hs_mimeapps")" = ewe-browser.desktop ]; then
-            if [ -f "$_hs_apps/ewe-browser-folders.desktop" ]; then _hs_dir_app=ewe-browser-folders.desktop
-            else _hs_dir_app=ewe-files-app.desktop; fi
-            xdg-mime default "$_hs_dir_app" inode/directory 2>/dev/null
+        _hs_default() {
+            awk -F= -v m="$1" '/^\[/{s=($0=="[Default Applications]")} s && $1==m {sub(/;.*/,"",$2); print $2; exit}' "$_hs_mimeapps"
+        }
+        case "$(_hs_default inode/directory)" in
+            ewe-browser-folders.desktop|ewe-browser.desktop)
+                [ -f /usr/share/applications/ewe-files-app.desktop ] \
+                    && xdg-mime default ewe-files-app.desktop inode/directory 2>/dev/null ;;
+        esac
+        if [ -f /usr/share/applications/ewe-web.desktop ]; then
+            for _hs_m in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
+                [ "$(_hs_default "$_hs_m")" = ewe-browser.desktop ] \
+                    && xdg-mime default ewe-web.desktop "$_hs_m" 2>/dev/null
+            done
         fi
-        # the old entry's "Open with" association goes with it
-        sed -i '/^inode\/directory=ewe-browser\.desktop;\?$/d' "$_hs_mimeapps"
+        sed -i -E -e 's/(=|;)ewe-browser(-folders)?\.desktop(;|$)/\1/g' -e '/^[^=[]+=$/d' "$_hs_mimeapps"
+        unset -f _hs_default
     fi
     update-desktop-database "$_hs_apps" 2>/dev/null
 fi
+unset _hs_f _hs_m
 
 # ── Packaged installs: self-refresh at login ─────────────────────────────────
 # When ewe is installed as a pacman package, `pacman -Syu` only updates the

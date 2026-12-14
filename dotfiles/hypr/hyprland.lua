@@ -21,11 +21,10 @@ local fileManager = "ewe-files-app"   -- ewe Files (ewe-apps, 0.44; Nemo before)
 -- Open whatever the user set as the default web browser (Settings → Default Apps
 -- writes it via `xdg-settings set default-web-browser`). We resolve the .desktop
 -- and launch it with `gio launch` (glib2, always present); fall back to ewe Web
--- (ewe's browser since 0.54), then the Electron ewe Browser.
+-- (ewe's browser since 0.54, the only one since 0.57.1).
 local browser     = 'b="$(xdg-settings get default-web-browser 2>/dev/null)"; '
                  .. 'f="$HOME/.local/share/applications/$b"; [ -f "$f" ] || f="/usr/share/applications/$b"; '
-                 .. 'if [ -n "$b" ] && [ -f "$f" ]; then exec gio launch "$f"; '
-                 .. 'elif command -v ewe-web >/dev/null; then exec ewe-web; else exec ewe-browser; fi'
+                 .. 'if [ -n "$b" ] && [ -f "$f" ]; then exec gio launch "$f"; else exec ewe-web; fi'
 -- The shell's own surfaces (Launcher, Quick Settings, Settings, lock, bar …)
 -- are bound below with hl.dsp.global("ewe:<name>"): Hyprland hands the key
 -- to the shell over the global-shortcuts protocol (a GlobalShortcut in the
@@ -439,10 +438,9 @@ hl.gesture({
 })
 
 -- Four-finger horizontal swipe → the browser's own workspaces, only while ewe
--- Web (or the Electron ewe Browser) is the focused window; anywhere else four
--- fingers do nothing. Same sense as the desktop swipe: fingers left → the
--- next one. ewe Web gets its own keys for it (Ctrl+Alt+→ / ←, no process per
--- swipe); the Electron browser its command line.
+-- Web is the focused window; anywhere else four fingers do nothing. Same
+-- sense as the desktop swipe: fingers left → the next one. ewe Web gets its
+-- own keys for it (Ctrl+Alt+→ / ←, no process per swipe).
 local function browser_workspace(step)
     return function()
         local w = hl.get_active_window()
@@ -450,8 +448,6 @@ local function browser_workspace(step)
         if w.class == "ewe-web" then
             hl.dispatch(hl.dsp.send_shortcut({ mods = "CTRL ALT", key = step == "next" and "Right" or "Left",
                                                window = "address:" .. w.address }))
-        elseif w.class == "ewe-browser" then
-            hl.dispatch(hl.dsp.exec_cmd("ewe-browser workspace " .. step))
         end
     end
 end
@@ -489,7 +485,7 @@ hl.bind(mainMod .. " + E",      ws.launch(fileManager))
 -- second launch only marked it urgent — the key looked dead whenever the
 -- browser sat on another workspace. (0.43)
 local browser_classes = {
-    ["ewe-web"] = true, ["ewe-browser"] = true, zen = true, firefox = true, librewolf = true, helium = true,
+    ["ewe-web"] = true, zen = true, firefox = true, librewolf = true, helium = true,
     ["brave-browser"] = true, chromium = true, ["google-chrome"] = true, ["vivaldi-stable"] = true,
 }
 local function browser_forward_or_launch()

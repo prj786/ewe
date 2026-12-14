@@ -561,8 +561,8 @@ mkdir -p "$MPVDIR/script-opts"
 } > "$MPVDIR/script-opts/uosc.conf"
 
 # ── Helium, when a machine still has it: chrome surface + vertical tabs ─────
-# ewe browser (the DE browser since it replaced Helium) reads theme-tokens.json
-# itself and needs no hook; this one only runs while Helium is installed, so a
+# ewe Web (the DE browser; the Electron ewe Browser before it replaced Helium)
+# reads theme-tokens.json itself and needs no hook; this one only runs while Helium is installed, so a
 # machine without it never grows a Helium profile. A light scheme hands Helium
 # its surfaces (it has no token reader of its own).
 HT="$(dirname "$0")/helium-theme.sh"

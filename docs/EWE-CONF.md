@@ -382,8 +382,10 @@ and `ewe-ime status` lists the packages to install.
 unset = the display language's dictionary when it is installed, plus
 `en_US` — each reader decides) · `check_spelling` (bool, default `true`;
 `get` answers it while unset). ewe Settings → Language → Spell checking
-writes both; ewe Browser follows them live with Chromium's own dictionaries.
-A name with no dictionary on a machine is skipped there (the file syncs).
+writes both. Their reader was the Electron ewe Browser (retired in 0.57.1);
+ewe Web checks with every hunspell dictionary on the machine
+(`spellchecker.dictionary_path`) and does not follow these keys yet. A name
+with no dictionary on a machine is skipped there (the file syncs).
 Their own `_domain`: a `set` here applies nothing else — no theme rebuild,
 no `hyprctl reload`. The display language (`LANG`) and the regional formats
 (`LC_TIME`, `LC_NUMERIC`, `LC_MONETARY`, `LC_MEASUREMENT`, `LC_PAPER`) are
@@ -540,7 +542,8 @@ unit; a full apply never does. Like all of `[system]`, never synced.
 
 `provider` (`"nextcloud"` | `"google"`) · `server` · `user` · `folder`
 (default `ewe`) · `enabled` (bool, the auto-sync switch) · `browser` (bool,
-default true: this computer's ewe Browser syncs with the account) — this
+default true: this computer's browser syncs with the account — the Electron
+ewe Browser did until 0.57.1; ewe Web has no account sync yet) — this
 machine's own. Identity only, so a restored machine knows where its backup
 lives. `[[sync.folders]]` (`remote`, `local`, `mode` two-way | upload |
 download, `trigger` change | interval | login, `interval`, `exclude`,
@@ -649,7 +652,7 @@ document from the live system.
 
 ## desktop.browser — Helium (only while installed)
 
-ewe's browser is ewe Browser, which reads `theme-tokens.json` (colours,
+ewe's browser is ewe Web, which reads `theme-tokens.json` (colours,
 radius, fonts, motion) itself and has no key here. This key only matters on a
 machine that still has Helium, the browser ewe shipped before.
 

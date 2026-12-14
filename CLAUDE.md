@@ -297,7 +297,9 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   syncs) and `check_spelling` (bool, default true; `ewe-conf get` answers it
   unset). Both have their own `_domain` ("language"): a set applies nothing
   else (no theme rebuild, no `hyprctl reload`). ewe Settings → Language writes
-  them, ewe Browser follows them live (Chromium's own dictionaries); hunspell
+  them; their reader was the Electron ewe Browser (retired 0.57.1) — ewe Web
+  checks with every installed hunspell dictionary and does not follow them
+  yet (an open question for the owner); hunspell
   + `hunspell-en_us` ship (common.list), other dictionaries are on demand
   (ewe Settings' `install_packages`, one polkit prompt). The display language
   (LANG) and the regional formats (LC_TIME, LC_NUMERIC, LC_MONETARY,
@@ -389,7 +391,8 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   `balanced` (banners held — never by flipping `Globals.dnd` —, Hyprland
   animations/blur/shadows off, `gamemoded -r` held) and `ultra` (+ the
   Performance power profile, ewe Sync's service
-  and ewe Browser's windowless `--background` process closed and reopened,
+  closed and reopened — the Electron ewe Browser's windowless process too,
+  until 0.57.1 retired that browser —
   desktop widgets hidden, video wallpaper frozen); `level = auto` (the
   default since 2026-12) is Balanced on a laptop (a battery with scope ≠
   Device, or DMI chassis 8/9/10/14/31/32), Ultra otherwise
@@ -501,7 +504,8 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   machine's RAM — a lid shut longer than `HibernateDelaySec` (2 h) wrote a
   12.5 GB LZO image. The Electron ewe Browser's own "Start with ewe" entry
   (`ewe-browser --background` in `apps.startup`) is dropped once
-  (`startup-ewe-browser.done`, ewe-setup + phase 60).
+  (`startup-ewe-browser.done`, ewe-setup + phase 60; once more in 0.57.1,
+  when the browser itself went: `startup-ewe-browser-gone.done`).
 - **Quiet laptop power (`bin/ewe-power` + `system/power/`,
   docs/POWER-LIMITS.md):** on an Intel laptop the root service
   `ewe-power.service` (`ewe-power-helper daemon`) sets PL1 — and only PL1 —
@@ -633,7 +637,7 @@ Sans SC** (adobe-source-han-sans-otc-fonts, 0.42 — CJK drew as boxes before)
 with `lang` rules for the JP (`Source Han Sans`), `K`, `TC` and `HC` cuts — Geist has no
 Georgian glyphs, and Georgian is NEVER uppercased (small headers are the
 `overline` style, which spaces letters and never changes case). GTK, kitty (with the Nerd PUA mapped to Symbols Nerd
-Font Mono), Zed, mpv, the groupbar, ewe browser (theme-tokens.json) and Helium (when installed) follow; the greeter (another user, reads no dotfiles) gets them system-wide: phase 30 copies
+Font Mono), Zed, mpv, the groupbar, ewe Web (theme-tokens.json) and Helium (when installed) follow; the greeter (another user, reads no dotfiles) gets them system-wide: phase 30 copies
 the geist/ files + OFL to `/usr/share/fonts/ewe/` and
 `system/fontconfig/60-ewe-geist.conf` (Noto Sans Georgian next) to
 `/etc/fonts/conf.d/`; `uninstall.sh --purge` removes both. `Theme.qml` is now one
@@ -696,13 +700,21 @@ written. Called live by Settings → Theme, at shell startup, and by phase 60.
 - **The browser is ewe Web (0.54, RFC-013's cut-over)** — `prj786/ewe-web`
   (Firefox's engine + ewe's chrome + a Rust sidecar), pacman package
   `ewe-web` in `[ewe]`, a dependency of `ewe` in place of the Electron
-  `ewe-browser` (which stays in `[ewe]`, no longer pulled in). Desktop id,
+  `ewe-browser`. **That browser is retired (0.57.1, owner: "i want ewe
+  browser to be deleted and replace it ewe web")**: the `ewe` package
+  `conflicts` + `replaces` it (the strongswan pattern — `pacman -Syu
+  --noconfirm` removes it by itself), `[ewe]` no longer carries it, phase 20
+  removes it on the get.sh path, and start-hyprland.sh drops what its
+  profile left pointing at it (its `ewe-browser-folders.desktop` folder
+  handler, a pre-0.5 `ewe-browser.desktop` copy, defaults naming either —
+  folders back to ewe Files, links to ewe Web; `tests/ewe-browser-retired-test.sh`).
+  The profile itself (`~/.config/ewe-browser`) stays. Desktop id,
   binary, WM class `ewe-web`; profile `~/.mozilla/ewe-web`. Seeded as the
   default browser and moved over ONCE from `ewe-browser.desktop`
   (`default-browser-ewe-web.done`; the dock pin likewise, `pin-ewe-web.done`)
   by `packaging/ewe-setup` and phase 60; a browser the user picked is left
   alone. Super+B falls back to `ewe-web`; its four-finger swipe sends
-  Ctrl+Alt+→/← (`hl.dsp.send_shortcut`), the Electron one keeps its CLI;
+  Ctrl+Alt+→/← (`hl.dsp.send_shortcut`);
   RemoteState's "Browse from" runs `ewe-web --ewe-remote-workspace <id>`.
 
 - **Folders, media and documents are ewe's own apps (0.44, decision 56)** — ewe
