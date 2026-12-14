@@ -20,7 +20,7 @@ import qs
 // After them: the minimized windows (1.2.1) — one tile per window Super+Z
 // sent to special:minimized, its picture with the app's icon on the corner,
 // the newest at the right end; a click brings it back (macOS's dock) — and
-// Downloads (1.2.0) — the ewe browser's downloads, with a progress ring while
+// Downloads (1.2.0) — ewe Web's downloads, with a progress ring while
 // one runs and the day's list on a click (Downloads.qml). Both show only
 // when there is something in them. The Pen (special:pen) is gone: what was
 // left in it counts as minimized.
@@ -1061,7 +1061,7 @@ Scope {
                     }
                 }
 
-                // ── Downloads — the ewe browser's: a progress ring round the
+                // ── Downloads — ewe Web's: a progress ring round the
                 //    glyph while one runs, the day's list on a click. The
                 //    full dock only ──
                 DockBtn {
