@@ -103,9 +103,8 @@ THE TWO LEVELS:
               a laptop this raises the processor's power limit, the one knob
               that feeds an integrated GPU, and the fans get loud
             · ewe's own background apps closed (close_apps, default on):
-              ewe Sync's background service and ewe Browser's background
-              process when it has no window. They open again when game mode
-              ends.
+              ewe Sync's background service, while its window is not open.
+              It starts again when game mode ends.
             · the shell hides desktop widgets and freezes a video wallpaper
 
 Everything is put back by `off`: Hyprland reloads its config, the power
@@ -1008,19 +1007,6 @@ def gm_clients():
     return [int(n) for n in re.findall(r"\b(\d+) \"", v)]
 
 
-def browser_background():
-    """ewe Browser's background process when it has no window: [(pid, argv)]"""
-    if any(str(c.get("class") or "").lower().startswith("ewe-browser") for c in clients() or []):
-        return []
-    found = []
-    for p in my_pids():
-        a = cmdline(p)
-        if a and os.path.basename(a[0]) == "ewe-browser" and "--background" in a \
-                and not any(x.startswith("--type=") for x in a):
-            found.append((int(p), a))
-    return found
-
-
 def turn_on(level, by, close_apps):
     st = {"on": True, "level": level, "reasons": [by], "since": int(time.time()),
           "steps": [], "undo": {}}
@@ -1067,13 +1053,6 @@ def turn_on(level, by, close_apps):
                     and run(["systemctl", "--user", "stop", SYNC_UNIT], timeout=10)[0]:
                 undo["unit"] = SYNC_UNIT
                 closed.append("ewe Sync")
-            for pid, argv in browser_background():
-                try:
-                    os.kill(pid, signal.SIGTERM)
-                    undo["browser"] = argv
-                    closed.append("ewe Browser")
-                except OSError:
-                    pass
             step("apps", True, ("Closed until game mode ends: " + ", ".join(dict.fromkeys(closed)))
                  if closed else "No background apps to close")
         step("shell", True, "Desktop widgets hidden, video wallpaper still")
@@ -1099,8 +1078,6 @@ def turn_off(st):
         ppd_set(prev)
     if undo.get("unit"):
         run(["systemctl", "--user", "start", undo["unit"]], timeout=10)
-    if undo.get("browser"):
-        spawn(undo["browser"])
     return {"on": False, "level": st.get("level"), "reasons": [], "since": None,
             "steps": [], "ended": int(time.time())}
 

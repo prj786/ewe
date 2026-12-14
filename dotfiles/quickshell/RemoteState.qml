@@ -147,11 +147,9 @@ QtObject {
     }
     // the browser's remote workspace: its traffic leaves from that computer.
     // ewe Web (0.54) takes it as a flag (a running ewe Web gets it from this
-    // second launch); the Electron ewe Browser by its command line
+    // second launch)
     function browse(id) {
-        Quickshell.execDetached(["sh", "-c",
-            'if command -v ewe-web >/dev/null; then exec ewe-web --ewe-remote-workspace "$1"; '
-            + 'else exec ewe-browser workspace create --remote "$1"; fi', "ewe-browse", id])
+        Quickshell.execDetached(["ewe-web", "--ewe-remote-workspace", id])
         Shell.closeQuickSettings()
     }
 

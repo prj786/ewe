@@ -205,7 +205,7 @@ local function op(addr, wsid, class, tags)
   ON["window.open"]({ address = addr })
 end
 D[1].active = 1; focusedWin = nil
-_G.ewe_launched("ewe-browser")                 -- Super+B, the browser already open: no new window
+_G.ewe_launched("ewe-web")                     -- Super+B, the browser already open: no new window
 op("toast4", 1, "steam", { "ewe-ws-4*" })
 check(focusedWin == nil and active("eDP-1") == 1, "a launch that opened nothing never hands 'you asked' to a Steam toast")
 _G.ewe_launched("steam")
@@ -219,7 +219,7 @@ op("chrome", 1, "google-chrome", { "ewe-ws-5*" })
 check(focusedWin == "chrome", "a Komble AppImage launch matches the app's own class")
 check(ws.launch_matches("dev.zed.Zed", "dev.zed.Zed") and ws.launch_matches("Slack", "slack")
       and ws.launch_matches("jetbrains-rustrover", "jetbrains-rustrover-207232cb")
-      and not ws.launch_matches("steam", "ewe-browser") and not ws.launch_matches("kitty", "calendar.sh"),
+      and not ws.launch_matches("steam", "ewe-web") and not ws.launch_matches("kitty", "calendar.sh"),
       "launch_matches: ids, case, AppImage/JetBrains prefixes; unrelated apps never")
 -- 0.43.1 — "open it here" (the desktop's Open terminal here, Files' Open in
 -- Terminal): a rule "kitty → workspace 3" must not carry it off unfocused
