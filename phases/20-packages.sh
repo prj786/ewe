@@ -71,7 +71,7 @@ phase_packages() {
         off=("${keep[@]}")
     fi
 
-    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 5 first-party apps (Komble, ewe Settings, ewe Sync, ewe Cast, ewe Browser) + 2 source themes (Reversal, Mocu)"
+    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 8 first-party apps (Komble, ewe Settings, ewe Sync, ewe Cast, ewe Web, ewe Apps, ewe Mail, eep) + 2 source themes (Reversal, Mocu)"
     [ "${DEV:-0}" = "1" ] && info "+ ${#dev[@]} optional dev packages (--dev)"
     [ "${GAMING:-0}" = "1" ] && info "+ ${#game[@]} optional gaming packages (--gaming)"
     if [ "${DRY_RUN:-0}" = "1" ]; then
@@ -166,6 +166,15 @@ phase_packages() {
     # hour, 30 GB), so the source fallback below is expected to fail without
     # one. A dependency of the ewe PACKAGE; this covers get.sh.
     install_release_pkg ewe-web prj786/ewe-web https://github.com/prj786/ewe-web.git
+    # The Electron ewe-browser is retired (0.57.1): ewe Web is the one
+    # browser. The pacman path needs nothing (the ewe PACKAGE `replaces` it,
+    # so -Syu removes it); this is the get.sh path's twin, after ewe Web is in
+    # so a machine is never left without a browser. Its profile in the home
+    # folder stays; start-hyprland.sh drops what in it pointed at the browser.
+    if pkg_present ewe-browser && pkg_present ewe-web; then
+        info "removing the old ewe Browser (ewe Web is ewe's browser)"
+        sudo_run pacman -R --noconfirm ewe-browser || warn "could not remove ewe-browser — remove it with: sudo pacman -R ewe-browser"
+    fi
     # ewe-apps — ewe Files, ewe Player, ewe Viewer (0.44): the folder, media and
     # document defaults (Nemo, mpv, Zathura and imv left the lists). Tauri, like
     # the apps above; a dependency of the ewe PACKAGE; this covers get.sh.
