@@ -95,6 +95,18 @@ grep -q '/ewe-web/downloads.json' Downloads.qml && grep -q 'add(dl.webEntries, "
 # and drops the capture — no live capture sits in the dock
 grep -q 'captureSource: (win.onScreen && mini.capturing && mini.modelData.wayland)' Dock.qml && grep -q 'sc.grabToImage' Dock.qml \
   && ok "minimized tiles: one frame, then the capture goes" || bad "minimized tiles keep a capture"
+# 1.8.0: the picture is taken BEFORE the window goes — Hyprland captures no
+# window on the hidden special:minimized. Super+Z is hyprland.lua's bind to
+# the global ewe.dock:minimize; the dock claims the window in the
+# compositor (ewe_minimize_claim), or hyprland.lua moves it itself
+grep -q 'appid: "ewe.dock"; name: "minimize"' Dock.qml && grep -q 'ewe_minimize_claim(' Dock.qml \
+  && grep -q 'root.setThumb(p.addr, g, aspect, true)' Dock.qml && grep -q 'interval: root.shotWait' Dock.qml \
+  && ok "minimize: picture first (global ewe.dock:minimize + claim), then the move" || bad "minimize takes no picture first"
+# 1.8.0: tiles from the cell, the box's ends at the same inset — never the
+# control tokens, which Text size grows
+grep -q 'tileH:     win.cell - 2 \* win.tileInset' Dock.qml && grep -q 'wsRow.implicitWidth + 2 \* win.tileInset' Dock.qml \
+  && ! grep -qE 'tile[WH]: .*Theme\.control' Dock.qml \
+  && ok "window tiles: one inset all round, from the cell" || bad "window tiles follow the text size"
 # 1.3.1: only the dock on screen captures — a hidden (non-primary) dock's
 # grab has no scene and its capture was a GPU copy for nothing. 1.6.0: on
 # screen = its window, or the merged bar its buttons live in (onScreen)

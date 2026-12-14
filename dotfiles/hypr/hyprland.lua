@@ -656,7 +656,25 @@ hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(scripts .. "/lid.sh open"),  { 
 -- 2026-10-23; windows still in the Pen count as minimized, so nothing is
 -- stranded by the upgrade. The restore needs a runtime decision, so it
 -- shells out (jq ships with the DE).
-hl.bind(mainMod .. " + Z", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+-- The dock's tile is the window's PICTURE, and Hyprland captures no window
+-- on a hidden special workspace (the tile showed the app's icon on black),
+-- so the key goes to the dock first (Dock 1.8.0, `ewe.dock:minimize`): it
+-- claims the window, takes the picture while the window is still on
+-- screen, then puts it away. Nobody claims it within a moment — no dock,
+-- the shell down — and it goes from here, as before.
+local minimize_claims = {}
+_G.ewe_minimize_claim = function(addr) minimize_claims[addr] = true end
+hl.bind(mainMod .. " + Z", function()
+    local w = hl.get_active_window()
+    if not w then return end
+    local addr = w.address
+    minimize_claims[addr] = nil
+    hl.dispatch(hl.dsp.global("ewe.dock:minimize"))
+    hl.timer(function()
+        if minimize_claims[addr] then minimize_claims[addr] = nil return end
+        hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", window = "address:" .. addr, follow = false }))
+    end, { timeout = 120, type = "oneshot" })
+end)
 local unminimize = [[ws=$(hyprctl monitors -j | jq -r '.[] | select(.focused).activeWorkspace.id'); ]]
                 .. [[a=$(hyprctl clients -j | jq -r '[.[] | select(.workspace.name == "special:minimized" or .workspace.name == "special:pen")] ]]
                 .. [[| sort_by(.focusHistoryID) | .[0].address // empty'); ]]
