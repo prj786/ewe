@@ -247,7 +247,7 @@ Scope {
     function entryOf(t) { var c = root.clsOf(t); return c ? DesktopEntries.heuristicLookup(c) : null }
     function dispatchWin(t, verb) { var a = root.addrOf(t); if (a !== "") Hyprland.dispatch(verb.replace("%a", a)) }
     function closeWin(t) { root.dispatchWin(t, 'hl.dsp.window.close({ window = "address:%a" })') }
-    function minimizeWin(t) { root.dispatchWin(t, 'hl.dsp.window.move({ workspace = "special:minimized", window = "address:%a", follow = false })') }
+    function putAwayNow(t) { root.dispatchWin(t, 'hl.dsp.window.move({ workspace = "special:minimized", window = "address:%a", follow = false })') }
     function moveWinTo(t, ws) { root.dispatchWin(t, 'hl.dsp.window.move({ workspace = ' + ws + ', window = "address:%a", follow = false })') }
     // a NEW workspace of this display: the number after the last one in use
     // in its block of ten, the lowest free once 10 is taken (the Overview's
@@ -407,12 +407,62 @@ Scope {
     // minimized later grow in (a dimmed beat after start)
     property bool minArrivals: false
     Timer { interval: Math.max(1, Theme.durDim); running: true; onTriggered: root.minArrivals = true }
-    function setThumb(a, g, aspect) { var m = Object.assign({}, root.thumbs); m[a] = { grab: g, aspect: aspect }; root.thumbs = m }
+    // `fresh`: taken as the window was put away (minimizeWin) — its tile
+    // still grows in, once
+    function setThumb(a, g, aspect, fresh) { var m = Object.assign({}, root.thumbs); m[a] = { grab: g, aspect: aspect, fresh: !!fresh }; root.thumbs = m }
     onMinWinsChanged: {
         var here = {}, m = {}, dropped = false
         for (var i = 0; i < root.minWins.length; i++) here[root.addrOf(root.minWins[i])] = true
-        for (var k in root.thumbs) { if (here[k]) m[k] = root.thumbs[k]; else dropped = true }
+        if (here[root.arriving]) root.arriving = ""
+        // the picture of a window on its way is kept until it arrives
+        for (var k in root.thumbs) { if (here[k] || k === root.arriving) m[k] = root.thumbs[k]; else dropped = true }
         if (dropped) root.thumbs = m
+    }
+
+    // ── Minimize WITH its picture (1.8.0). Hyprland captures no window
+    //    on the hidden special:minimized — the tile's own capture ended in
+    //    "screencopy failure" and it showed the app's icon on black. So the
+    //    picture is taken while the window is still on screen, and the
+    //    window goes after it: Super+Z (hyprland.lua hands the key to
+    //    ewe.dock:minimize) and the tile menu's Minimize both come here.
+    //    The first dock on screen takes it (its `preShot`); with none on
+    //    screen, or a window with no Wayland handle, the window goes at
+    //    once. No picture within shotWait (not motion: a frame or two is
+    //    the norm) → it goes anyway and its tile keeps the app's icon. ──
+    property var putting: null                // { t, addr, dock } — the window being put away
+    property string arriving: ""              // its address, until special:minimized lists it
+    readonly property int shotWait: 250
+    Timer { id: putTimer; interval: root.shotWait; onTriggered: root.putAway() }
+    function minimizeWin(t) {
+        var a = root.addrOf(t)
+        if (a === "" || (t.workspace && root.isMinimizedWs(String(t.workspace.name)))) return
+        if (root.putting) root.putAway()      // one at a time: the one before goes now
+        var dock = null, ds = docks.instances
+        for (var i = 0; i < ds.length; i++) if (ds[i].onScreen) { dock = ds[i]; break }
+        if (!dock || !t.wayland) { root.putAwayNow(t); return }
+        root.putting = { t: t, addr: a, dock: dock }
+        putTimer.restart()
+    }
+    function putAway() {
+        var p = root.putting
+        putTimer.stop()
+        root.putting = null
+        if (!p) return
+        root.arriving = p.addr
+        root.putAwayNow(p.t)
+    }
+    // Super+Z: the compositor waits a moment for this claim, then puts the
+    // window away itself (no dock, the shell down — hyprland.lua)
+    GlobalShortcut {
+        appid: "ewe.dock"; name: "minimize"
+        description: "Minimize the focused window"
+        onPressed: {
+            var t = Hyprland.activeToplevel
+            if (!t) return
+            var a = root.addrOf(t).replace(/[^0-9a-fx]/gi, "")
+            if (a !== "") Hyprland.dispatch('function() if ewe_minimize_claim then ewe_minimize_claim("' + a + '") end end')
+            root.minimizeWin(t)
+        }
     }
     Downloads { id: downloads }
 
@@ -501,6 +551,7 @@ Scope {
     // window for good; per-screen windows are created/destroyed by the
     // screen model itself, so the dock always lands on whatever remains.
     Variants {
+        id: docks
         model: Quickshell.screens
 
     PanelWindow {
@@ -600,8 +651,16 @@ Scope {
         // multiplier — 40/20/32x28/16, 48/24/36x32/20, 64/32/48x40/24
         readonly property int cell:      root.cell
         readonly property int glyphPx:   root.small ? Theme.iconLg : root.large ? Theme.icon2xl : Theme.iconXl
-        readonly property int tileW:     root.small ? Theme.controlLg : root.large ? Theme.control2xl : Theme.controlLg + Theme.spaceXs
-        readonly property int tileH:     root.small ? Theme.controlMd : root.large ? Theme.controlXl : Theme.controlLg
+        // A window tile sits tileInset inside its workspace box on every
+        // side it meets — above, below and at the box's ends — so a lit
+        // tile has the same ground all round (1.8.0). Taken from the cell,
+        // never the control tokens: Text size grows those (130% made the
+        // tiles 46x42 in the 48 box — 3px above and below, 8 at the end,
+        // owner 2026-12-14: "right side is bigger") while the cell and the
+        // icon stay. At 100% the sizes are the old ones.
+        readonly property int tileInset: root.small ? Theme.spaceXs + Theme.spaceXxs : root.large ? Theme.spaceS + Theme.spaceXs : Theme.spaceS
+        readonly property int tileH:     win.cell - 2 * win.tileInset
+        readonly property int tileW:     win.tileH + (root.large ? Theme.spaceS : Theme.spaceXs)
         readonly property int appPx:     root.small ? Theme.iconMd : root.large ? Theme.iconXl : Theme.iconLg
         // the container: spaceS of padding all round, and a radius that stays
         // concentric with the radiusPrimary items inside it
@@ -774,6 +833,35 @@ Scope {
                 x: win.mergedHere ? 0 : Math.round((dock.width - width) / 2)
                 y: win.mergedHere ? 0 : Math.round((dock.height - height) / 2)
 
+            // the picture of the window being put away (root.minimizeWin),
+            // taken while it is still on screen — never seen: the ground has
+            // no opacity, the view inside it all of it, and the grab starts
+            // at the view. Here, in the buttons' Item, so the merged bar's
+            // scene takes it too. The tile shows it once the window arrives.
+            Item {
+                opacity: 0
+                width: preShot.width; height: preShot.height
+                ScreencopyView {
+                    id: preShot
+                    readonly property var p: (root.putting && root.putting.dock === win) ? root.putting : null
+                    captureSource: (preShot.p && preShot.p.t.wayland) || null
+                    live: false
+                    readonly property real aspect: preShot.sourceSize.height > 0 ? preShot.sourceSize.width / preShot.sourceSize.height : 1
+                    readonly property int box: win.cell - 2 * Theme.spaceXs
+                    width: preShot.aspect >= 1 ? preShot.box : Math.max(1, Math.round(preShot.box * preShot.aspect))
+                    height: preShot.aspect >= 1 ? Math.max(1, Math.round(preShot.box / preShot.aspect)) : preShot.box
+                    onHasContentChanged: {
+                        if (!preShot.hasContent || !preShot.p) return
+                        var p = preShot.p, aspect = preShot.aspect
+                        preShot.grabToImage(function (g) {
+                            if (root.putting !== p) return    // went without it (shotWait)
+                            root.setThumb(p.addr, g, aspect, true)
+                            root.putAway()
+                        }, Qt.size(2 * preShot.width, 2 * preShot.height))
+                    }
+                }
+            }
+
             Row {
                 id: row
                 anchors.centerIn: parent
@@ -837,7 +925,8 @@ Scope {
                         }
                         anchors.verticalCenter: parent.verticalCenter
                         height: win.cell; radius: Theme.radiusPrimary
-                        width: Math.max(win.cell, wsRow.implicitWidth + 2 * Theme.spaceS)
+                        // the ends match the tile's inset (the label's side too)
+                        width: Math.max(win.cell, wsRow.implicitWidth + 2 * win.tileInset)
                         color: focused ? Theme.dockSelectedFill
                              : wsMa.containsMouse ? Theme.barHoverFill : "transparent"
                         border.color: focused ? Theme.accent : Theme.dockOutline
@@ -1047,7 +1136,13 @@ Scope {
                             NumberAnimation { target: mini; property: "scale"; from: 0.6; to: 1; duration: Theme.durBase; easing.type: Theme.ease }
                             NumberAnimation { target: mini; property: "opacity"; from: 0; to: 1; duration: Theme.durBase; easing.type: Theme.ease }
                         }
-                        Component.onCompleted: if (!mini.shot && root.minArrivals && !Theme.reduceMotion) arrive.start()
+                        // (a picture taken on the way — minimizeWin — is fresh:
+                        // its tile grows in once; a rebuilt tile just appears)
+                        Component.onCompleted: {
+                            var fresh = !!(mini.shot && mini.shot.fresh)
+                            if (mini.shot) mini.shot.fresh = false
+                            if ((!mini.shot || fresh) && root.minArrivals && !Theme.reduceMotion) arrive.start()
+                        }
 
                         MouseArea {
                             id: miniMa

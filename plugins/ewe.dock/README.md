@@ -22,7 +22,11 @@ half of one full-width taskbar (see *In the merged bar*):
   click a tile to focus that window, click the box to switch. With several
   displays (1.3.0, ewe 0.35) they are numbered 1, 2, 3 … on every display
   (`Shell.workspaceNumber`); separate workspaces show the focused display's
-  own, shared workspaces one box per number across every display.
+  own, shared workspaces one box per number across every display. A
+  window tile sits the same distance inside its box above, below and at
+  the box's ends (1.8.0): the tiles follow the dock's cell, not the text
+  size — at 130 % they had grown to almost fill the box's height while
+  the ends kept their old gap.
 - **minimized windows** (1.2.1, as in macOS's dock) — one tile per window
   Super+Z minimized (`special:minimized`, bound in ewe's hyprland.lua),
   oldest first and the newest at the right end: the window's picture with
@@ -34,6 +38,17 @@ half of one full-width taskbar (see *In the merged bar*):
   dock on screen captures the picture (1.3.1): the other displays' docks
   are hidden windows, where a grab has no scene and the capture was a GPU
   copy for nothing.
+  **The picture is taken before the window goes (1.8.0).** Hyprland
+  captures no window on a hidden special workspace, so a tile made after
+  the move showed the app's icon on black. Super+Z now goes to the dock
+  first (ewe's hyprland.lua dispatches the global shortcut
+  `ewe.dock:minimize`): the dock claims the window
+  (`ewe_minimize_claim(<address>)` in the compositor's Lua), takes its
+  picture while it is still on screen, then moves it to
+  `special:minimized`. When nobody claims it within a moment (no dock,
+  the shell down), hyprland.lua moves it itself. The tile menu's Minimize
+  takes the same path. No picture within a quarter second → the window
+  goes anyway and its tile keeps the app's icon.
 - **Downloads** (1.2.0) — ewe Web's downloads: a progress ring round
   the glyph while one runs; a click lists the running ones and the day's
   finished ones (open the file, show it in its folder, Clear; a running one
@@ -144,6 +159,10 @@ leaves a gap without a dock.
 
     qs ipc call launcher toggle|show|hide            # the pinned-apps popup (legacy target, kept)
     qs ipc call ewe.dock launcher|showLauncher|hideLauncher|isLauncherOpen
+
+Global shortcut (1.8.0): `ewe.dock:minimize` — minimize the focused window
+with its picture. ewe's hyprland.lua binds Super+Z to it and waits for the
+dock's claim (`ewe_minimize_claim`), so keep both names.
 
 Layer namespaces: `quickshell:dock` (the dock), `quickshell:launcher` (the
 popup), `quickshell:downloads` (the Downloads panel) — the Hyprland layer rules and the Glass blur rule match them by name.

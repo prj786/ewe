@@ -853,6 +853,14 @@ written. Called live by Settings → Theme, at shell startup, and by phase 60.
   and `M.place` leaves them (and any pinned window) alone. Focusing a
   window on `special:minimized` restores it to the current workspace
   (`Globals.focusToplevel`); `binds.hide_special_on_workspace_change`.
+  **Hyprland captures no window on a hidden special workspace** (the
+  toplevel export fails: "Ending recording due to screencopy failure"), so
+  Super+Z goes to the dock first (Dock 1.8.0, global `ewe.dock:minimize`):
+  the dock claims the window with `ewe_minimize_claim(<address>)` (a Lua
+  function dispatched into the compositor), takes its picture while it is
+  on screen, then moves it; unclaimed after 120 ms, hyprland.lua moves it
+  itself. Keep both names. In the nest: `hc eval` the bind block with the
+  `hl.bind(...)` turned into a global function, then dispatch it.
   A notification click with no window and no default action launches the
   sender's desktop-entry hint (`Globals.openNotification`).
   **Phone notifications** (KDE Connect, contract C5 of ewe-mobile's
