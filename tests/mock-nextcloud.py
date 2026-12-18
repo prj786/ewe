@@ -24,7 +24,9 @@ the real thing for ewe-cloud and ewe-conf's WebDAV backend:
                                       expanded recurrence instance)
 
 State lives in one JSON file so a test can inspect or forge it (a "foreign
-machine" is just another PUT without If-Match). Usage:
+machine" is just another PUT without If-Match). `asked` counts every GET and
+PROPFIND of a file named ewe.conf — what a client had to ask the server about
+the settings file. Usage:
     mock-nextcloud.py <port> <state.json>
 Credentials: user `tester`, app password `app-pass-0123456789abcdef`, login
 password `login-Pass word:1` (spaces and a colon on purpose).
@@ -106,6 +108,18 @@ class H(BaseHTTPRequestHandler):
         if not p.startswith(prefix):
             return None
         return p[len(prefix):].strip("/")
+
+    def _etag_headers(self, s, headers):
+        """`lower_headers` (until cleared): header names in lower case, the
+        way a proxy in front of a Nextcloud (Cloudflare) passes them on"""
+        if s.get("lower_headers"):
+            return {k.lower(): v for k, v in headers.items()}
+        return headers
+
+    def _asked(self, s, rel):
+        if rel.rsplit("/", 1)[-1] == "ewe.conf":
+            s["asked"] = s.get("asked", 0) + 1
+            save(s)
 
     def _etag_for(self, s):
         s["puts"] = s.get("puts", 0) + 1
@@ -189,8 +203,15 @@ class H(BaseHTTPRequestHandler):
             f = s["files"].get(rel)
             if not f:
                 return self._send(404, b"", "text/plain")
+            self._asked(s, rel)
+            # refuse_get <name>: answer 503 to one GET of that file
+            if s.get("refuse_get") == rel.rsplit("/", 1)[-1]:
+                s.pop("refuse_get")
+                save(s)
+                return self._send(503, b"unavailable", "text/plain")
             return self._send(200, f["content"].encode("latin-1"), "application/octet-stream",
-                              {"ETag": f["etag"], "Last-Modified": httpdate(f["mtime"])})
+                              self._etag_headers(s, {"ETag": f["etag"],
+                                                     "Last-Modified": httpdate(f["mtime"])}))
         self._json({"error": "unknown"}, 404)
 
     def do_DELETE(self):
@@ -248,6 +269,9 @@ class H(BaseHTTPRequestHandler):
         #   refuse_put  <name>  answer 507 to a PUT of that file (the meta stamp)
         #   drop_reply  <name>  STORE the file, then hang up without a reply —
         #                       the laptop that suspended mid-upload
+        #   no_etag     <name>  store it and answer without an ETag
+        #   foreign_after_put <name>  store it, then ANOTHER machine saves at
+        #                       once (other bytes, a new ETag); no ETag in the reply
         name = rel.rsplit("/", 1)[-1]
         if s.get("refuse_put") == name:
             s.pop("refuse_put")
@@ -262,8 +286,17 @@ class H(BaseHTTPRequestHandler):
             self.close_connection = True
             self.connection.shutdown(2)
             return
+        extra = {"ETag": etag, "OC-ETag": etag}
+        if s.get("no_etag") == name:
+            s.pop("no_etag")
+            extra = {}
+        if s.get("foreign_after_put") == name:
+            s.pop("foreign_after_put")
+            s["files"][rel] = {"dir": False, "etag": self._etag_for(s), "mtime": time.time(),
+                               "content": body.decode("latin-1") + "\n# saved elsewhere\n"}
+            extra = {}
         save(s)
-        self._send(201 if not cur else 204, extra={"ETag": etag, "OC-ETag": etag})
+        self._send(201 if not cur else 204, extra=self._etag_headers(s, extra))
 
     # ── CalDAV (the calendar of the account) ──
     def _cal_path(self):
@@ -347,6 +380,7 @@ class H(BaseHTTPRequestHandler):
         depth = self.headers.get("Depth", "0")
         if rel not in s["files"]:
             return self._send(404)
+        self._asked(s, rel)
         items = [rel]
         if depth != "0" and s["files"][rel].get("dir"):
             items += [k for k in s["files"] if k.startswith(rel + "/") and "/" not in k[len(rel) + 1:]]

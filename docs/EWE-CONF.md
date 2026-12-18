@@ -106,6 +106,18 @@ Since 0.25.1 a push whose file landed but whose meta stamp was refused is a
 success with `"warning": "stamp-missing"` (the next push rewrites the stamp)
 — before, that left the record on the old ETag for good.
 
+Since 0.57.3 the ETag of a save is read from the reply whatever case its
+header name arrives in: a Nextcloud behind a proxy (Cloudflare) answers
+`etag`, not `ETag`. When a reply carries none, the tool asks the server,
+and takes the ETag only while the server still holds the bytes it sent —
+another machine may have saved in between. When the question gets no answer
+either, the push is a success with `"warning": "etag-unknown"` and the
+record keeps the `sha256` with an empty `id`. **A record with a hash is a
+machine that has synced**, with or without an id: it is never
+`remote-exists`, and the next `sync`, `push` or `sync-status` adopts the
+ETag by the bytes. Before, such a record read as "never synced": every sync
+after it was refused, and only the log said so.
+
 No clocks and no hostnames take part — two machines both called `ewe`, or
 a fresh install with a wrong clock, sync fine. The machine name is still
 stamped next to the file, purely so the UI can say *"backup saved by

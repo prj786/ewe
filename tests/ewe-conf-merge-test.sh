@@ -338,6 +338,48 @@ on c set --no-hooks desktop.wallpapers "{\"mode\": \"fill\", \"mute\": true, \"d
 grep -qx "\*=$GONE" "$WORK/c/config/hypr/generated/wallpapers.conf" || fail "with nothing to keep, the path should be written as it is"
 ok "with no picture to keep, the path is written as it is (it shows once the file is there)"
 
+# 8e · a record with no id (0.57.2 and earlier: a save whose ETag never
+# reached this machine) is a machine that HAS synced — the hash of what it
+# synced says so. It stays in step, its changes go up, and when another
+# machine saved meanwhile it merges like any other. Until 0.57.3 every one of
+# these was refused: remote-exists, "never synced", for good.
+no_id() {   # no_id <a|b> — the record as such a save left it
+    python3 - "$WORK/$1/state/ewe/sync.json" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1]))
+s["id"] = ""; s.pop("pending", None); s.pop("adopted", None)
+json.dump(s, open(sys.argv[1], "w"))
+PY
+}
+rec_id() { jget "$(cat "$WORK/$1/state/ewe/sync.json")" "['id']"; }
+for _ in 1 2; do on a sync --no-hooks >/dev/null; on b sync --no-hooks >/dev/null; done
+no_id a
+r=$(on a sync-status)
+[ "$(jget "$r" "['conflict']")" = "None" ] && [ "$(jget "$r" "['in_sync']")" = "True" ] || fail "a record with no id read as a conflict: $r"
+[ -n "$(rec_id a)" ] || fail "sync-status did not adopt the account's ETag"
+no_id a
+on a set --no-hooks desktop.layout.gaps_in 7 >/dev/null
+r=$(on a sync --no-hooks)
+[ "$(jget "$r" "['ok']")" = "True" ] || fail "a record with no id: the sync was refused: $r"
+[ -n "$(rec_id a)" ] || fail "the sync left the record without an id"
+curl -s -u "$NC_AUTH" "$NC_DAV/ewe.conf" | grep -q '^gaps_in = 7' || fail "the change of a machine with no id never went up"
+ok "a record with no id is a machine that synced: in step, and its changes go up"
+
+on b sync --no-hooks >/dev/null
+no_id a
+on b set --no-hooks desktop.layout.gaps_out 9 >/dev/null
+on b sync --no-hooks >/dev/null                                 # the account moved on
+on a set --no-hooks desktop.theme.accent '"#abcdef"' >/dev/null
+r=$(on a push)
+[ "$(jget "$r" "['error']")" = "remote-newer" ] || fail "no id + a save elsewhere is remote-newer, never remote-exists: $r"
+r=$(on a sync --no-hooks)
+[ "$(jget "$r" "['ok']")" = "True" ] && [ "$(jget "$r" "['action']")" = "merged" ] || fail "no id + a save elsewhere should merge: $r"
+[ "$(get a desktop.layout.gaps_out)" = "9" ] || fail "A did not get B's change"
+[ "$(get a desktop.theme.accent)" = "#abcdef" ] || fail "A lost its own change"
+on b sync --no-hooks >/dev/null
+[ "$(get b desktop.theme.accent)" = "#abcdef" ] || fail "B did not get A's change"
+ok "…and when another machine saved meanwhile, it merges key by key"
+
 # 9 · the log
 [ -s "$WORK/a/state/ewe/sync.log" ] || fail "no sync.log"
 tail -1 "$WORK/a/state/ewe/sync.log" | python3 -c 'import json,sys; j=json.loads(sys.stdin.read()); assert j["verb"]=="sync" and j["ok"] and j["at"].endswith("Z"), j' \

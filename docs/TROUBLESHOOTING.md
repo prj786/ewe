@@ -82,6 +82,32 @@ If two machines share a hostname, rename one (`hostnamectl hostname
 desk-laptop`) so backups say who saved them. Check with `ewe-conf
 sync-status`: `conflict` should be `null` and `in_sync` true.
 
+## Settings stopped syncing, and nothing says so
+
+**Symptom.** Changes made on this computer never reach the others, with no
+message anywhere. `ewe-conf sync-status` answers `"conflict":
+"remote-exists"` together with `"remote_is_this_machine": true`, the
+`id` in `~/.local/state/ewe/sync.json` is empty, and every line of
+`~/.local/state/ewe/sync.log` says `remote-exists`.
+
+**Cause (before ewe 0.57.3).** After a save, ewe-conf records the ETag the
+server gives the file. It read the reply's `ETag` header in that exact
+spelling; a Nextcloud behind a proxy that lower-cases header names
+(Cloudflare) answers `etag`, so the ETag was never found in the reply and
+was asked for in a second request, on every save. The one time that request
+failed, the record was written with an empty `id`. A record with no id read
+as "this computer never synced", and a computer that never synced is refused
+while the account holds a file — so every sync after that was refused, for
+good.
+
+**Fix.** Update to 0.57.3 or later: the next sync puts it right by itself
+(the header is read in any case, and a record with the hash of what it synced
+counts as a computer that synced — see [EWE-CONF](EWE-CONF.md#sync)). On an
+older version, once: `ewe-conf push --force`. That is safe while
+`remote_is_this_machine` is true: the account's copy is this computer's own
+last save. Check with `ewe-conf sync-status`: `conflict` should be `null`
+and `in_sync` true.
+
 ## ewe Settings says the shell isn't running, but it is
 
 **Symptom.** ewe Settings says the shell isn't running (and greys out what
