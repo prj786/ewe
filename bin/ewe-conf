@@ -1872,6 +1872,19 @@ class _Nc:
             return None, {}, f"network: {getattr(e, 'reason', e)}"
 
 
+def _hdr(h, *names):
+    """a response header by any of `names`, in whatever case it arrived.
+    Header names have no case, and a plain dict does: a Nextcloud behind a
+    proxy that lower-cases them (Cloudflare) answers `etag`, and reading
+    only `ETag` found nothing (0.57.3)."""
+    low = {str(k).lower(): v for k, v in (h or {}).items()}
+    for n in names:
+        v = str(low.get(n.lower()) or "").strip()
+        if v:
+            return v
+    return ""
+
+
 def _nc_session(cfg=None):
     """(session, None) or (None, error-code). Credentials come from
     ewe-cloud (the app password in the keyring, server + login from
@@ -1982,18 +1995,29 @@ def _nc_mkcol(nc):
     return None
 
 
+def _synced_here(rec, cfg):
+    """has this machine synced with this account before? The remote's id in
+    its record says so, and so does the hash of what it synced. A save whose
+    ETag never reached this machine leaves a record with NO id (0.57.3): that
+    machine read as "never synced", and every sync after it was refused —
+    remote-exists, for good."""
+    return rec.get("provider", "google") == cfg["provider"] and bool(rec.get("id") or rec.get("sha256"))
+
+
 def _guard(rec, remote, cfg, force):
     """the one conflict rule, provider-agnostic: (error, detail) or (None,)
     - never synced here + a backup exists → remote-exists (restore first)
     - synced here, remote moved since → remote-newer (pull first)"""
     if force or not remote:
         return None
-    known = rec.get("provider", "google") == cfg["provider"] and bool(rec.get("id"))
+    known = _synced_here(rec, cfg)
     if cfg["provider"] == "google":
         known = known and rec.get("id") == remote.get("id") and bool(rec.get("remote_modified"))
         same = known and rec.get("remote_modified") == remote.get("modifiedTime")
     else:
-        same = known and rec.get("id") == remote.get("id")
+        # a record with no id is never "the same": the remote moved, or its
+        # ETag is still to be learned — _resolve tells which, by the bytes
+        same = known and bool(rec.get("id")) and rec.get("id") == remote.get("id")
     if not known:
         return "remote-exists"
     if not same:
@@ -2009,6 +2033,8 @@ def _resolve(rec, remote, cfg, force, be):
         kept the old ETag and every later push was refused, forever
       - the Nextcloud desktop client re-uploading an identical ewe.conf
         from its own ~/Nextcloud/<folder> copy (new ETag, same bytes)
+      - a save whose reply carried no ETag, and the question that followed
+        got no answer either: the record holds the bytes' hash and no id
     The remote's ETag is adopted into the record and the verdict clears.
     → (verdict-or-None, rec)"""
     verdict = _guard(rec, remote, cfg, force)
@@ -2085,10 +2111,7 @@ def _push_nextcloud(content, force, rec, remote, nc):
         return None, "unauthorized"
     if code not in (200, 201, 204):
         return None, f"http-{code}"
-    etag = (h.get("ETag") or h.get("OC-ETag") or h.get("Etag") or "").strip()
-    if not etag:
-        props, perr = _nc_props(nc, "ewe.conf")
-        etag = (props or {}).get("etag", "")
+    etag = _hdr(h, "ETag", "OC-ETag") or _nc_etag_of(nc, content)
     saved_at = _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime())
     stamp = {"machine": _machine(), "saved_at": saved_at, "schema": "1"}
     if _machine_id():
@@ -2102,7 +2125,27 @@ def _push_nextcloud(content, force, rec, remote, nc):
         # machine's own upload as "another machine saved newer settings".
         # Record it; the stamp is rewritten by the next push.
         res["warning"] = "stamp-missing"
+    elif not etag:
+        # Saved, under an ETag this machine could not learn. The record keeps
+        # the hash of the bytes, and the next sync adopts the ETag by them.
+        res["warning"] = "etag-unknown"
     return res, None
+
+
+def _nc_etag_of(nc, content):
+    """the ETag the server holds `content` under, for a save whose reply
+    carried none — or "" when it cannot be told now. Only an ETag that comes
+    WITH these bytes is taken: another machine may have saved in between, and
+    recording its ETag as ours would let the next push replace a save this
+    machine never saw. "" is no harm: see _synced_here and _resolve."""
+    probe = {}
+    raw, err = _pull_nextcloud(probe, nc)
+    if err or raw is None or _sha(raw) != _sha(content):
+        return ""
+    if probe.get("id"):
+        return probe["id"]
+    props, _ = _nc_props(nc, "ewe.conf")       # a proxy that drops ETag from every reply
+    return (props or {}).get("etag", "")
 
 
 def _backend(cfg):
@@ -2141,7 +2184,7 @@ def _pull_nextcloud(remote, nc):
         return None, "nothing-synced"
     if code != 200:
         return None, f"http-{code}"
-    etag = (h.get("ETag") or h.get("OC-ETag") or "").strip()
+    etag = _hdr(h, "ETag", "OC-ETag")
     if etag:
         remote["id"] = remote["etag"] = etag
     return raw, None
@@ -2420,7 +2463,7 @@ def _sync_once(cfg, be, hooks, join=False):
         if not local:
             return {"ok": False, "error": "no-local-file", "provider": cfg["provider"]}
         return dict(_push_content(cfg, be, local, rec, None), action="pushed")
-    known = rec.get("provider", "google") == cfg["provider"] and bool(rec.get("id"))
+    known = _synced_here(rec, cfg)
     if not known and not join:
         # This machine never synced and the account already holds a file:
         # whose settings win is the user's answer, never a sync's. Signing in

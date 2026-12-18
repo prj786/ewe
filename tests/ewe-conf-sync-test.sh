@@ -164,6 +164,25 @@ p, k, v = sys.argv[1:]
 s = json.load(open(p)); s[k] = v; json.dump(s, open(p, "w"))
 PY
 }
+nc_clear() {   # nc_clear <switch> — disarm it
+    python3 - "$WORK/nc.json" "$1" <<'PY'
+import json, sys
+p, k = sys.argv[1:]
+s = json.load(open(p)); s.pop(k, None); json.dump(s, open(p, "w"))
+PY
+}
+nc_get() {   # nc_get <key> — a value of the mock's state ("" when unset)
+    python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$WORK/nc.json" "$1"
+}
+rec_id() { jget "$(cat "$SYNC")" "['id']"; }
+no_id() {   # the record as a save with an unknown ETag left it, 0.57.2 and earlier
+    python3 - "$SYNC" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1]))
+s["id"] = ""; s.pop("pending", None); s.pop("adopted", None)
+json.dump(s, open(sys.argv[1], "w"))
+PY
+}
 foreign_content() {   # another machine saved DIFFERENT content
     body=$'schema = 1\n\n[desktop.theme]\naccent = "#ff0000"\n'
     if [ "$PROVIDER" = google ]; then
@@ -344,6 +363,79 @@ run_suite() {
         [ "$(jget "$r" "['remote_machine']")" = "$(uname -n)" ] || fail "hostname stamp: $r"
         [ "$(jget "$r" "['remote_is_this_machine']")" = "False" ] || fail "a same-named machine read as this one: $r"
         ok "two machines with one hostname are told apart by machine id"
+
+        # 15 · header names in lower case (a proxy in front of the server —
+        #      Cloudflare): the save's ETag is read from the reply all the
+        #      same, with no second question. Until 0.57.3 it was missed and
+        #      asked for again on every save; one unanswered question left a
+        #      record with no id, and that machine read as "never synced".
+        write_conf "#111111"
+        nc_fault lower_headers 1
+        asked=$(nc_get asked)
+        r=$("$EC" push)
+        [ "$(jget "$r" "['ok']")" = "True" ] || fail "push with lower-case headers: $r"
+        [ -n "$(rec_id)" ] || fail "an ETag header in lower case was not read: $(cat "$SYNC")"
+        [ "$(( $(nc_get asked) - asked ))" = 1 ] || fail "the ETag was asked for again, not read from the reply"
+        r=$("$EC" sync-status)
+        [ "$(jget "$r" "['in_sync']")" = "True" ] || fail "not in sync after a lower-case reply: $r"
+        nc_clear lower_headers
+        ok "an ETag header in lower case is read from the reply"
+
+        # 16 · the reply carries no ETag at all: asked for, and taken because
+        #      the server holds the bytes this machine sent
+        write_conf "#222222"
+        nc_fault no_etag ewe.conf
+        r=$("$EC" push)
+        [ "$(jget "$r" "['ok']")" = "True" ] || fail "push with no ETag in the reply: $r"
+        [ "$(jget "$r" ".get('warning')")" = "None" ] || fail "an ETag that was learned is no warning: $r"
+        [ -n "$(rec_id)" ] || fail "no ETag recorded after asking: $(cat "$SYNC")"
+        r=$("$EC" sync-status)
+        [ "$(jget "$r" "['in_sync']")" = "True" ] || fail "not in sync after asking for the ETag: $r"
+        ok "a reply with no ETag: the tool asks for it and records it"
+
+        # 17 · no ETag in the reply, and the question gets no answer either
+        #      (the network dropped): saved, recorded by its bytes — and the
+        #      next look at the account adopts the ETag. Never remote-exists.
+        write_conf "#333333"
+        nc_fault no_etag ewe.conf
+        nc_fault refuse_get ewe.conf
+        r=$("$EC" push)
+        [ "$(jget "$r" "['ok']")" = "True" ] || fail "a save with an unknown ETag is still a save: $r"
+        [ "$(jget "$r" ".get('warning')")" = "etag-unknown" ] || fail "etag-unknown not reported: $r"
+        [ "$(rec_id)" = "" ] || fail "an ETag from nowhere: $(cat "$SYNC")"
+        r=$("$EC" sync-status)
+        [ "$(jget "$r" "['conflict']")" = "None" ] && [ "$(jget "$r" "['in_sync']")" = "True" ] \
+            || fail "a save with an unknown ETag read as a conflict: $r"
+        [ -n "$(rec_id)" ] || fail "the ETag was not adopted: $(cat "$SYNC")"
+        write_conf "#444444"
+        r=$("$EC" push)
+        [ "$(jget "$r" "['ok']")" = "True" ] || fail "push after an unknown ETag: $r"
+        ok "a save whose ETag stayed unknown is adopted by its bytes (never remote-exists)"
+
+        # 18 · the record 0.57.2 and earlier left behind — no id, the hash of
+        #      the account's copy: its push goes through (it was refused,
+        #      remote-exists, for good)
+        no_id
+        write_conf "#555555"
+        r=$("$EC" push)
+        [ "$(jget "$r" "['ok']")" = "True" ] || fail "a record with no id read as never synced: $r"
+        [ -n "$(rec_id)" ] || fail "the push left the record without an id"
+        ok "a record with no id but the hash of the account's copy is this machine's own"
+
+        # 19 · no ETag in the reply and ANOTHER machine saved right after:
+        #      its ETag is never taken for ours — the next push is refused,
+        #      as after any save elsewhere, not sent over it
+        write_conf "#666666"
+        nc_fault foreign_after_put ewe.conf
+        r=$("$EC" push)
+        [ "$(jget "$r" "['ok']")" = "True" ] || fail "the save itself landed: $r"
+        [ "$(rec_id)" = "" ] || fail "another machine's ETag was recorded as ours: $(cat "$SYNC")"
+        write_conf "#777777"
+        r=$("$EC" push)
+        [ "$(jget "$r" "['error']")" = "remote-newer" ] || fail "a save elsewhere right after ours must block the next push: $r"
+        curl -sf -u "$NC_AUTH" "$NC_DAV/ewe.conf" | grep -q 'saved elsewhere' || fail "the other machine's save was overwritten"
+        "$EC" push --force >/dev/null
+        ok "another machine's save right after ours is never recorded as ours"
     fi
 }
 
