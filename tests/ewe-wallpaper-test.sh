@@ -6,7 +6,8 @@
 #      from another computer's home, a dead per-display path, a display with
 #      no line of its own, a video without mpvpaper: each ends on a picture
 #      (the user's default where there is one, else the wallpaper ewe ships),
-#      never on `swaybg -c`. A valid choice is never replaced.
+#      never on `swaybg -c`. A valid choice is never replaced. A daemon that
+#      is slow to start is waited for (2026-12-28).
 #   2. packaging/ewe-setup — a fresh account gets hypr/generated/
 #      wallpapers.conf naming the shipped wallpaper, through ewe-conf and as
 #      ONE key (no full import); a file that exists is left alone; a missing
@@ -56,7 +57,12 @@ fake() {   # fake <name> [body]
 }
 mkdir -p "$SB/fakes"
 fake swaybg
-fake awww
+# awww query: the displays the daemon has. FAKE_SLOW = how many times it is
+# not there yet, FAKE_KNOWN = what it lists then (default: every display)
+fake awww '[ "$1" = query ] || exit 0
+n=$(cat "$FAKE_LOG.asked" 2>/dev/null || echo 0); echo $((n+1)) > "$FAKE_LOG.asked"
+[ "$n" -ge "${FAKE_SLOW:-0}" ] || { echo "Error: not running" >&2; exit 1; }
+for m in ${FAKE_KNOWN-${FAKE_MONITORS:-}}; do echo ": $m: 1920x1080, scale: 1, currently displaying: color: 000000"; done'
 fake awww-daemon
 fake mpvpaper
 fake pkill
@@ -93,9 +99,10 @@ ELSEWHERE="/home/someone-else/Downloads/Windows Vista Aurora Dreamscene 1080p 60
 
 OUT=""; RC=0
 wp() {   # wp [args] — run the script; OUT = what it printed, RC = its exit
-    : > "$LOG"
+    : > "$LOG"; rm -f "$LOG.asked"
     OUT="$(env -i HOME="$H" PATH="$SB/bin" XDG_RUNTIME_DIR="$SB/run" FAKE_LOG="$LOG" \
               FAKE_MONITORS="${MONITORS:-DP-1}" FAKE_RUNNING="${RUNNING:-}" \
+              FAKE_SLOW="${SLOW:-0}" ${KNOWN+FAKE_KNOWN="$KNOWN"} \
               bash "$H/.config/hypr/scripts/wallpaper.sh" "$@" 2>&1)"; RC=$?
     local i=0   # the backends are started with `&`: let their lines land
     while [ $i -lt 20 ] && [ "$(wc -l < "$LOG")" -lt "${EXPECT_LINES:-1}" ]; do
@@ -179,6 +186,25 @@ RUNNING="awww-daemon" EXPECT_LINES=0 wp
 ! called "awww img" && ! called "swaybg" && [ "$RC" = 0 ] \
     && ok "a login with the daemon already up starts nothing" \
     || no "idempotent login: $(cat "$LOG")"
+
+# 9b · a slow start: the daemon is not there the first times it is asked
+drawn() { grep -c '^awww img' "$LOG"; }
+SLOW=6 EXPECT_LINES=9 wp
+called "awww img $SHIPPED -o DP-1 --resize crop" && [ "$(drawn)" = 1 ] && [ "$RC" = 0 ] && [ -z "$OUT" ] \
+    && ok "a daemon that is slow to start is waited for, and the picture drawn once" \
+    || no "a slow daemon: [rc=$RC] [$OUT] $(cat "$LOG")"
+# …also when somebody else started it a moment ago (HyprMon's re-apply at login)
+RUNNING="awww-daemon" SLOW=6 EXPECT_LINES=8 wp --reapply
+[ "$(drawn)" = 1 ] && [ "$RC" = 0 ] && ok "…also when another run started it" || no "…started by another run: [rc=$RC] $(cat "$LOG")"
+# DP-1 is not eDP-1: the daemon has only the panel yet
+MONITORS="eDP-1 DP-1" KNOWN="eDP-1" wp --reapply
+called "awww img $SHIPPED -o eDP-1 --resize crop" && ! called "-o DP-1" && [ "$RC" = 1 ] \
+    && ok "a display the daemon does not have never holds up the others" \
+    || no "one display missing: [rc=$RC] $(cat "$LOG")"
+case "$OUT" in "error: awww DP-1: "*) ok "…and is named in the error" ;; *) no "…printed: $OUT" ;; esac
+SLOW=999 wp --reapply
+[ "$(drawn)" = 0 ] && [ "$RC" = 1 ] && [ "$(grep -c '^awww query' "$LOG")" -lt 100 ] \
+    && ok "a daemon that never comes: an error, not a wait for ever" || no "no daemon: [rc=$RC] $OUT"
 
 # 10 · no shipped wallpaper anywhere (a broken install): still never garbage
 if [ -r /usr/share/ewe/system/branding/wallpapers/ewe-dark.png ]; then

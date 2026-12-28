@@ -251,7 +251,7 @@ if [ "${#IMG[@]}" -gt 0 ]; then
     if [ "$IMGBACK" != "swaybg" ] && [ -n "$SWWW" ]; then
         if ! pgrep -f "$(basename "${SWWWD:-swww-daemon}")" >/dev/null 2>&1; then
             [ -n "$SWWWD" ] && "$SWWWD" >/dev/null 2>&1 &
-            sleep 0.4
+            sleep 0.4   # usually enough; asked any sooner, the first query below waits longer
         fi
         pkill -x swaybg 2>/dev/null   # static backend no longer owns any output
         case "$MODE" in
@@ -260,9 +260,30 @@ if [ "${#IMG[@]}" -gt 0 ]; then
             tile|center) RS=no ;;
             *) RS=crop ;;
         esac
-        for o in "${!IMG[@]}"; do
-            if [ "$o" = "*" ]; then args=(); else args=(-o "$o"); fi
-            out=$("$SWWW" img "${IMG[$o]}" "${args[@]}" --resize "$RS" 2>&1) || { echo "error: ${IMGBACK} $o: ${out:-failed}"; st=1; }
+        # The daemon takes a picture for a display only once it is up and has
+        # that display in its list. On a quick machine that is at once; on a
+        # first start from a USB stick it is seconds, and a picture sent too
+        # early is lost: the desktop stayed a flat colour (it used to be one
+        # try after 0.4 s, 2026-12-28). So ask what it lists and draw each
+        # display as it appears. "query" itself waits 0.5 s for a daemon that
+        # is not there, so 40 tries are 10 to 30 s — a limit, not a wait.
+        left=("${!IMG[@]}")
+        for ((try = 0; try < 40 && ${#left[@]} > 0; try++)); do
+            [ "$try" -eq 0 ] || sleep 0.25
+            known="$("$SWWW" query 2>/dev/null)" && [ -n "$known" ] || continue
+            known=" ${known//$'\n'/ }"   # lines read "<namespace>: DP-1: 2560x1440, …"
+            later=()
+            for o in "${left[@]}"; do
+                args=()
+                if [ "$o" != "*" ]; then
+                    case "$known" in *" $o: "*) args=(-o "$o") ;; *) later+=("$o"); continue ;; esac
+                fi
+                out=$("$SWWW" img "${IMG[$o]}" "${args[@]}" --resize "$RS" 2>&1) || { echo "error: ${IMGBACK} $o: ${out:-failed}"; st=1; }
+            done
+            left=("${later[@]}")
+        done
+        for o in "${left[@]}"; do
+            echo "error: ${IMGBACK} $o: its daemon is not ready for this display"; st=1
         done
     elif have swaybg; then
         args=()
