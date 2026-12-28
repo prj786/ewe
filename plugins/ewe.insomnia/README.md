@@ -6,8 +6,9 @@ until you ask for it.
 Keeps the screen awake and stops sleep until you turn it off. While it is
 on, the shell holds a Wayland idle inhibitor, so the idle timers never fire:
 no auto-lock, no screen blank, no auto-suspend. The lid and a manual lock
-still work. Off releases the inhibitor and normal idle behaviour resumes at
-once.
+still work, and Insomnia still holds after the lid opens again or a display
+comes and goes. Off releases the inhibitor and normal idle behaviour resumes
+at once.
 
 - A tile in Quick settings (eye open while on, eye-off while off).
 - An eye in the bar's Quick settings pill, only while on.
