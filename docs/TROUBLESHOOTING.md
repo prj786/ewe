@@ -131,6 +131,22 @@ On an older version, `systemctl --user restart ewe.service` brings Insomnia
 back until the next time the lid is closed. Test:
 `tests/ewe-insomnia-nest-test.sh`.
 
+## The desktop is a flat dark colour, with no wallpaper
+
+**Symptom.** After signing in on a slow start (the live session from a USB
+stick, a new computer's first start) the desktop is black instead of the
+wallpaper. `awww query` says `currently displaying: color: 000000`.
+
+**Cause (before ewe 0.57.5).** `wallpaper.sh` started awww's daemon, waited
+0.4 seconds and sent the picture once. A daemon that needed longer missed it,
+and nothing sent it again.
+
+**Fix.** Update: the script now asks the daemon which displays it has and draws
+each one as it appears, for up to half a minute. On an older version,
+`~/.config/hypr/scripts/wallpaper.sh --reapply` puts the wallpaper back.
+Tests: `tests/ewe-wallpaper-test.sh`, and `tests/ewe-wallpaper-nest-test.sh`
+with the real daemon started late.
+
 ## ewe Settings says the shell isn't running, but it is
 
 **Symptom.** ewe Settings says the shell isn't running (and greys out what
