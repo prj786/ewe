@@ -176,20 +176,42 @@ Scope {
     }
     Timer { id: fsProbe; interval: 150; onTriggered: { Hyprland.refreshToplevels(); fsSettle.restart() } }
     Timer { id: fsSettle; interval: 250; onTriggered: root.fsRev++ }
-    PanelWindow {
-        id: inhibitWin
-        implicitWidth: 1
-        implicitHeight: 1
-        color: "transparent"
-        visible: true
-        exclusionMode: ExclusionMode.Ignore
-        mask: Region {}
-        WlrLayershell.namespace: "quickshell:saver-inhibit"
-        WlrLayershell.layer: WlrLayer.Background
-        anchors { top: true; left: true }
-        IdleInhibitor {
-            window: inhibitWin
-            enabled: root.mediaPlaying || root.fullscreenFocused || root.callActive
+    // One surface per output, made and dropped with it: Hyprland closes a layer
+    // surface for good when its output goes, so a single one bound to the first
+    // screen held nothing after the lid shut on a dock or a monitor left — a
+    // call or a film then dimmed and locked (2026-12-28, with the Insomnia
+    // add-on's own surface).
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: inhibitWin
+            required property var modelData
+            screen: modelData
+            implicitWidth: 1
+            implicitHeight: 1
+            color: "transparent"
+            visible: true
+            exclusionMode: ExclusionMode.Ignore
+            mask: Region {}
+            WlrLayershell.namespace: "quickshell:saver-inhibit"
+            WlrLayershell.layer: WlrLayer.Background
+            anchors { top: true; left: true }
+            // Hyprland (0.57) counts an inhibitor only when its surface is
+            // already mapped as the inhibitor is made, and never looks again:
+            // wait for the first drawn frame and a second more.
+            property bool shown: false
+            Connections {
+                target: inhibitWin.contentItem.Window.window
+                enabled: !inhibitWin.shown
+                function onFrameSwapped() { if (!settle.running) settle.start() }
+            }
+            Timer { id: settle; interval: 1000; onTriggered: inhibitWin.shown = true }
+
+            IdleInhibitor {
+                window: inhibitWin
+                enabled: inhibitWin.shown && (root.mediaPlaying || root.fullscreenFocused || root.callActive)
+            }
         }
     }
 

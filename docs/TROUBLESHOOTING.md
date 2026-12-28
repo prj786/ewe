@@ -108,6 +108,29 @@ older version, once: `ewe-conf push --force`. That is safe while
 last save. Check with `ewe-conf sync-status`: `conflict` should be `null`
 and `in_sync` true.
 
+## Insomnia is on, but the screen still goes off after the lid was closed
+
+**Symptom.** With Insomnia on, the lid is closed and opened again (or a
+display is unplugged and plugged back). The bar still says Insomnia is on,
+yet the computer dims, locks and sleeps as if it were off. Turning it off and
+on again changes nothing; only restarting the shell does.
+
+**Cause (before ewe 0.57.4, Insomnia 1.0.3).** Insomnia holds the idle clock
+with an inhibitor that sits on a small invisible surface. That surface was on
+one display. When the display goes, Hyprland closes the surface for good, and
+nothing made another. The shell's own hold (music, a call, fullscreen) had the
+same weakness.
+
+Hyprland 0.57 adds a second trap: it looks at an inhibitor when it is made or
+removed, and skips one whose surface is not on screen yet. An inhibitor made
+together with its surface therefore holds nothing.
+
+**Fix.** Update (0.57.4 keeps one surface per display, made again when the
+display returns, and makes the inhibitor only after the surface is drawn).
+On an older version, `systemctl --user restart ewe.service` brings Insomnia
+back until the next time the lid is closed. Test:
+`tests/ewe-insomnia-nest-test.sh`.
+
 ## ewe Settings says the shell isn't running, but it is
 
 **Symptom.** ewe Settings says the shell isn't running (and greys out what

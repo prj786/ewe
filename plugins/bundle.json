@@ -33,8 +33,8 @@
       "repo": "https://github.com/prj786/ewe-plugin-insomnia",
       "default": false,
       "migrate": true,
-      "commit": "a54a07d71c27ca5f1c00ae8e9a0784e46ba969d5",
-      "version": "1.0.2"
+      "commit": "c32e45b798822bbbe67de087bb50f403a6887081",
+      "version": "1.0.3"
     },
     "ewe.mail": {
       "repo": "https://github.com/prj786/ewe-plugin-mail",
