@@ -15,7 +15,7 @@ import Quickshell.Hyprland
 //            barMerged · barMergedSize · barSlot(screen)
 //   call     toast() · openQuickSettings() · closeQuickSettings() ·
 //            openSettings() · openStore() · launch() · focusApp() ·
-//            entryForClass() · iconForClass() ·
+//            entryForClass() · iconForClass() · appIconPath() · iconPath() · themedIcon() ·
 //            toggleOverview() · registerAction() · runAction() ·
 //            setBottomInset() · anchorFor() · screenPoint() · setActive() · isActive() ·
 //            setPinned() · setDockItemShown() · dockItemShown() · closePopups()
@@ -197,6 +197,12 @@ QtObject {
     // an app's Icon= value → an image source, icons installed after the shell
     // started included (0.55); `fallback` as for iconForClass
     function appIconPath(name, fallback) { return Globals.appIconPath(name, fallback) }
+    // any other themed icon — a folder, a file type, a device — in the
+    // scheme's colours (0.58); `fallback`: another name, or `true` = ""
+    function iconPath(name, fallback) { return Globals.iconPath(name, fallback) }
+    // only the painted file, "" when there is none: a dock button asks for
+    // its plugin's id ("ewe.places") and keeps its line glyph without one
+    function themedIcon(name) { return Globals.themedIcon(name) }
 
     // Actions: a plugin registers a named function (manifest dockItem.action
     // names one); the dock — or any other plugin — runs it with an anchor.

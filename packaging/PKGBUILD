@@ -37,8 +37,8 @@ license=('GPL-2.0-only')
 # unpinned virtual is claimed by whichever provider a DEEP dependency reaches
 # first — that is exactly how a fresh `pacman -S ewe` once resolved jack2
 # AND pipewire-jack into the same transaction (unresolvable conflict).
-# reversal/mocu are served from the [ewe] repo (ewe-repo pkgbuilds/);
-# phase 20's source install is only the non-repo fallback.
+# mocu is served from the [ewe] repo (ewe-repo pkgbuilds/); phase 20's source
+# install is only the non-repo fallback.
 depends=('pipewire-jack'            # claims 'jack' before ffmpeg/mpv/portaudio ask
          'vulkan-swrast'            # claims 'vulkan-driver' before zed asks — unpinned, pacman took
                                     # nvidia-utils (1 GB, blacklists nouveau) on EVERY machine: the
@@ -56,7 +56,11 @@ depends=('pipewire-jack'            # claims 'jack' before ffmpeg/mpv/portaudio 
                                     # 0.49): a folder per app eep installed, a card for every app
                                     # already installed. eep's package makes the folder; an older eep
                                     # still uses ~/Applications. Pulls extra/nix. Served from [ewe]
-         'reversal-icon-theme' 'mocu-cursor-theme'
+         'papirus-icon-theme'       # the icons' drawings (0.58): bin/ewe-icons paints them in the
+                                    # scheme's colours. Named on purpose — never let it in as some
+                                    # package's icon-theme provider. It took over from
+                                    # reversal-icon-theme, which only had 12 fixed folder colours
+         'mocu-cursor-theme'
          'python')   # ewe-conf; + the lists, appended in package()
 # The IPsec backend moved from strongswan to libreswan (packages/aur.list —
 # strongSwan 6.1 has no IKEv1, L2TP/IPsec needs it). The two conflict, and
@@ -96,7 +100,7 @@ package() {
     # The payload: everything a user-side deploy or a system setup needs.
     # (.claude/.github are dev tooling; dist/ is build output and untracked.)
     install -d "$pkgdir/usr/share/ewe"
-    cp -a dotfiles systemd system packages phases lib templates docs bin plugins \
+    cp -a dotfiles systemd system packages phases lib templates docs bin plugins icons \
           install.sh update.sh uninstall.sh VERSION VERSIONS README.md LICENSE \
           "$pkgdir/usr/share/ewe/"
 
@@ -110,6 +114,8 @@ package() {
     # the ONE writer of what the look is (ewe.conf [desktop.theme] -> the shell's
     # theme-tokens.json + the apps' tokens.css)
     install -Dm755 bin/ewe-theme "$pkgdir/usr/bin/ewe-theme"
+    # the icons in those colours (reads icons/ in the payload for ewe's own)
+    install -Dm755 bin/ewe-icons "$pkgdir/usr/bin/ewe-icons"
     install -Dm755 bin/ewe-caldav "$pkgdir/usr/bin/ewe-caldav"
     install -Dm755 bin/ewe-mail "$pkgdir/usr/bin/ewe-mail"
     install -Dm755 bin/ewe-files "$pkgdir/usr/bin/ewe-files"

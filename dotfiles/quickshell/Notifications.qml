@@ -295,8 +295,8 @@ Scope {
                                             source: {
                                                 var n = groupItem.latest
                                                 if (groupItem.phone) return groupItem.phone.icon
-                                                if (n.appIcon && n.appIcon != "") return Quickshell.iconPath(n.appIcon, "dialog-information")
-                                                return Quickshell.iconPath("dialog-information")
+                                                if (n.appIcon && n.appIcon != "") return Globals.iconPath(n.appIcon, "dialog-information")
+                                                return Globals.iconPath("dialog-information")
                                             }
                                         }
                                     }

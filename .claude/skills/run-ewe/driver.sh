@@ -72,6 +72,7 @@ export AQ_DRM_DEVICES="${AQ_DRM_DEVICES:-/dev/dri/renderD128}"
 # the nested shell tests THIS checkout's ewe-plugin, not the installed one
 # (PluginHost.qml honours the override); reads real ~/.config/ewe/plugins
 export EWE_PLUGIN_TOOL="${EWE_PLUGIN_TOOL:-$REPO/bin/ewe-plugin}"
+export EWE_ICONS_TOOL="${EWE_ICONS_TOOL:-$REPO/bin/ewe-icons}"
 # Every ewe-plugin call the driver makes goes through here: the sandbox HOME
 # (sandbox_env, set by the caller) and NEVER the host's compositor. The tool's
 # keybind writer runs `hyprctl reload` against $HYPRLAND_INSTANCE_SIGNATURE and
@@ -142,6 +143,10 @@ sandbox_prepare() {
   ( sandbox_env
     "$REPO/bin/ewe-theme" build --json "$XDG_CONFIG_HOME/quickshell/theme-tokens.json" --css /dev/null >"$WORK/theme.log" 2>&1
   ) || die "ewe-theme build failed — see $WORK/theme.log"
+  # the app, folder and file icons in the sandbox scheme's colours (needs
+  # papirus-icon-theme; EWE_ICON_BASE=<dir holding Papirus/> points at an
+  # unpacked copy). Without it the shell falls back to the live icon theme.
+  ( sandbox_env; "$REPO/bin/ewe-icons" build >"$WORK/icons.log" 2>&1 )
   # HS_PLUGINS=1: install every add-on this checkout's payload carries
   # (plugins/ + bundle.json) into the sandbox — `seed` alone puts in only
   # the bundle's defaults (none since 0.25), so each id is `install`ed, which

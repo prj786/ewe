@@ -151,10 +151,10 @@ Scope {
         var dot = name.lastIndexOf(".")
         var ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : ""
         var mime = root.extMime[ext] || ""
-        var p = mime !== "" ? Quickshell.iconPath(mime.replace("/", "-"), true) : ""
+        var p = mime !== "" ? Globals.iconPath(mime.replace("/", "-"), true) : ""
         if (p === "") {
             var major = mime.split("/")[0]
-            p = Quickshell.iconPath(["audio", "video", "image", "text", "font"].indexOf(major) >= 0
+            p = Globals.iconPath(["audio", "video", "image", "text", "font"].indexOf(major) >= 0
                                     ? major + "-x-generic" : "text-x-generic", "text-x-generic")
         }
         return p
@@ -180,7 +180,7 @@ Scope {
                     var dir = path.slice(0, slash)
                     var disp = (root.home && dir.indexOf(root.home) === 0) ? "~" + dir.slice(root.home.length) : dir
                     arr.push({ type: "file", isDir: isDir, path: path, name: nm, sub: disp,
-                               iconSource: isDir ? Quickshell.iconPath("folder", "folder") : root.fileIcon(nm) })
+                               iconSource: isDir ? Globals.iconPath("folder", "folder") : root.fileIcon(nm) })
                 }
                 // basename-prefix matches first, then shortest name
                 arr.sort(function (a, b) {
@@ -259,7 +259,7 @@ Scope {
         var a = root.appResults
         var hasQuery = root.query.trim().length > 0
         var acts = root.matchActions(root.query.trim())
-        for (var ai = 0; ai < acts.length; ai++) out.push({ type: "action", name: acts[ai].name, sub: acts[ai].sub, iconSource: Quickshell.iconPath(acts[ai].ic, "preferences-system"), run: acts[ai].run })
+        for (var ai = 0; ai < acts.length; ai++) out.push({ type: "action", name: acts[ai].name, sub: acts[ai].sub, iconSource: Globals.iconPath(acts[ai].ic, "preferences-system"), run: acts[ai].run })
         var capA = hasQuery ? Math.min(a.length, 6) : a.length   // leave room for files
         for (var i = 0; i < capA; i++) {
             var e = a[i]
@@ -526,7 +526,7 @@ Scope {
                                     width: Theme.icon2xl; height: Theme.icon2xl
                                     sourceSize.width: 2 * Theme.icon2xl; sourceSize.height: 2 * Theme.icon2xl
                                     mipmap: true
-                                    source: row.modelData.iconSource || Quickshell.iconPath("application-x-executable")
+                                    source: row.modelData.iconSource || Globals.iconPath("application-x-executable")
                                 }
                                 // name and line beside the icon, both stopping
                                 // short of the Enter key and set from the icon

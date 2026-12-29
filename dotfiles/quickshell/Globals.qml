@@ -30,7 +30,7 @@ QtObject {
     // Project version — the shell's runtime copy. Keep in sync with the repo-root
     // VERSION file (the canonical source used for git tags / releases). Semver, with
     // an -alpha/-beta pre-release suffix until the first stable cut.
-    readonly property string version: "0.57.5-beta"
+    readonly property string version: "0.58.0-beta"
 
     // ── event sounds (GNOME-style; the freedesktop sound theme, one toggle) ──
     // playSound("message-new-instant") etc — names are theme event ids from
@@ -379,14 +379,67 @@ QtObject {
     function appIconPath(name, fallback) {
         var n = String(name || "")
         if (n !== "") {
-            var p = Quickshell.iconPath(n, true)
+            var p = g.themedIcon(n)
+            if (p !== "") return p
+            p = Quickshell.iconPath(n, true)
             if (p !== "") return p
             if (n.charAt(0) === "/") return "file://" + n
             var f = g.appIcons[n]
             if (f) return "file://" + f
         }
         if (fallback === true) return ""
-        return Quickshell.iconPath(String(fallback === undefined || fallback === null ? "application-x-executable" : fallback))
+        return g.iconPath(String(fallback === undefined || fallback === null ? "application-x-executable" : fallback))
+    }
+    // ── Icons in the scheme's colours (bin/ewe-icons, decision 107) ─────────
+    // Papirus painted in the active scheme, in $XDG_DATA_HOME/icons/Ewe-<hash>.
+    // The shell draws the FILES: Qt reads an icon theme once per process, and
+    // a new scheme is a new folder — so a new path, and every Image reloads by
+    // itself. icon-theme.json says where they are; whoever paints them
+    // (colorscheme.sh on a scheme or accent change, _iconProc here for an app
+    // that was just installed) replaces that file and the shell follows.
+    property var iconTheme: ({ dir: "", apps: ({}), kinds: ({}) })
+    property FileView _iconState: FileView {
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/icon-theme.json"
+        blockLoading: true      // the first frame already has them
+        watchChanges: true
+        printErrors: false
+        onFileChanged: this.reload()
+        onLoaded: {
+            try {
+                var j = JSON.parse(this.text())
+                if (!j || !j.dir) return
+                var kinds = {}, ctx = ["status", "devices", "mimetypes", "places"]
+                for (var c = 0; c < ctx.length; c++) {
+                    var names = j[ctx[c]] || []
+                    for (var i = 0; i < names.length; i++) kinds[names[i]] = ctx[c]
+                }
+                g.iconTheme = { dir: String(j.dir), apps: j.apps || {}, kinds: kinds }
+            } catch (e) {}
+        }
+    }
+    property Process _iconProc: Process {
+        running: true
+        command: [Quickshell.env("EWE_ICONS_TOOL") || g.eweConf.replace(/ewe-conf$/, "ewe-icons"), "build"]
+    }
+    // the painted file for an icon name (an app's Icon= value, a folder, a
+    // file type, a dock button's "ewe.…"), "" when there is none
+    function themedIcon(name) {
+        var t = g.iconTheme, n = String(name || "")
+        if (t.dir === "" || n === "") return ""
+        if (Object.prototype.hasOwnProperty.call(t.apps, n)) return "file://" + t.dir + "/64x64/apps/" + encodeURIComponent(t.apps[n]) + ".svg"
+        if (Object.prototype.hasOwnProperty.call(t.kinds, n)) return "file://" + t.dir + "/64x64/" + t.kinds[n] + "/" + encodeURIComponent(n) + ".svg"
+        return ""
+    }
+    // Quickshell.iconPath with the painted icons first; use this for any
+    // themed icon in the shell. `fallback`: another name, or `true` = ""
+    // when there is no such icon.
+    function iconPath(name, fallback) {
+        var p = g.themedIcon(name)
+        if (p !== "") return p
+        if (fallback === undefined) return Quickshell.iconPath(String(name))
+        p = Quickshell.iconPath(String(name), true)
+        if (p !== "" || fallback === true) return p
+        return g.themedIcon(fallback) || Quickshell.iconPath(String(fallback))
     }
     function englishName(e) {
         var id = e && e.id ? String(e.id).replace(/\.desktop$/, "") : ""
@@ -405,7 +458,13 @@ QtObject {
             }
         }
     }
-    property Timer _deTimer: Timer { interval: 1500; onTriggered: if (!g._deProc.running) g._deProc.running = true }
+    property Timer _deTimer: Timer {
+        interval: 1500
+        onTriggered: {
+            if (!g._deProc.running) g._deProc.running = true
+            if (!g._iconProc.running) g._iconProc.running = true
+        }
+    }
     property Connections _deWatch: Connections {
         target: DesktopEntries.applications
         function onValuesChanged() { g._deTimer.restart() }
@@ -466,7 +525,7 @@ QtObject {
         var e = g.entryForClass(c)
         if (e && e.icon) return g.appIconPath(e.icon, fb)
         if (c !== "") return g.appIconPath(c, fb)
-        return fb === true ? "" : Quickshell.iconPath(String(fb))
+        return fb === true ? "" : g.iconPath(String(fb))
     }
 
     property Process _standaloneProbe: Process {

@@ -149,12 +149,16 @@ Scope {
         if (e.status === "interrupted") return "Failed"
         return dl.size(e.total || e.received) + " · " + dl.ago(e.ended || e.started)
     }
+    // the file type's icon, in the scheme's colours where the shell paints them (ewe 0.58)
+    function themeIcon(name, fallback) {
+        return ("iconPath" in Shell) ? Shell.iconPath(name, fallback) : Quickshell.iconPath(name, fallback)
+    }
     function iconFor(e) {
         var mime = String(e.mime || "")
-        var p = mime !== "" ? Quickshell.iconPath(mime.replace("/", "-"), true) : ""
+        var p = mime !== "" ? dl.themeIcon(mime.replace("/", "-"), true) : ""
         if (p === "") {
             var major = mime.split("/")[0]
-            p = Quickshell.iconPath(["audio", "video", "image", "text", "font"].indexOf(major) >= 0
+            p = dl.themeIcon(["audio", "video", "image", "text", "font"].indexOf(major) >= 0
                                     ? major + "-x-generic" : "text-x-generic", "text-x-generic")
         }
         return p

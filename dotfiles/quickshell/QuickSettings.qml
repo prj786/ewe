@@ -394,8 +394,8 @@ Scope {
     }
     function noteIcon(n) {
         if (n.image && n.image != "") return n.image
-        if (n.appIcon && n.appIcon != "") return Quickshell.iconPath(n.appIcon, "dialog-information")
-        return Quickshell.iconPath("dialog-information")
+        if (n.appIcon && n.appIcon != "") return Globals.iconPath(n.appIcon, "dialog-information")
+        return Globals.iconPath("dialog-information")
     }
     function dismissAllOf(items) {
         var v = items.slice()
@@ -926,8 +926,8 @@ Scope {
                                             fillMode: nGroup.phone ? Image.PreserveAspectCrop : Image.PreserveAspectFit
                                             source: nGroup.phone ? nGroup.phone.icon
                                                   : (nGroup.latest && nGroup.latest.appIcon && nGroup.latest.appIcon != "")
-                                                    ? Quickshell.iconPath(nGroup.latest.appIcon, "dialog-information")
-                                                    : Quickshell.iconPath("dialog-information")
+                                                    ? Globals.iconPath(nGroup.latest.appIcon, "dialog-information")
+                                                    : Globals.iconPath("dialog-information")
                                         }
                                     }
                                     TextCaption {

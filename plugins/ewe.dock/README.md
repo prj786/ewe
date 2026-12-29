@@ -59,6 +59,17 @@ half of one full-width taskbar (see *In the merged bar*):
   too; ewe 0.57.1 retired that browser, and its record, left in the home
   folder, would have shown old rows. "Clear" is a local mark in
   `~/.local/state/ewe/dock-downloads.json`, never ewe.conf.
+- **Icons in the scheme's colours** (1.9.0, ewe 0.58) — the buttons are
+  drawn, not line glyphs: the sheep on a tile, Overview, Komble's shop, a
+  folder for Places and one for Downloads, and whatever icon a plugin's
+  button has. ewe's `ewe-icons` paints them, and every app's icon, in the
+  colours of the scheme and the accent; another scheme repaints the dock
+  while it runs. The dock asks `Shell.themedIcon(<name or plugin id>)`: no
+  answer (an older shell, no `papirus-icon-theme`, a plugin ewe has no
+  drawing for) and the line glyph stands in, as before. Window icons are one
+  step larger (20 / 24 / 32px), and the focused window has a lit ground with
+  an accent bar under its icon: on the solid accent tile it had, a folder in
+  the accent could not be seen.
 - **App icons** (1.7.1) — the pinned-apps popup asks the shell for an
   app's icon (`Shell.appIconPath`, ewe 0.55), so an app installed while the
   shell runs shows its own icon, not a generic one: Qt reads the icon

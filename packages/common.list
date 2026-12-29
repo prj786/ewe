@@ -188,6 +188,7 @@ socat
 # ── theming (GTK primary) + fonts ────────────────────────────────────────────
 adw-gtk-theme
 gnome-themes-extra
+papirus-icon-theme       # the icons' drawings — ewe-icons paints them in the scheme's colours (0.58)
 # GTK is the primary toolkit now, so theming flows through adw-gtk3 + gsettings.
 # qt6ct just gives a dark Fusion palette to any stray Qt app you install (the shell
 # itself is Quickshell/Qt but themed by Theme.qml). No more plasma-integration / kde

@@ -160,8 +160,11 @@ applied by `dotfiles/quickshell/scripts/colorscheme.sh` and changed live in
 - **Qt** — `qt6ct`/`qt5ct` write a **Fusion** palette from the scheme
   (`QT_QPA_PLATFORMTHEME=qt6ct`) so any stray Qt app matches, dark or light. A
   `kdeglobals` fallback covers any KDE app added later. No `plasma-integration`.
-- **Icons** — **Reversal**, auto-matched to the accent by hue (its light
-  variant on a light scheme).
+- **Icons** — **Papirus**, painted in the scheme's own colours by
+  `ewe-icons`: every red is the scheme's red, every grey its grey, and folders
+  wear the accent. ewe's own apps and the dock's buttons are drawn in the same
+  style (`icons/`). An app Papirus does not know keeps its own icon. The top
+  bar keeps its line glyphs.
 - **Apps** — kitty, Zed, mpv (video wallpapers), ewe Web, Helium (while installed); ewe's own apps read theme-tokens.json themselves
   and ewe's own apps (ewe Settings, Komble, ewe Sync) take the scheme too; Zed switches to a light theme with
   the scheme's own syntax colours. The lock screen stays Ewe Dark over the
@@ -754,7 +757,8 @@ lib/      log.sh detect.sh pkg.sh deploy.sh
 packages/ common.list  aur.list  gaming.list  dev.list
 phases/   00…90
 dotfiles/ hypr/  quickshell/      ← the actual configs, symlinked into ~/.config
-bin/      ewe-conf ewe-theme ewe-plugin … ← the CLI tools (also /usr/bin via the package)
+bin/      ewe-conf ewe-theme ewe-icons ewe-plugin … ← the CLI tools (also /usr/bin via the package)
+icons/    apps/                   ← ewe's own app and dock icons, painted by ewe-icons
 systemd/  hyprland-session.target ← the portal-activation fix
 system/   greetd/ branding/ …     ← installed to /etc (+ the ewe logos)
 templates/hyprland-de.desktop.in  ← rendered into the wayland-sessions dir
