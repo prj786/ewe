@@ -1,29 +1,14 @@
 #!/usr/bin/env bash
 # phase 20 — install the official-repo set (pacman), the AUR set (helper), then
-# the two upstream themes that aren't reliably packaged (built from source,
-# system-wide, so the accent icons + cursor always land — no silent AUR skips).
+# the cursor theme that isn't reliably packaged (built from source, system-wide,
+# so it always lands — no silent AUR skips). The icons need nothing here: they
+# are papirus-icon-theme (packages/common.list), painted per user by ewe-icons.
 
-# Reversal icon theme (all accent variants) + Mocu cursor → /usr/share/icons.
-# System-wide so every user AND the greeter see them. Loud on failure; idempotent.
+# Mocu cursor → /usr/share/icons.
+# System-wide so every user AND the greeter see it. Loud on failure; idempotent.
 _install_themes() {
-    command -v git >/dev/null 2>&1 || { warn "git missing — cannot install icon/cursor themes"; return 0; }
+    command -v git >/dev/null 2>&1 || { warn "git missing — cannot install the cursor theme"; return 0; }
     local d
-
-    # ── Reversal icon theme: sudo ./install.sh -d /usr/share/icons -t all ──
-    if [ -d /usr/share/icons/Reversal-blue-dark ]; then
-        ok "Reversal icon theme already installed"
-    else
-        info "installing Reversal icon theme (all accent variants → /usr/share/icons)…"
-        d="$(mktemp -d)"
-        if git clone --depth 1 https://github.com/yeyushengfan258/Reversal-icon-theme.git "$d/rev"; then
-            ( cd "$d/rev" && sudo_run bash ./install.sh -d /usr/share/icons -t all ) \
-                && ok "Reversal icon theme installed" \
-                || warn "Reversal install.sh FAILED — icons fall back to the theme defaults (hicolor)."
-        else
-            warn "Reversal clone failed (network?) — icons fall back to the theme defaults (hicolor)."
-        fi
-        rm -rf "$d"
-    fi
 
     # ── Mocu cursor: build (rsvg-convert/xcursorgen/xmlstarlet) then copy dist/* ──
     if [ -d /usr/share/icons/Mocu-White-Right ]; then
@@ -71,7 +56,7 @@ phase_packages() {
         off=("${keep[@]}")
     fi
 
-    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 8 first-party apps (Komble, ewe Settings, ewe Sync, ewe Cast, ewe Web, ewe Apps, ewe Mail, eep) + 2 source themes (Reversal, Mocu)"
+    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 8 first-party apps (Komble, ewe Settings, ewe Sync, ewe Cast, ewe Web, ewe Apps, ewe Mail, eep) + 1 source theme (Mocu)"
     [ "${DEV:-0}" = "1" ] && info "+ ${#dev[@]} optional dev packages (--dev)"
     [ "${GAMING:-0}" = "1" ] && info "+ ${#game[@]} optional gaming packages (--gaming)"
     if [ "${DRY_RUN:-0}" = "1" ]; then
@@ -79,7 +64,7 @@ phase_packages() {
         printf '%s   aur:%s    %s\n' "$C_DIM" "$C_0" "${aur[*]}"
         [ "${DEV:-0}" = "1" ] && printf '%s   dev:%s    %s\n' "$C_DIM" "$C_0" "${dev[*]}"
         [ "${GAMING:-0}" = "1" ] && printf '%s   gaming:%s %s\n' "$C_DIM" "$C_0" "${game[*]}"
-        printf '%s   source:%s Reversal-icon-theme (all variants), mocu-xcursor → /usr/share/icons\n' "$C_DIM" "$C_0"
+        printf '%s   source:%s mocu-xcursor → /usr/share/icons\n' "$C_DIM" "$C_0"
         printf '%s   releases:%s komble-arch (the software manager), ewe-settings (ewe Settings), ewe-sync (ewe Sync, the account app), ewe-cast (ewe Cast, the casting daemon), ewe-mail (ewe Mail), eep (apps, one card each) — prebuilt GitHub release, source-build fallback\n' "$C_DIM" "$C_0"
         printf '%s   patched:%s %s — official packages rebuilt with not-yet-released upstream fixes (packages/patched/*, self-retiring)\n' "$C_DIM" "$C_0" "$(ls "$DOTREPO/packages/patched" 2>/dev/null | tr '\n' ' ')"
         return 0

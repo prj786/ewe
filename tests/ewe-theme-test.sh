@@ -591,7 +591,7 @@ sh dotfiles/quickshell/scripts/colorscheme.sh dark eeb407 >/dev/null 2>&1 || tru
 ZJ="$SB/cfg/zed/themes/ewe.json"
 check "ewe-light: Zed is a light theme with the scheme's syntax hues" "python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))[\"themes\"][0]; st=t[\"style\"]; assert t[\"appearance\"]==\"light\" and st[\"syntax\"][\"keyword\"][\"color\"]==\"#814a8d\" and st[\"syntax\"][\"string\"][\"color\"]==\"#047554\"' '$ZJ' && ! grep -qi '636366\\|fb4934\\|fabd2f' '$ZJ'"
 check "ewe-light: zathura's status line is no dark-only grey; Helium's frame is light" "! grep -q aeaeb2 '$SB/cfg/zathura/flock-colors' && python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))[\"theme\"][\"colors\"]; assert min(c[\"frame\"])>200 and max(c[\"tab_text\"])<80' '$SB/state/ewe/helium/theme/manifest.json'"
-check "ewe-light: GTK light, light icons, prefer-light" "grep -q 'gtk-application-prefer-dark-theme=0' '$SB/cfg/gtk-3.0/settings.ini' && grep -q 'gtk-icon-theme-name=Reversal-orange$' '$SB/cfg/gtk-3.0/settings.ini'"
+check "ewe-light: GTK light, light icons, prefer-light" "grep -q 'gtk-application-prefer-dark-theme=0' '$SB/cfg/gtk-3.0/settings.ini' && grep -qE 'gtk-icon-theme-name=(Ewe-[0-9a-f]{8}|Papirus-Light)$' '$SB/cfg/gtk-3.0/settings.ini'"
 $T scheme --no-hooks apply ewe-dark >/dev/null
 $T build --css /dev/null >/dev/null
 sh dotfiles/quickshell/scripts/colorscheme.sh dark eeb407 >/dev/null 2>&1 || true

@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+"""ewe-icons — app, folder and file icons in the active scheme's colours.
+
+Papirus (extra/papirus-icon-theme) is the drawing, the scheme is the paint.
+Every colour of an icon is moved, in OKLCH, onto the scheme's own: a red to
+the scheme's red, a grey onto its neutral ramp, a folder to the accent. The
+lightness steps inside an icon stay, so a drawing keeps its depth and an app
+stays recognisable. ewe's own apps are drawn in the same style in icons/ and
+painted the same way.
+
+What is written is a small icon theme, not a copy of Papirus:
+
+    $XDG_DATA_HOME/icons/Ewe-<hash>/<size>x<size>/{apps,places,mimetypes,devices}
+
+with the folders, the file types and only the APPS THIS COMPUTER HAS; every
+other name is inherited from Papirus. <hash> covers everything the colours
+depend on, so a new scheme is a new theme NAME — GTK, Qt and libewe all
+notice a name, none of them reliably notices new files under an old one.
+
+    ewe-icons build      write the theme if it is not there yet, add icons of
+                         newly installed apps, print where it is
+    ewe-icons show       what is in use now
+
+$XDG_CONFIG_HOME/quickshell/icon-theme.json tells the shell the same (it
+draws the files directly: Qt reads an icon theme once per process).
+
+One JSON line on stdout, exit 0 always (Rule 5). Stdlib only.
+"""
+import argparse
+import fcntl
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import math
+import os
+import re
+import shutil
+import sys
+import tempfile
+
+ENGINE = 1              # raise when the colours or the layout below change
+BASE = "Papirus"
+NAME = re.compile(r"^Ewe-[0-9a-f]{8}$")
+MARK = ".ewe-icons"     # in every folder written here: only those are ever removed
+# size of the drawing -> the sizes it is used for. Papirus redraws an icon for
+# each of these, so small ones stay crisp instead of being scaled down.
+SIZES = {16: (8, 20), 24: (21, 28), 32: (29, 40), 48: (41, 56), 64: (57, 512)}
+# at 16 Papirus draws these as flat one-colour glyphs (for a panel): the next
+# drawing up keeps a folder a folder in a list
+SMALL = {"places": 22, "devices": 24}
+
+
+def drawn(context, size):
+    """the size of Papirus's drawing used for `size`"""
+    return SMALL.get(context, size) if size == 16 else size
+
+
+CONTEXTS = {"apps": "Applications", "places": "Places", "mimetypes": "MimeTypes", "devices": "Devices",
+            "status": "Status"}
+STATUS = ("dialog-information", "dialog-warning", "dialog-error", "dialog-question")   # a notification's own
+# names the shell and the apps ask for that no desktop entry names
+GENERIC = ("application-x-executable", "system-file-manager", "utilities-terminal", "web-browser",
+           "preferences-system", "multimedia-audio-player", "multimedia-video-player", "internet-mail",
+           "accessories-text-editor", "applications-games", "system-software-install", "help-about")
+# the dock's own buttons: named after the plugin that owns them, drawn by a folder of Papirus
+DOCK = {"ewe.places": "folder-favorites", "ewe.downloads": "folder-download"}
+# a dock button that opens an app wears the app's icon
+ALIAS = {"ewe.phone": "io.github.prj786.ewe-mobile", "ewe.store": "komble", "ewe.media": "multimedia-audio-player"}
+
+HOME = os.path.expanduser("~")
+
+
+def env_dir(var, default):
+    v = os.environ.get(var, "")
+    return v if os.path.isabs(v) else default
+
+
+DATA = env_dir("XDG_DATA_HOME", os.path.join(HOME, ".local", "share"))
+CONFIG = env_dir("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
+QS = os.path.join(CONFIG, "quickshell")
+TOKENS = os.path.join(QS, "theme-tokens.json")
+STATE = os.path.join(QS, "icon-theme.json")
+ICONS = os.path.join(DATA, "icons")
+
+
+def data_dirs():
+    out = []
+    for d in [DATA] + (os.environ.get("XDG_DATA_DIRS", "") or "/usr/local/share:/usr/share").split(":"):
+        if os.path.isabs(d) and os.path.normpath(d) not in out:
+            out.append(os.path.normpath(d))
+    return out
+
+
+def load_theme():
+    """bin/ewe-theme as a module: the one place ewe's colour math lives"""
+    here = os.path.dirname(os.path.realpath(__file__))
+    path = next((p for p in (os.path.join(here, "ewe-theme"), "/usr/bin/ewe-theme") if os.path.isfile(p)), None)
+    if not path:
+        raise RuntimeError("ewe-theme not found")
+    sys.dont_write_bytecode = True
+    loader = importlib.machinery.SourceFileLoader("ewe_theme", path)
+    mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("ewe_theme", loader))
+    loader.exec_module(mod)
+    return mod
+
+
+def art_dir():
+    """ewe's own drawings: beside this checkout / payload, else the package's"""
+    here = os.path.dirname(os.path.realpath(__file__))
+    for d in (os.environ.get("EWE_ICON_ART", ""), os.path.join(here, "..", "icons"),
+              os.path.join(DATA, "ewe", "icons"), "/usr/share/ewe/icons"):
+        if d and os.path.isdir(os.path.join(d, "apps")):
+            return os.path.normpath(d)
+    return ""
+
+
+def base_dir():
+    for d in [os.environ.get("EWE_ICON_BASE", "")] + [os.path.join(d, "icons") for d in data_dirs()]:
+        if d and os.path.isfile(os.path.join(d, BASE, "index.theme")):
+            return os.path.join(d, BASE)
+    return ""
+
+
+# ═══ the paint ════════════════════════════════════════════════════════════
+# Where Papirus puts each hue (degrees, OKLCH lightness): a scheme colour that
+# is lighter or darker than that takes the icon's shades along with it.
+REFERENCE = ((20, 60), (50, 70), (90, 85), (145, 66), (195, 72), (250, 62), (295, 52), (345, 60), (380, 60))
+HUE, CHROMA, LIGHT = 0.9, 0.9, 0.45     # how far each goes toward the scheme's colour
+GREY = 0.035                            # below this chroma a colour is a neutral
+FOLDER = "#5294e2"                      # Papirus's folder front …
+FAMILY = (FOLDER, "#4877b1", "#1d344f")  # … its back and the glyph on it: these wear the accent
+COLOUR = re.compile(r"((?:fill|stroke|stop-color|flood-color|(?<![-\w])color)\s*[:=]\s*[\"']?\s*)(#[0-9a-fA-F]{3,8})\b")
+
+
+def turn(a, b):
+    """the short way from hue b to hue a, in degrees"""
+    return (a - b + 180) % 360 - 180
+
+
+class Paint:
+    def __init__(self, theme, palette, accent):
+        self.t = theme
+        lch = theme.oklch
+        self.slots = [c for c in (lch(palette[k]) for k in
+                                  ("base08", "base09", "base0A", "base0B", "base0C", "base0D", "base0E")
+                                  if palette.get(k)) if c[1] > 0.02]
+        self.accent = lch(accent)
+        ramp = sorted(lch(palette["base0%d" % i]) for i in range(8) if palette.get("base0%d" % i))
+        self.ramp = [(L, C * math.cos(math.radians(h)), C * math.sin(math.radians(h))) for L, C, h in ramp]
+        self.seen = {}
+
+    @staticmethod
+    def reference(h):
+        h = h + 360 if h < REFERENCE[0][0] else h
+        for (a, x), (b, y) in zip(REFERENCE, REFERENCE[1:]):
+            if a <= h <= b:
+                return x + (y - x) * (h - a) / (b - a)
+        return 60
+
+    def neutral(self, L):
+        """a grey of this lightness in the scheme's tint. Mixed in a/b, not in
+        hue: pure white has no hue, and turning toward it went through pink"""
+        lo = hi = self.ramp[0]
+        for hi in self.ramp:
+            if hi[0] >= L:
+                break
+            lo = hi
+        f = 0 if hi[0] <= lo[0] else max(0.0, min(1.0, (L - lo[0]) / (hi[0] - lo[0])))
+        a, b = lo[1] + (hi[1] - lo[1]) * f, lo[2] + (hi[2] - lo[2]) * f
+        return self.t.oklch_hex(L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360)
+
+    def scheme(self, colour):
+        L, C, h = self.t.oklch(colour)
+        if C < GREY or not self.slots:
+            return colour if L > 97 or L < 2 else self.neutral(L)
+        to = min(self.slots, key=lambda s: abs(turn(s[2], h)))
+        L2 = L + (to[0] - self.reference(to[2])) * LIGHT
+        # as strong as the scheme's colour is, less so in the shades below it
+        want = to[1] * min(C / 0.15, 1.25) * min(1.0, L2 / to[0] + 0.12)
+        ease = min(1.0, (C - GREY) / 0.03)
+        return self.t.oklch_hex(L2, C + (want - C) * CHROMA * ease, (h + turn(to[2], h) * HUE * ease) % 360)
+
+    def folder(self, colour):
+        """the accent itself on the front, its shade behind, ink that reads on it"""
+        L, C, h = self.accent
+        if colour == FOLDER:
+            return self.t.oklch_hex(L, C, h)
+        if colour == FAMILY[1]:
+            return self.t.oklch_hex(max(12, L - 11), C * 0.85, h)
+        return self.t.oklch_hex(*((max(18, L - 50), C * 0.45, h) if L >= 52 else (94, C * 0.15, h)))
+
+    def paint(self, svg, accent):
+        def one(m):
+            c = m.group(2).lower()
+            c = "#" + "".join(x * 2 for x in c[1:4]) if len(c) < 7 else c[:7]
+            key = (c, accent and c in FAMILY)
+            if key not in self.seen:
+                self.seen[key] = self.folder(c) if key[1] else self.scheme(c)
+            return m.group(1) + self.seen[key]
+        return COLOUR.sub(one, svg)
+
+
+# ═══ what to paint ════════════════════════════════════════════════════════
+def entry_icons():
+    """every desktop entry's Icon= value, the first file that has an id winning"""
+    seen, out = set(), {}
+    for d in data_dirs():
+        apps = os.path.join(d, "applications")
+        for root, _dirs, files in os.walk(apps):
+            for f in files:
+                if not f.endswith(".desktop"):
+                    continue
+                full = os.path.join(root, f)
+                did = os.path.relpath(full, apps)[:-8].replace(os.sep, "-")
+                if did in seen:
+                    continue
+                seen.add(did)
+                try:
+                    with open(full, encoding="utf-8", errors="replace") as fh:
+                        text = fh.read(1 << 20)
+                except OSError:
+                    continue
+                group = text.split("[Desktop Entry]", 1)[-1].split("\n[", 1)[0]
+                m = re.search(r"^Icon\s*=\s*(.+?)\s*$", group, re.M)
+                if m:
+                    out.setdefault(m.group(1), did)
+    return out
+
+
+UUID = re.compile(r"-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+
+
+def candidates(icon, did):
+    """the names the icon set may know an app's icon by. A path is somebody's
+    own picture and stays — except eep's and Komble's, which are the app's
+    icon under a file name of theirs"""
+    if "/" in icon:
+        if not re.search(r"/(eep|komble)/|\.eep/", icon):
+            return []
+        names = [os.path.splitext(os.path.basename(icon))[0], did]
+    else:
+        names = [re.sub(r"\.(png|svg|xpm)$", "", icon)]
+    names += [re.sub(r"^(komble|eep)-", "", n) for n in names]
+    names += [UUID.sub("", n) for n in names]
+    names += [re.sub(r"^jetbrains-", "", n) for n in names]
+    names += [n.lower() for n in names]
+    return list(dict.fromkeys(n for n in names if n and "/" not in n and not n.startswith(".")))
+
+
+class Source:
+    def __init__(self, base, art):
+        self.base, self.art = base, art
+
+    def find(self, context, name, size):
+        """(file, wears the accent) — ewe's own drawing first"""
+        if self.art:
+            f = os.path.join(self.art, context, name + ".svg")
+            if os.path.isfile(f):
+                return f, True
+        for s in (drawn(context, size), 48):    # not every context is drawn at 64
+            f = os.path.join(self.base, "%dx%d" % (s, s), context, name + ".svg")
+            if os.path.isfile(f):
+                real = os.path.realpath(f)
+                return real, "-blue" in os.path.basename(real) and "/places/" in real
+        return None, False
+
+    def app(self, icon, did):
+        """the drawing for an entry's icon, or None: the app's own stays"""
+        for n in candidates(icon, did):
+            if self.find("apps", n, 64)[0]:
+                return n
+        return None
+
+    def listing(self, context, size):
+        """(real files, links) of a whole context. Papirus keeps its folders in
+        25 colours; only the one that becomes the accent is wanted"""
+        d = os.path.join(self.base, "%dx%d" % ((drawn(context, size),) * 2), context)
+        real, links, elsewhere = [], {}, {}
+        for e in sorted(os.scandir(d), key=lambda e: e.name) if os.path.isdir(d) else ():
+            if not e.name.endswith(".svg"):
+                continue
+            n = e.name[:-4]
+            if e.is_symlink():
+                t = os.path.realpath(e.path)
+                if os.path.dirname(t) == os.path.realpath(d):
+                    links[n] = os.path.basename(t)[:-4]
+                elif os.path.isfile(t):
+                    # another context's drawing (an archive is ark's icon, a
+                    # font KFontView's): painted here once, the rest links to it
+                    if elsewhere.setdefault(t, n) == n:
+                        real.append(n)
+                    else:
+                        links[n] = elsewhere[t]
+            else:
+                real.append(n)
+        if context == "places":
+            tones = {m.group(2) for m in (re.match(r"(folder|user)-([a-z]+)-", n) for n in real) if m}
+            tones = {t for t in tones if "folder-%s-documents" % t in real} - {"blue"}
+            drop = {n for n in real if re.match(r"(folder|user)-(%s)(-|$)" % "|".join(sorted(tones) or ["\0"]), n)}
+            real = [n for n in real if n not in drop]
+            links = {n: t for n, t in links.items() if t not in drop}
+        return real, links
+
+
+def put(path, text):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def index_theme(light):
+    lines = ["[Icon Theme]", "Name=Ewe", "Comment=Papirus in the colours of your scheme (ewe-icons)",
+             "Inherits=%s,%s,Adwaita,hicolor" % (("Papirus-Light", "breeze") if light else ("Papirus-Dark", "breeze-dark")),
+             "Example=folder", "Directories=" + ",".join("%dx%d/%s" % (s, s, c) for s in SIZES for c in CONTEXTS), ""]
+    for s, (lo, hi) in SIZES.items():
+        for c, title in CONTEXTS.items():
+            lines += ["[%dx%d/%s]" % (s, s, c), "Context=" + title, "Size=%d" % s, "MinSize=%d" % lo,
+                      "MaxSize=%d" % hi, "Type=Scalable", ""]
+    return "\n".join(lines)
+
+
+def write_app(root, src, paint, name, drawing):
+    for s in SIZES:
+        f, accent = src.find("apps", drawing, s)
+        if not f:
+            f, accent = src.find("places", drawing, s)
+        if not f:
+            continue
+        with open(f, encoding="utf-8") as fh:
+            put(os.path.join(root, "%dx%d" % (s, s), "apps", name + ".svg"), paint.paint(fh.read(), accent))
+
+
+def write_all(root, src, paint, light):
+    for s in SIZES:
+        for c in CONTEXTS:
+            os.makedirs(os.path.join(root, "%dx%d" % (s, s), c))
+        for c in CONTEXTS:
+            if c == "apps":         # added one by one, see have()
+                continue
+            d = os.path.join(root, "%dx%d" % (s, s), c)
+            real, links = src.listing(c, s) if c != "status" else (
+                [n for n in STATUS if src.find(c, n, s)[0]], {})
+            for n in real:
+                f, accent = src.find(c, n, s)
+                with open(f, encoding="utf-8") as fh, open(os.path.join(d, n + ".svg"), "w", encoding="utf-8") as o:
+                    o.write(paint.paint(fh.read(), accent))
+            for n, t in links.items():
+                os.symlink(t + ".svg", os.path.join(d, n + ".svg"))
+    with open(os.path.join(root, "index.theme"), "w", encoding="utf-8") as f:
+        f.write(index_theme(light))
+    open(os.path.join(root, MARK), "w").close()
+
+
+def names_in(root, context):
+    return sorted(e.name[:-4] for e in os.scandir(os.path.join(root, "64x64", context)) if e.name.endswith(".svg"))
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            j = json.load(f)
+        return j if isinstance(j, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def stamp(path):
+    try:
+        st = os.stat(path)
+        return [st.st_mtime_ns, st.st_size]
+    except OSError:
+        return None
+
+
+def build(force=False):
+    base, art = base_dir(), art_dir()
+    if not base:
+        return {"ok": False, "error": "no-base", "message": "papirus-icon-theme is not installed", "theme": ""}
+    theme = load_theme()
+    scheme = read_json(TOKENS).get("scheme") or {}
+    palette = scheme.get("palette") or {}
+    accent = (read_json(TOKENS).get("color") or {}).get("accent") or scheme.get("accent")
+    if not palette or not accent:
+        built_in = theme.BUILTIN_BY_SLUG[theme.DEFAULT_SCHEME]
+        scheme, palette, accent = built_in, built_in["palette"], accent or built_in["accent"]
+    light = scheme.get("variant") == "light"
+    drawings = sorted((os.path.relpath(os.path.join(r, f), art), stamp(os.path.join(r, f)))
+                      for r, _d, fs in os.walk(art) for f in fs) if art else []
+    key = json.dumps([ENGINE, sorted((k, v.lower()) for k, v in palette.items() if v), accent.lower(), light,
+                      stamp(os.path.join(base, "index.theme")), drawings])
+    name = "Ewe-" + hashlib.sha256(key.encode()).hexdigest()[:8]
+    root = os.path.join(ICONS, name)
+    src, paint = Source(base, art), Paint(theme, palette, accent)
+
+    os.makedirs(ICONS, exist_ok=True)
+    with open(os.path.join(ICONS, ".ewe-icons.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)        # the shell and ewe-conf may both ask
+        fresh = force or not os.path.isfile(os.path.join(root, MARK))
+        if fresh:
+            tmp = tempfile.mkdtemp(dir=ICONS, prefix=".ewe-icons-")
+            try:
+                os.chmod(tmp, 0o755)
+                write_all(tmp, src, paint, light)
+                if os.path.isdir(root):
+                    shutil.rmtree(root)
+                os.rename(tmp, root)
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+        # the apps: this computer's, and any that came since
+        apps, added = {}, 0
+        for icon, did in sorted(entry_icons().items()):
+            drawing = src.app(icon, did)
+            if drawing:
+                apps[icon] = drawing if "/" in icon else re.sub(r"\.(png|svg|xpm)$", "", icon)
+                added += have(root, src, paint, apps[icon], drawing)
+        own = names_of_art(art)
+        for n in list(GENERIC) + own:
+            if src.find("apps", n, 64)[0]:
+                apps.setdefault(n, n)
+                added += have(root, src, paint, n, n)
+        for n, d in list(DOCK.items()) + list(ALIAS.items()):
+            if src.find("apps", d, 64)[0] or src.find("places", d, 64)[0]:
+                apps[n] = n
+                added += have(root, src, paint, n, d)
+        old = read_json(STATE)
+        state = {"version": 1, "theme": name, "dir": root, "previous": old.get("previous", ""), "apps": apps,
+                 **{c: names_in(root, c) for c in CONTEXTS if c != "apps"}}
+        if old.get("theme") and old["theme"] != name:
+            state["previous"] = old["theme"]
+        if state != old:
+            os.makedirs(QS, exist_ok=True)
+            put(STATE, json.dumps(state))
+        # a running app may still read the last one; older ones go
+        for e in os.listdir(ICONS):
+            d = os.path.join(ICONS, e)
+            if NAME.match(e) and e not in (name, state["previous"]) and os.path.isfile(os.path.join(d, MARK)):
+                shutil.rmtree(d, ignore_errors=True)
+    return {"ok": True, "theme": name, "dir": root, "built": fresh, "added": added, "apps": len(apps)}
+
+
+def names_of_art(art):
+    d = os.path.join(art, "apps") if art else ""
+    return sorted(f[:-4] for f in os.listdir(d) if f.endswith(".svg")) if d else []
+
+
+def have(root, src, paint, name, drawing):
+    """1 when the app's icon had to be written"""
+    if os.path.isfile(os.path.join(root, "64x64", "apps", name + ".svg")):
+        return 0
+    write_app(root, src, paint, name, drawing)
+    return 1
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="ewe-icons", description="app, folder and file icons in the scheme's colours")
+    sub = ap.add_subparsers(dest="cmd")
+    b = sub.add_parser("build", help="write the icon theme for the active scheme, if it is not there")
+    b.add_argument("--force", action="store_true", help="write it again")
+    sub.add_parser("show", help="the icon theme in use")
+    a = ap.parse_args()
+    if a.cmd == "show":
+        s = read_json(STATE)
+        return {"ok": bool(s), "theme": s.get("theme", ""), "dir": s.get("dir", ""), "apps": len(s.get("apps") or {})}
+    return build(getattr(a, "force", False))
+
+
+if __name__ == "__main__":
+    try:
+        res = main()
+    except Exception as e:  # noqa: BLE001 — callers read JSON, never a traceback
+        res = {"ok": False, "error": type(e).__name__, "message": str(e), "theme": ""}
+    print(json.dumps(res))
+    sys.exit(0)

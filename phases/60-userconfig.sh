@@ -288,7 +288,8 @@ if len(b) != len(a):
         ok "nextcloud desktop client neutralised (nextcloudcmd kept for ewe Sync)"
     fi
 
-    # (Reversal icon theme + Mocu cursor are installed system-wide in phase 20.)
+    # (The Mocu cursor and Papirus, the icons' drawings, are installed system-wide
+    # in phase 20; colorscheme.sh below paints Papirus in the scheme's colours.)
 
     # default app appearance: dark across GTK + Qt + KDE, tinted with the default
     # accent. Writes the toolkit config files now (gsettings is best-effort from a

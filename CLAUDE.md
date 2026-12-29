@@ -681,9 +681,31 @@ variant (no dark-only literals; take colours from the tokens), and
 `tests/ewe-theme-test.sh` applies Ewe Light to check it. GTK is **primary** (adw-gtk3 + gsettings + `gtk-3.0/4.0/settings.ini`); Qt
 gets the scheme's Fusion palette via `qt6ct` (`QT_QPA_PLATFORMTHEME=qt6ct`) as a fallback
 for stray Qt apps; a `kdeglobals` fallback covers any KDE app added later; plus the
-Reversal icon theme (hue-matched to the accent) and the Mocu cursor. It is `set -u`
+icons (below) and the Mocu cursor. It is `set -u`
 (not `-e`) on purpose so a stray non-zero line never aborts before all files are
 written. Called live by Settings → Theme, at shell startup, and by phase 60.
+
+**Icons (0.58, decision 107): `bin/ewe-icons`** (JSON, exit 0) paints Papirus
+(`papirus-icon-theme`, a deliberate dependency) in the active scheme: each hue
+goes to the scheme's nearest of base08…0E in OKLCH, greys to its neutral ramp,
+folders (Papirus's blue set: `#5294e2` / `#4877b1` / `#1d344f`) to the accent;
+the lightness steps inside a drawing stay. ewe's own apps and the dock's
+buttons are drawn in `icons/apps/<Icon name or plugin id>.svg` with the same
+three blues for the accent parts, and win over Papirus. Output:
+`~/.local/share/icons/Ewe-<hash>/` — folders, file types, devices and only the
+apps THIS computer has, everything else inherited — ~0.4 s for a new scheme,
+~0.1 s when it is there. The hash covers palette, accent, Papirus's version,
+the drawings and `ENGINE` (raise it when the colours or layout change), so a
+new look is a new theme NAME: running GTK/Qt/libewe apps notice that, never new
+files under an old name; the last theme is kept, older ones go.
+`colorscheme.sh` runs it and writes the name to GTK, Qt and KDE; the shell runs
+it at start and when the app list changes, and reads
+`~/.config/quickshell/icon-theme.json`. In QML: `Globals.appIconPath` (an
+app), `Globals.iconPath` (anything else), `Globals.themedIcon` (only a painted
+one) — never `Quickshell.iconPath` directly. The TOP BAR keeps its line glyphs
+(owner). An app with no Papirus drawing keeps its own icon, unpainted. In the
+nest: `EWE_ICON_BASE=<dir holding Papirus/>` when papirus-icon-theme is not
+installed. Test: `tests/ewe-icons-test.sh`.
 
 ### Key design decisions (don't relitigate)
 

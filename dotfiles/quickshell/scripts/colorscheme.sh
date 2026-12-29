@@ -7,7 +7,7 @@
 #   • GTK 3/4 + libadwaita   (settings.ini + gsettings)        ← PRIMARY (first-party apps)
 #   • Qt 5/6                 (qt6ct/qt5ct, Fusion + dark palette) ← any stray Qt app
 #   • KDE / KF6              (kdeglobals)                       ← only if you add a KDE app
-#   • Icon theme             (Reversal, accent-matched colour variant)
+#   • Icon theme             (Papirus painted in the scheme's colours — ewe-icons)
 #   • Cursor                 (Mocu, forced everywhere so it never flips per-toolkit)
 #
 # Called by: Settings → Theme (live), Quickshell at startup (re-sync), phase 60
@@ -32,31 +32,10 @@ ACC="$(printf '%s' "${2:-}" | tr -dc 'a-fA-F0-9' | tr 'A-F' 'a-f')"
 if [ "${#ACC}" -ge 6 ]; then ACC="${ACC: -6}"; else ACC="eeb407"; fi
 AR=$((16#${ACC:0:2})); AG=$((16#${ACC:2:2})); AB=$((16#${ACC:4:2}))
 
-# map any accent to the nearest Reversal colour variant (by HSV hue/saturation)
-reversal_color() {
-    local r=$AR g=$AG b=$AB max=$AR min=$AR
-    [ $g -gt $max ] && max=$g; [ $b -gt $max ] && max=$b
-    [ $g -lt $min ] && min=$g; [ $b -lt $min ] && min=$b
-    local d=$((max - min))
-    if [ $d -eq 0 ] || [ $(( d * 100 / (max > 0 ? max : 1) )) -lt 15 ]; then echo grey; return; fi
-    local hue
-    if   [ $max -eq $r ]; then hue=$(( ( (g - b) * 60 / d + 360) % 360 ))
-    elif [ $max -eq $g ]; then hue=$(( ( (b - r) * 60 / d + 120 + 360) % 360 ))
-    else                       hue=$(( ( (r - g) * 60 / d + 240 + 360) % 360 )); fi
-    if   [ $hue -lt 12 ];  then echo red
-    elif [ $hue -lt 70 ];  then echo orange    # incl. yellow → orange (no yellow variant)
-    elif [ $hue -lt 160 ]; then echo green
-    elif [ $hue -lt 195 ]; then echo cyan
-    elif [ $hue -lt 235 ]; then echo blue
-    elif [ $hue -lt 300 ]; then echo purple
-    elif [ $hue -lt 352 ]; then echo pink
-    else echo red; fi
-}
-RC="$(reversal_color)"
 # Mocu theme names are Mocu-{White,Black}-{Right,Left}; white reads best on dark.
 CURSOR="Mocu-White-Right"; CURSOR_SIZE=24
 
-GTK_THEME="adw-gtk3-dark"; PREFER_DARK=1; CS="prefer-dark"; ICONS="Reversal-${RC}-dark"
+GTK_THEME="adw-gtk3-dark"; PREFER_DARK=1; CS="prefer-dark"; ICONS="Papirus-Dark"
 
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
@@ -91,11 +70,22 @@ VARIANT="$(sed -n 's/.*"variant": *"\([a-z]*\)".*/\1/p' "$TOK" 2>/dev/null | hea
 ZED_APPEARANCE="dark"; Z_DIM="636366"
 S_FG2="aeaeb2"; S_DANGER="ff453a"; S_WARN="ff9f0a"; S_OK="30d158"
 if [ "$VARIANT" = "light" ]; then
-    GTK_THEME="adw-gtk3"; PREFER_DARK=0; CS="prefer-light"; ICONS="Reversal-${RC}"
+    GTK_THEME="adw-gtk3"; PREFER_DARK=0; CS="prefer-light"; ICONS="Papirus-Light"
     CURSOR="Mocu-Black-Right"
     ZED_APPEARANCE="light"; Z_DIM="$(tok text-disabled a8a49d)"
     S_FG2="$(tok text-secondary 423f3a)"; S_DANGER="$(tok danger a04038)"
     S_WARN="$(tok warning 964d09)"; S_OK="$(tok success 047554)"
+fi
+# ── the icons: Papirus in the scheme's own colours, folders in the accent.
+# ewe-icons writes them once per scheme + accent as the icon theme Ewe-<hash>
+# and prints that name — a new NAME each time, which is what makes running GTK
+# and Qt apps look again. It reads theme-tokens.json like everything here.
+# Without it (or without papirus-icon-theme) the stock Papirus above stands.
+EI="$(dirname "$(readlink -f "$0")")/../../../bin/ewe-icons"
+[ -x "$EI" ] || EI="$(command -v ewe-icons 2>/dev/null)"
+if [ -n "$EI" ]; then
+    _it="$("$EI" build 2>/dev/null | sed -n 's/.*"theme": *"\(Ewe-[0-9a-f]*\)".*/\1/p')"
+    [ -n "$_it" ] && ICONS="$_it"
 fi
 # ── the pointer: [desktop.cursor] in ewe.conf, carried here by
 # user-theme.json (ewe-conf THEME_MAP): a size in px and a colour, auto |

@@ -8,32 +8,32 @@ The dock floats at the bottom of the main screen with the shell's launchers, one
 
 ## Anatomy
 1. Container: `surface-raised`, 1px `border-subtle`, `shadow-float`, 8px padding, 8px between items. Its radius is `primary` + 8px (16px) so it stays concentric with the 8px items inside. With transparency on, it is Glass (`glass-raised`).
-2. Launchers, in order: the sheep (app launcher), `layers` (Overview), `store` (Komble), `folder` (Places), `music` (media player, only while something is playing). Glyphs are 24px `text-secondary`; the sheep uses the same color.
+2. Launchers, in order: the sheep on an accent tile (app launcher), Overview, Komble's shop, a folder with a star (Places), the music player (only while something is playing). Each is a full-color icon in the scheme's colors (Icon, "App and file icons"), 32px: the item less 8px all round. A launcher with no drawing of its own shows its Lucide glyph instead, 24px `text-secondary`.
 3. Divider: 1px `border-subtle`, 8px shorter than the items.
 4. Workspace groups: one per workspace that has windows, plus the current one even when empty, in number order. With several displays: the focused display's own workspaces (separate), or one group per number holding every display's windows (shared); always numbered 1, 2, 3 …
    - Box: as tall as the items, 8px side padding, 4px between parts, `primary` radius, 1px `border-subtle`.
    - Label: the number and a colon, 12px weight 600, `text-muted`.
-   - Window tiles: 36 × 32px, `secondary` radius, the app's 20px icon. "empty" in 12px `text-secondary` when there are none.
+   - Window tiles: 36 × 32px, `secondary` radius, the app's 24px icon. "empty" in 12px `text-secondary` when there are none.
 5. A second divider, shown while either of the next two is.
 6. Minimized windows: one tile per window Super+Z minimized, as tall and wide as the items, oldest first and the newest at the right end (like macOS). The tile is the window's picture fitted inside the cell with `space-xs` around it, `slight` radius, a 1px `border-subtle` hairline and `shadow-float`, with the app's 16px icon over its bottom-right corner. The picture is one frame captured when the window arrives, kept as a small image; until it arrives, the app's icon. Shown only while a window is minimized.
-7. Downloads: a launcher with the `download` glyph. While a download runs, the glyph steps down to 12px inside a Progress ring (the glyph size, 2px stroke, `surface-hover` track, `accent` fill from the top, clockwise; a quarter arc spins while the size is unknown). Shown only while a download runs or one finished in the last day.
+7. Downloads: a launcher with the folder that has an arrow. While a download runs, the icon steps down to half its size inside a Progress ring (the icon's size, 2px stroke, `surface-hover` track, `accent` fill from the top, clockwise; a quarter arc spins while the size is unknown). Shown only while a download runs or one finished in the last day.
 
 ## Sizes
-| Size | Items | Glyphs | Tiles | App icons |
-| --- | --- | --- | --- | --- |
-| Small | 40px | 20px | 32 × 28px | 16px |
-| Normal (default) | 48px | 24px | 36 × 32px | 20px |
-| Large | 64px | 32px | 48 × 40px | 24px |
+| Size | Items | Launcher icons | Glyphs | Tiles | App icons |
+| --- | --- | --- | --- | --- | --- |
+| Small | 40px | 24px | 20px | 32 × 28px | 20px |
+| Normal (default) | 48px | 32px | 24px | 36 × 32px | 24px |
+| Large | 64px | 48px | 32px | 48 × 40px | 32px |
 
 ## States
 | Part | State | Look |
 | --- | --- | --- |
 | Launcher | Hover | `surface-hover`, `text-primary` |
 | Launcher | Pressed | `surface-pressed` |
-| Launcher | Its panel is open | `accent-subtle`, glyph in `accent-text` |
+| Launcher | Its panel is open | `accent-subtle`; the icon keeps its colors (a glyph turns `accent-text`) |
 | Workspace group | Current | `accent-subtle` fill, 1px `accent` border, label in `accent-text` |
 | Workspace group | Hover | `surface-hover` |
-| Window tile | Focused window | solid `accent` behind the app icon |
+| Window tile | Focused window | `surface-pressed` behind the app icon, and an `accent` bar under it: 2px high, half the icon wide, at the tile's bottom edge. Never a solid accent tile: icons wear the accent too |
 | Window tile | Hover | `surface-hover` |
 | Minimized tile | Hover / pressed | `surface-hover` / `surface-pressed` behind it, like a launcher |
 | Minimized tile | A window arrives | it grows in from 60% and fades in at `base` (Reduce motion: it just appears) |

@@ -457,7 +457,7 @@ Scope {
                                     anchors.left: parent.left; anchors.leftMargin: Theme.spaceS; anchors.verticalCenter: parent.verticalCenter
                                     width: Theme.icon2xl; height: Theme.icon2xl
                                     sourceSize.width: 2 * Theme.icon2xl; sourceSize.height: 2 * Theme.icon2xl; mipmap: true
-                                    source: Quickshell.iconPath(rowItem.modelData.name, "application-x-executable")
+                                    source: Globals.iconPath(rowItem.modelData.name, "application-x-executable")
                                 }
                                 Column {
                                     anchors.left: appIc.right; anchors.leftMargin: Theme.spaceS + Theme.spaceXs

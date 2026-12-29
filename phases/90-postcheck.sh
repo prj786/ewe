@@ -33,7 +33,8 @@ phase_postcheck() {
     _check "apps: eep 0.5+ and /Applications"      sh -c '[ "$(vercmp "$(pacman -Q eep 2>/dev/null | awk "{print \$2}")" 0.5.0beta)" -ge 0 ] && test -d /Applications'
     _check "codecs: FFmpeg in GStreamer (gst-libav)" sh -c 'gst-inspect-1.0 avdec_h264 >/dev/null 2>&1'
     _check "theming: qt6ct fallback present"       sh -c 'pacman -Qq qt6ct'
-    _check "theming: Reversal icons installed"     test -d /usr/share/icons/Reversal-blue-dark
+    _check "theming: Papirus icons installed"      test -d /usr/share/icons/Papirus-Dark
+    _check "theming: icons in the scheme's colours" sh -c 'd="$(sed -n "s/^gtk-icon-theme-name=//p" "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini")"; case "$d" in Ewe-*) test -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/$d/index.theme" ;; *) false ;; esac'
     _check "theming: Mocu cursor installed"        test -d /usr/share/icons/Mocu-White-Right
     _check "session target active"                systemctl --user is-active hyprland-session.target
     _check "portal: xdg-desktop-portal active"    systemctl --user is-active xdg-desktop-portal.service

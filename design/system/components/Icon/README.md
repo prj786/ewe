@@ -1,6 +1,6 @@
 # Icon
 
-Icons in Ewe come from Lucide, an open-source set (ISC license) of simple outlined icons drawn on a 24px grid.
+Icons in Ewe come from Lucide, an open-source set (ISC license) of simple outlined icons drawn on a 24px grid. Apps, folders and files have full-color icons instead: see "App and file icons".
 
 ## When to use
 - Use icons to make actions and states faster to recognize, always next to a label unless the icon is universally understood.
@@ -26,6 +26,14 @@ Icons in Ewe come from Lucide, an open-source set (ISC license) of simple outlin
 
 The sizes from 32px up are mostly for app icons, which are full-color images rather than Lucide icons.
 
+## App and file icons
+What a person opens has a full-color icon: apps, folders, files and devices, in the dock, the launcher, the window switcher, notifications and ewe Files. What a person presses (a button, a menu row, a toggle, everything in the bar) stays a Lucide icon.
+- The drawings are Papirus (GPL-3.0). ewe's own apps and the dock's buttons are drawn in the same style: a 64px grid, a flat shape with a 1px shadow below and a 1px highlight on top, no gradients.
+- They follow the color scheme. `ewe-icons` moves every hue to the nearest hue of the scheme and every gray to its neutral ramp; folders wear the accent. The light and dark steps inside a drawing stay, so it keeps its depth.
+- In a drawing of ewe's, `#5294e2`, `#4877b1` and `#1d344f` stand for the accent, its shade and the ink on it. Use any other color as Papirus does; the scheme replaces it.
+- An app Papirus has no drawing for keeps its own icon, unchanged.
+- Never put one on a solid `accent` ground: a folder in the accent disappears.
+
 ## Tones
 | Tone | Token | Use |
 | --- | --- | --- |
@@ -41,8 +49,8 @@ The Icons asset group holds the 34 icons used most across the desktop, drawn in 
 ## Do and don't
 - Do align icons to the center of the text line next to them.
 - Do keep `space-xs` (4px) between an icon and its label, and `space-s` (8px) at xl and 2xl sizes.
-- Don't mix Lucide with other icon sets.
-- Don't rotate, stretch or recolor parts of an icon.
+- Don't mix Lucide with other sets of outlined icons, and don't use a full-color icon for an action.
+- Don't rotate, stretch or recolor parts of an icon. Only `ewe-icons` colors the full-color ones, from the scheme.
 
 ## Accessibility
 - Decorative icons are hidden from assistive technology. An icon that works alone (in an Icon button) takes its name from the button.
