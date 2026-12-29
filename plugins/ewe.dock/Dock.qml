@@ -661,7 +661,9 @@ Scope {
         readonly property int tileInset: root.small ? Theme.spaceXs + Theme.spaceXxs : root.large ? Theme.spaceS + Theme.spaceXs : Theme.spaceS
         readonly property int tileH:     win.cell - 2 * win.tileInset
         readonly property int tileW:     win.tileH + (root.large ? Theme.spaceS : Theme.spaceXs)
-        readonly property int appPx:     root.small ? Theme.iconMd : root.large ? Theme.iconXl : Theme.iconLg
+        readonly property int appPx:     root.small ? Theme.iconLg : root.large ? Theme.icon2xl : Theme.iconXl
+        // a button drawn in colour (ewe 0.58) fills its cell to spaceS: 24/32/48
+        readonly property int iconPx:    win.cell - 2 * Theme.spaceS
         // the container: spaceS of padding all round, and a radius that stays
         // concentric with the radiusPrimary items inside it
         readonly property int dockH: root.dockH
@@ -777,6 +779,12 @@ Scope {
                 id: db
                 property string glyph: ""
                 property string image: ""          // an SVG instead of a glyph (the ewe mark: the line-art logo, bold cut), tinted like one
+                // the button's icon in the scheme's colours (Shell.themedIcon,
+                // ewe 0.58) — the glyph or the mark stands in when the shell
+                // has none (an older one, or no papirus-icon-theme)
+                property string iconName: ""
+                readonly property string picture: (db.iconName !== "" && "themedIcon" in Shell) ? Shell.themedIcon(db.iconName) : ""
+                property int picturePx: win.iconPx
                 property bool activeState: false
                 // a toolbar button named by what it opens (Dock card, Accessibility)
                 property string a11yName: ""
@@ -791,7 +799,7 @@ Scope {
                 readonly property color tint: db.activeState ? Theme.barAccentText
                                             : dbMa.containsMouse ? Theme.textPrimary : Theme.textSecondary
                 Text {
-                    visible: db.image === ""
+                    visible: db.image === "" && db.picture === ""
                     anchors.centerIn: parent
                     text: db.glyph
                     font.family: Theme.fontIcons; font.pixelSize: win.glyphPx
@@ -808,8 +816,16 @@ Scope {
                     sourceSize: Qt.size(width * 2, height * 2)
                     fillMode: Image.PreserveAspectFit
                 }
+                Image {
+                    visible: db.picture !== ""
+                    anchors.centerIn: parent
+                    width: db.picturePx; height: db.picturePx
+                    sourceSize.width: 2 * win.iconPx; sourceSize.height: 2 * win.iconPx; mipmap: true
+                    source: db.picture
+                    Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
+                }
                 MultiEffect {
-                    visible: db.image !== ""
+                    visible: db.image !== "" && db.picture === ""
                     anchors.centerIn: parent
                     width: dbImg.width; height: dbImg.height
                     source: dbImg
@@ -869,9 +885,9 @@ Scope {
 
                 // the full dock's own buttons — a reduced dock (another
                 // display, `display` all) has none of them
-                DockBtn { id: launchBtn; visible: !win.reduced; a11yName: "Apps"; image: Qt.resolvedUrl("assets/ewe-mark.svg"); activeState: root.launcherOpen; anchors.verticalCenter: parent.verticalCenter; onGo: root.toggleLauncher(launchBtn) }
-                DockBtn { visible: !win.reduced; a11yName: "Overview"; glyph: Theme.icStack; activeState: Shell.overviewOpen; anchors.verticalCenter: parent.verticalCenter; onGo: root.toggleOverview() }
-                DockBtn { id: storeBtn; visible: !win.reduced; a11yName: "Komble"; glyph: Theme.icStore; activeState: root.storeOpenState; anchors.verticalCenter: parent.verticalCenter; onGo: root.storeGo(storeBtn) }
+                DockBtn { id: launchBtn; visible: !win.reduced; a11yName: "Apps"; iconName: "ewe.apps"; image: Qt.resolvedUrl("assets/ewe-mark.svg"); activeState: root.launcherOpen; anchors.verticalCenter: parent.verticalCenter; onGo: root.toggleLauncher(launchBtn) }
+                DockBtn { visible: !win.reduced; a11yName: "Overview"; iconName: "ewe.overview"; glyph: Theme.icStack; activeState: Shell.overviewOpen; anchors.verticalCenter: parent.verticalCenter; onGo: root.toggleOverview() }
+                DockBtn { id: storeBtn; visible: !win.reduced; a11yName: "Komble"; iconName: "ewe.store"; glyph: Theme.icStore; activeState: root.storeOpenState; anchors.verticalCenter: parent.verticalCenter; onGo: root.storeGo(storeBtn) }
                 // ── plugin dock items (API 3 dock-item): after the built-in
                 //    buttons, in manifest order — Music, Places and whatever
                 //    else is installed. A click runs the manifest's action
@@ -891,6 +907,7 @@ Scope {
                         required property var modelData
                         visible: Shell.dockItemShown(modelData.id)
                         a11yName: modelData.label
+                        iconName: modelData.id
                         glyph: Theme[modelData.icon] || Theme.icPuzzle
                         activeState: modelData.action !== "" && Shell.isActive(modelData.action)
                         anchors.verticalCenter: parent.verticalCenter
@@ -977,9 +994,22 @@ Scope {
                                     required property var modelData
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: win.tileW; height: win.tileH; radius: Theme.radiusSecondary
-                                    color: modelData.activated ? Theme.accent
+                                    // the focused window: a lit ground and an accent bar
+                                    // under the icon. Never a solid accent tile (until
+                                    // 1.9.0): icons follow the scheme now, and a folder
+                                    // in the accent vanished on it
+                                    color: modelData.activated ? Theme.barPressedFill
                                          : tileMa.containsMouse ? Theme.barHoverFill : "transparent"
                                     Behavior on color { ColorAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
+                                    Rectangle {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.bottom: parent.bottom
+                                        width: modelData.activated ? Math.round(win.appPx / 2) : 0
+                                        height: Theme.borderWidth2
+                                        radius: Theme.radiusFull
+                                        color: Theme.accent
+                                        Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
+                                    }
                                     Image {
                                         id: tileIcon
                                         anchors.centerIn: parent
@@ -1163,7 +1193,9 @@ Scope {
                     id: dlBtn
                     visible: win.showDownloads
                     a11yName: downloads.busy ? "Downloads, " + (downloads.progress >= 0 ? Math.round(downloads.progress * 100) + "%" : "in progress") : "Downloads"
-                    // the glyph steps down inside the ring while it runs
+                    // the icon steps down inside the ring while it runs
+                    iconName: "ewe.downloads"
+                    picturePx: downloads.busy ? Theme.iconMd * win.iconPx / Theme.icon2xl : win.iconPx
                     glyph: downloads.busy ? "" : Theme.icDownload
                     activeState: downloads.open || downloads.landed
                     anchors.verticalCenter: parent.verticalCenter
@@ -1175,9 +1207,10 @@ Scope {
                         id: ring
                         visible: downloads.busy
                         anchors.centerIn: parent
-                        width: win.glyphPx; height: win.glyphPx
+                        width: dlBtn.picture !== "" ? win.iconPx : win.glyphPx; height: width
                         readonly property real r: (ring.width - Theme.borderWidth2) / 2
                         Text {
+                            visible: dlBtn.picture === ""
                             anchors.centerIn: parent
                             text: Theme.icDownload
                             font.family: Theme.fontIcons; font.pixelSize: Theme.iconXs
