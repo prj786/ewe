@@ -18,7 +18,7 @@
 #
 # The remote is a COPY of the sign-in (client + refresh token). Until
 # 0.51.1 it was written once, by `setup`, and never again: a new OAuth
-# client, or signing in again from ewe Sync, left Drive on a deleted client
+# client, or signing in again from Sync, left Drive on a deleted client
 # and a dead token — Google answered `deleted_client` and the folder stayed
 # empty. Now every `mount` and `refresh` rewrites it from the keyring and the
 # client ewe-auth uses, so Drive follows the sign-in.

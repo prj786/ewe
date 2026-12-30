@@ -56,7 +56,7 @@ phase_packages() {
         off=("${keep[@]}")
     fi
 
-    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 8 first-party apps (Komble, ewe Settings, ewe Sync, ewe Cast, ewe Web, ewe Apps, ewe Mail, eep) + 1 source theme (Mocu)"
+    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 8 first-party apps (Komble, Settings, Sync, Cast, Web, ewe Apps, Mail, eep) + 1 source theme (Mocu)"
     [ "${DEV:-0}" = "1" ] && info "+ ${#dev[@]} optional dev packages (--dev)"
     [ "${GAMING:-0}" = "1" ] && info "+ ${#game[@]} optional gaming packages (--gaming)"
     if [ "${DRY_RUN:-0}" = "1" ]; then
@@ -65,7 +65,7 @@ phase_packages() {
         [ "${DEV:-0}" = "1" ] && printf '%s   dev:%s    %s\n' "$C_DIM" "$C_0" "${dev[*]}"
         [ "${GAMING:-0}" = "1" ] && printf '%s   gaming:%s %s\n' "$C_DIM" "$C_0" "${game[*]}"
         printf '%s   source:%s mocu-xcursor → /usr/share/icons\n' "$C_DIM" "$C_0"
-        printf '%s   releases:%s komble-arch (the software manager), ewe-settings (ewe Settings), ewe-sync (ewe Sync, the account app), ewe-cast (ewe Cast, the casting daemon), ewe-mail (ewe Mail), eep (apps, one card each) — prebuilt GitHub release, source-build fallback\n' "$C_DIM" "$C_0"
+        printf '%s   releases:%s komble-arch (the software manager), ewe-settings (Settings), ewe-sync (Sync, the account app), ewe-cast (Cast, the casting daemon), ewe-mail (Mail), eep (apps, one card each) — prebuilt GitHub release, source-build fallback\n' "$C_DIM" "$C_0"
         printf '%s   patched:%s %s — official packages rebuilt with not-yet-released upstream fixes (packages/patched/*, self-retiring)\n' "$C_DIM" "$C_0" "$(ls "$DOTREPO/packages/patched" 2>/dev/null | tr '\n' ' ')"
         return 0
     fi
@@ -145,26 +145,26 @@ phase_packages() {
     # (the plugin `requires` it and Komble installs it with the plugin); the
     # get.sh path keeps installing it, it is small.
     install_release_pkg ewe-cast prj786/ewe-cast https://github.com/prj786/ewe-cast.git
-    # ewe Web — THE browser since 0.54 (RFC-013's cut-over: Firefox's engine
+    # Web — THE browser since 0.54 (RFC-013's cut-over: Firefox's engine
     # in ewe's window; the Electron ewe-browser before it). Only its prebuilt
     # release can install it: Firefox does not build from source here (an
     # hour, 30 GB), so the source fallback below is expected to fail without
     # one. A dependency of the ewe PACKAGE; this covers get.sh.
     install_release_pkg ewe-web prj786/ewe-web https://github.com/prj786/ewe-web.git
-    # The Electron ewe-browser is retired (0.57.1): ewe Web is the one
+    # The Electron ewe-browser is retired (0.57.1): Web is the one
     # browser. The pacman path needs nothing (the ewe PACKAGE `replaces` it,
-    # so -Syu removes it); this is the get.sh path's twin, after ewe Web is in
+    # so -Syu removes it); this is the get.sh path's twin, after Web is in
     # so a machine is never left without a browser. Its profile in the home
     # folder stays; start-hyprland.sh drops what in it pointed at the browser.
     if pkg_present ewe-browser && pkg_present ewe-web; then
-        info "removing the old ewe Browser (ewe Web is ewe's browser)"
+        info "removing the old ewe Browser (Web is ewe's browser)"
         sudo_run pacman -R --noconfirm ewe-browser || warn "could not remove ewe-browser — remove it with: sudo pacman -R ewe-browser"
     fi
-    # ewe-apps — ewe Files, ewe Player, ewe Viewer (0.44): the folder, media and
+    # ewe-apps — Files, Player, Viewer (0.44): the folder, media and
     # document defaults (Nemo, mpv, Zathura and imv left the lists). Tauri, like
     # the apps above; a dependency of the ewe PACKAGE; this covers get.sh.
     install_release_pkg ewe-apps prj786/ewe-apps https://github.com/prj786/ewe-apps.git
-    # ewe Mail (0.51) — your mail: Gmail and any other account, the mailto:
+    # Mail (0.51) — your mail: Gmail and any other account, the mailto:
     # handler, the Mail plugin's one source. Tauri like the apps above; a
     # dependency of the ewe PACKAGE; this covers get.sh.
     install_release_pkg ewe-mail prj786/ewe-mail https://github.com/prj786/ewe-mail.git

@@ -9,7 +9,7 @@ import Quickshell.Hyprland
 // rest: Hyprland's effects, GameMode's CPU boost, the power profile, the
 // background apps it closes and opens again. Its state file
 // ($XDG_RUNTIME_DIR/ewe/game.json) is the one truth, whoever changed it —
-// the Quick settings tile, ewe Settings, Shaun, or a game asking Feral
+// the Quick settings tile, Settings, Shaun, or a game asking Feral
 // GameMode — so this watches the file and never keeps a second copy.
 //
 // What the shell does itself while it is on:

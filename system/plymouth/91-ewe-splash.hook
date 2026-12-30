@@ -1,0 +1,12 @@
+# An ewe upgrade that brings a new boot splash puts it in the initramfs.
+# 91: after 90-mkinitcpio-install, so a kernel in the same upgrade is in place.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/share/ewe/system/plymouth/*
+
+[Action]
+Description = Checking ewe's boot splash...
+When = PostTransaction
+Exec = /usr/bin/bash /usr/share/ewe/system/plymouth/refresh.sh

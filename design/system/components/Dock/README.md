@@ -8,7 +8,7 @@ The dock floats at the bottom of the main screen with the shell's launchers, one
 
 ## Anatomy
 1. Container: `surface-raised`, 1px `border-subtle`, `shadow-float`, 8px padding, 8px between items. Its radius is `primary` + 8px (16px) so it stays concentric with the 8px items inside. With transparency on, it is Glass (`glass-raised`).
-2. Launchers, in order: the sheep on an accent tile (app launcher), Overview, Komble's shop, a folder with a star (Places), the music player (only while something is playing). Each is a full-color icon in the scheme's colors (Icon, "App and file icons"), 32px: the item less 8px all round. A launcher with no drawing of its own shows its Lucide glyph instead, 24px `text-secondary`.
+2. Launchers, in order: ewe's logo (app launcher; a quarter larger than the icons beside it, its head in the accent), Overview, Komble, a folder with a star (Places), the music player (only while something is playing). Each is a full-color icon in the scheme's colors (Icon, "App and file icons"), 32px: the item less 8px all round. A launcher with no drawing of its own shows its Lucide glyph instead, 24px `text-secondary`.
 3. Divider: 1px `border-subtle`, 8px shorter than the items.
 4. Workspace groups: one per workspace that has windows, plus the current one even when empty, in number order. With several displays: the focused display's own workspaces (separate), or one group per number holding every display's windows (shared); always numbered 1, 2, 3 …
    - Box: as tall as the items, 8px side padding, 4px between parts, `primary` radius, 1px `border-subtle`.

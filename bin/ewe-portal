@@ -340,7 +340,7 @@ def places():
 
 
 def recent(limit=80):
-    """Files from recently-used.xbel (what GTK apps and ewe Files record), newest first."""
+    """Files from recently-used.xbel (what GTK apps and Files record), newest first."""
     import xml.etree.ElementTree as ET
     from datetime import datetime
     try:

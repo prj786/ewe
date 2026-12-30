@@ -35,7 +35,7 @@ import Quickshell.Wayland
 //           outline, the radiusRounded corner and shadowFloat
 //   body    spaceLg of padding, spaceMd between things, centred: an icon4xl
 //           accentSubtle glyph tile with an icon2xl accentText glyph (or the
-//           sheep mark on the first step), the h2 title, body-lg text in
+//           logo on the first step), the h2 title, body-lg text in
 //           textSecondary and label notes in textMuted
 //   footer  above a borderWidth1 divider: six dots — the current one a
 //           spaceMd accent pill, the done ones textSecondary, the rest
@@ -423,12 +423,9 @@ Scope {
                 Column {
                     visible: root.step === 0
                     width: parent.width; spacing: Theme.spaceMd
-                    Image {
+                    EweMark {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        source: Qt.resolvedUrl("assets/logo.png")
-                        width: Theme.icon4xl + Theme.spaceLg; height: width
-                        sourceSize.width: 2 * width; sourceSize.height: 2 * width
-                        fillMode: Image.PreserveAspectFit; mipmap: true
+                        size: 2 * Theme.icon4xl
                     }
                     Title { text: "Welcome to ewe" }
                     Body { text: "A clean, dark desktop that stays out of your way.\nA few short steps and it is yours." }
@@ -447,7 +444,7 @@ Scope {
                         active: root.open && root.step === root.stepNetwork
                         onOnlineChanged: if (online && root.open && root.step === root.stepNetwork) autoAdvance.restart()
                     }
-                    Note { visible: !root.online; text: "You can also continue offline — the sign-in and the restore stay available later in ewe Sync." }
+                    Note { visible: !root.online; text: "You can also continue offline — the sign-in and the restore stay available later in Sync." }
                 }
 
                 // ── 3 · updates ──
@@ -524,7 +521,7 @@ Scope {
                     Title { text: Cloud.signedIn ? "Signed in" : "Your account: Nextcloud" }
                     Body {
                         visible: !Cloud.signedIn
-                        text: "ewe keeps your computer in sync as one file, restores your apps through Komble, shows your calendar in Quick settings and keeps your files in ~/Nextcloud — all in YOUR Nextcloud: a server you run, or a hosted account (Murena, Disroot, Infomaniak…). Nothing about it is baked into ewe.\n\nSkip it and nothing changes; you can sign in later in ewe Sync."
+                        text: "ewe keeps your computer in sync as one file, restores your apps through Komble, shows your calendar in Quick settings and keeps your files in ~/Nextcloud — all in YOUR Nextcloud: a server you run, or a hosted account (Murena, Disroot, Infomaniak…). Nothing about it is baked into ewe.\n\nSkip it and nothing changes; you can sign in later in Sync."
                     }
                     // signed in: who, and what just got set up
                     Row {
@@ -563,11 +560,11 @@ Scope {
                     Note { visible: Cloud.signedIn; text: "Your whole account opens as ~/Nextcloud in Files." }
                     // the account app (RFC-006): everything the account keeps,
                     // the folders to keep in it, machines, conflicts
-                    Note { visible: Cloud.signedIn && Globals.syncAppInstalled; text: "Pick the folders to keep in your account — Documents, Desktop, any folder — in ewe Sync." }
+                    Note { visible: Cloud.signedIn && Globals.syncAppInstalled; text: "Pick the folders to keep in your account — Documents, Desktop, any folder — in Sync." }
                     Row {
                         visible: Cloud.signedIn && Globals.syncAppInstalled
                         anchors.horizontalCenter: parent.horizontalCenter; spacing: Theme.spaceMd
-                        LinkBtn { label: "Open ewe Sync"; onGo: Globals.openSync() }
+                        LinkBtn { label: "Open Sync"; onGo: Globals.openSync() }
                     }
                     // the server address — remembered between attempts
                     Rectangle {
@@ -891,7 +888,7 @@ Scope {
                         width: parent.width; spacing: Theme.spaceS + Theme.spaceXs
                         TourRow { ic: Theme.icKeyboard; head: "The Super key"; text: "Tap Super for the Overview of your windows and workspaces. Super+D searches apps and files; Super+Return opens a terminal." }
                         TourRow { ic: Theme.icApps; head: "Plugins"; text: "The dock, music, Places, your phone, mail, Cast to TV and more are plugins: install the ones you want with one click in Komble → Plugins, where each one's settings are too (Options)." }
-                        TourRow { ic: Theme.icCog; head: "Quick settings and ewe Settings"; text: "Super+N (or the clock) opens Quick settings — Wi-Fi, sound, calendar, notifications. Super+, opens ewe Settings." }
+                        TourRow { ic: Theme.icCog; head: "Quick settings and Settings"; text: "Super+N (or the clock) opens Quick settings — Wi-Fi, sound, calendar, notifications. Super+, opens Settings." }
                         TourRow { ic: Theme.icDownload; head: "Komble"; text: "One store for everything: the Arch repositories, the AUR and AppImages, with updates in one place — the download glyph in the bar tells you when." }
                     }
                 }

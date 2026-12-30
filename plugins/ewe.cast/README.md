@@ -5,7 +5,7 @@ you ask for it.
 
 Mirror the screen to a TV from Quick settings: Miracast (Samsung "Screen
 Mirroring", Android TV — over Wi-Fi Direct) and Chromecast / Google TV. The
-protocols live in **ewe Cast**, ewe's headless casting engine
+protocols live in **Cast**, ewe's headless casting engine
 ([`ewe-castd`](https://github.com/prj786/ewe-cast), RFC-004); this plugin is
 the shell's end of it — the sink list, the tile, the bar glyph, the
 Super+Shift+C bind, and the narrated handshake.
@@ -56,7 +56,7 @@ installed user unit.
 ## Requires
 
 Declared in the manifest (`requires`), installed by ewe itself (and reported
-by Komble when missing): `ewe-cast` (ewe Cast, the engine), `gnome-network-displays`
+by Komble when missing): `ewe-cast` (Cast, the engine), `gnome-network-displays`
 (the legacy path), `avahi` (Chromecast discovery), `iw`, `wireless-regdb`,
 `gst-plugin-va` (hardware H.264), `gst-plugins-bad`. The system side —
 avahi-daemon, the regulatory domain, the Wi-Fi power-save dispatcher, the
@@ -82,7 +82,7 @@ and prints the fix for each:
   `iw reg get` → `country 00`
 - **No sound on the TV**: `pactl get-default-sink` should name the
   `gnome_network_displays_*` sink while casting
-- **"ewe Cast is not installed"** on the page: the `ewe-cast` package is
+- **"Cast is not installed"** on the page: the `ewe-cast` package is
   missing, or `systemctl --user status ewe-cast.service` says why it won't start
 
 `ewe-diag` (the workspace skill) gathers all of the above in one go.

@@ -22,7 +22,7 @@ import Quickshell.Bluetooth
 //   motion   in: fade plus a slide from the right edge at durBase; out at
 //            durFast; a page change resizes at durFast; OutCubic, and nothing
 //            moves under Reduce motion
-//   home     the head: you (avatar, name, today's date — opens ewe Sync),
+//   home     the head: you (avatar, name, today's date — opens Sync),
 //            then Settings · Lock · Power. The tiles (Tile.qml,
 //            every one with its icon circle, on or off), two to a row; the
 //            shortcut row of small tiles (Calendar, then every plugin page
@@ -240,7 +240,7 @@ Scope {
     signal pageShown()
 
     // ── you: the account row of the head ──────────────────────────────────
-    // the passwd entry's full name (what ewe Settings → User edits), else the
+    // the passwd entry's full name (what Settings → User edits), else the
     // login name
     property string userName: Quickshell.env("USER") || ""
     Process {
@@ -248,8 +248,8 @@ Scope {
         command: ["sh", "-c", 'getent passwd "$USER" | cut -d: -f5 | cut -d, -f1']
         stdout: StdioCollector { onStreamFinished: { var t = this.text.trim(); if (t !== "") root.userName = t } }
     }
-    // the account entry: ewe Sync (your computers, folders, conflicts) — the
-    // same door as the bar's sync glyph; Settings when ewe Sync is missing
+    // the account entry: Sync (your computers, folders, conflicts) — the
+    // same door as the bar's sync glyph; Settings when Sync is missing
     function openAccount() {
         Globals.quickSettingsOpen = false
         if (Globals.syncAppInstalled) Globals.openSync()
@@ -841,7 +841,7 @@ Scope {
                     readonly property bool open: !nGroup.inline && nGroup.count > 1 && root.nExpanded === nGroup.group.app
                     readonly property bool stacked: nGroup.count > 1 && !nGroup.open
                     readonly property var latest: nGroup.group.latest
-                    // from the phone (ewe Mobile): the accent outline, the phone chip
+                    // from the phone (Mobile): the accent outline, the phone chip
                     readonly property var phone: Globals.phoneNote(nGroup.latest)
                     readonly property bool critical: !!nGroup.latest && nGroup.latest.urgency === NotificationUrgency.Critical
                     // the open card lists the newest first
@@ -1080,7 +1080,7 @@ Scope {
                     spacing: panel.pad
 
                     // ══ the head (home): you — the avatar, your name and today's
-                    //    date, a door to ewe Sync — then Settings · Lock ·
+                    //    date, a door to Sync — then Settings · Lock ·
                     //    Power ══
                     Item {
                         id: head
@@ -1128,7 +1128,7 @@ Scope {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.openAccount()
-                                onContainsMouseChanged: panel.hint(you, containsMouse, Globals.syncAppInstalled ? "Open ewe Sync" : "Open ewe Settings")
+                                onContainsMouseChanged: panel.hint(you, containsMouse, Globals.syncAppInstalled ? "Open Sync" : "Open Settings")
                             }
                         }
                         Row {
@@ -1139,7 +1139,7 @@ Scope {
                                 id: setBtn
                                 size: "md"; ic: Theme.icCog
                                 onGo: { Globals.quickSettingsOpen = false; Globals.openSettings() }
-                                onHoveredChanged: panel.hint(setBtn, hovered, "Open ewe Settings")
+                                onHoveredChanged: panel.hint(setBtn, hovered, "Open Settings")
                             }
                             QsIconButton {
                                 id: lockBtn
@@ -1261,7 +1261,7 @@ Scope {
                                         sub: Globals.dnd ? "On" : "Off"
                                         onClicked: Globals.dnd = !Globals.dnd
                                     }
-                                    // Game mode (0.42): bin/ewe-game, at the level ewe
+                                    // Game mode (0.42): bin/ewe-game, at the level
                                     // Settings → Power → Gaming chose (auto by default:
                                     // Balanced on a laptop, Ultra otherwise)
                                     Tile {
@@ -1985,7 +1985,7 @@ Scope {
                                     desc: Agenda.hintBody
                                     QsButton {
                                         visible: !Agenda.connected
-                                        size: "md"; label: "Open ewe Settings"
+                                        size: "md"; label: "Open Settings"
                                         onGo: { Globals.quickSettingsOpen = false; Globals.openSettings() }
                                     }
                                 }

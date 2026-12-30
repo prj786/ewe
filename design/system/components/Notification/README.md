@@ -27,7 +27,7 @@ A notification tells people about something that happened outside what they're l
 | Grouped | when an app sends more than one, the newest shows on top of two 4px layers, with "N more from App" below |
 
 ## From your phone
-Phone notifications (KDE Connect through ewe Mobile) look like any other notification, marked as the phone's: the accent outline and the phone chip. They never say "KDE Connect": the app name is the phone app's, or "ewe Mobile" for pairing, calls and files. Clicking one opens ewe Mobile's notifications page, or the Mobile page of Quick settings, or just dismisses it.
+Phone notifications (KDE Connect through Mobile) look like any other notification, marked as the phone's: the accent outline and the phone chip. They never say "KDE Connect": the app name is the phone app's, or "Mobile" for pairing, calls and files. Clicking one opens Mobile's notifications page, or the Mobile page of Quick settings, or just dismisses it.
 
 ## Inline reply
 Any notification that offers a reply shows a reply field in the card. Enter or the send button sends it; the banner's timer pauses while the field has focus, and the app's own dialog never opens.

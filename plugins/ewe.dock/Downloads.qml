@@ -3,14 +3,14 @@ import Quickshell
 import Quickshell.Io
 import qs
 
-// Downloads (dock 1.2.0) — ewe Web's downloads, on the dock.
+// Downloads (dock 1.2.0) — Web's downloads, on the dock.
 //
 // The source is the browser's own record, `$XDG_CONFIG_HOME/ewe-web/
 // downloads.json` ({version: 1, entries: [{id, url, filename, path, mime,
 // received, total, speed, status, started, ended}]}, newest first, times in
 // ms), written atomically at most once a second while anything runs; a
 // FileView watches it, so the dock spends nothing while nothing downloads —
-// no poll, no process. A click on a running row brings ewe Web forward.
+// no poll, no process. A click on a running row brings Web forward.
 // (Until 1.7.2 it read the Electron ewe Browser's record too,
 // `$XDG_CONFIG_HOME/ewe-browser/downloads.json`, the same format. ewe 0.57.1
 // retired that browser; its profile stays in the home folder, and with it a
@@ -63,7 +63,7 @@ Scope {
         return (o && Array.isArray(o.entries)) ? o.entries : []
     }
 
-    // ewe Web's record (1.7.0)
+    // Web's record (1.7.0)
     FileView {
         id: webRecord
         path: dl.configDir + "/ewe-web/downloads.json"

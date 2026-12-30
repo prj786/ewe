@@ -17,7 +17,7 @@ libsecret               # secret-tool — Google refresh token lives in the keyr
 # kdeconnect: NOT here since 0.44 — the Phone plugin (ewe.phone) `requires` it and Komble
 # installs it with the plugin; it pulled ~165 MB of KDE Frameworks into every install.
 sshfs                   # a remote folder as a local one: KDE Connect mounts the phone's storage with it
-                        # (ewe Mobile → Files → Open; optional for kdeconnect, so it was simply missing —
+                        # (Mobile → Files → Open; optional for kdeconnect, so it was simply missing —
                         # owner, 2026-11-23: "make sshfs installed by default"). 90 KB; fuse3 and openssh are here already
 accountsservice         # user icon store (greeter avatar; Settings writes it via busctl)
 plocate                 # launcher file search (Super+D); phase 30 enables the updatedb timer
@@ -76,7 +76,7 @@ avahi                   # mDNS — Chromecast / Google TV discovery (phase 30 en
 wireless-regdb          # regulatory database; phase 30 sets the country. Without it the kernel runs the
                         # "world" domain: 5 GHz is receive-only, so hotspot / Wi-Fi Direct (Miracast) are
                         # pinned to crowded 2.4 GHz — the "laggy / frozen mirror" of 2026-08-21
-gst-plugin-va           # VA-API in GStreamer: hardware DECODING for ewe Player / ewe Viewer video, and
+gst-plugin-va           # VA-API in GStreamer: hardware DECODING for Player / Viewer video, and
                         # vah264enc — hardware H.264 for Cast to TV (gnome-network-displays prefers it over
                         # x264); Intel iHD + AMD Mesa both expose it via VA-API
 gst-plugins-bad         # fdkaacenc / faac — the AAC encoders Cast to TV needs for the audio half of the
@@ -117,7 +117,7 @@ zoxide                   # smarter cd that remembers where you go
 fastfetch                # the neofetch replacement (neofetch is gone from the repos)
 
 # ── files, media and documents = ewe's own apps (0.44) ───────────────────────
-#    ewe Files (folders + archives), ewe Player (video + music) and ewe Viewer
+#    Files (folders + archives), Player (video + music) and Viewer
 #    (PDF, books, documents, pictures) come in the `ewe-apps` package from the
 #    [ewe] repo (a dependency of the ewe package, see packaging/PKGBUILD) — the
 #    look of ewe's own apps, the design-system tokens, nothing resident. They replaced
@@ -125,7 +125,7 @@ fastfetch                # the neofetch replacement (neofetch is gone from the r
 #    (2026-11-19). mpv itself stays installed: mpvpaper (aur.list) links libmpv.
 #    Defaults stay the standard way: ONE ~/.config/mimeapps.list, read natively
 #    by GIO (packaging/ewe-setup, phase 60). ─────────────────────────────────────
-# Codecs. ewe Player and ewe Viewer play through WebKitGTK → GStreamer: base +
+# Codecs. Player and Viewer play through WebKitGTK → GStreamer: base +
 # good (containers, VP8/9, FLAC, Opus…), bad (AV1, HEVC via libde265, DTS, AAC),
 # ugly (MPEG-2, AC-3, MP3 encoders), libav (FFmpeg — WMV/WMA, DivX/Xvid, ALAC,
 # APE, and everything else; without it a lot of real-world video says "no
@@ -143,8 +143,8 @@ guvcview                # camera app (photos + video) — tiny traditional GTK,
                         # the cheese-shaped hole in the default set
 galculator              # calculator (GTK3, menubar — follows adw-gtk3 + accent)
 mate-system-monitor     # task manager / resources (GTK3, menubar, no headerbar)
-ffmpegthumbnailer       # video thumbnails in ewe Files (and the freedesktop cache other apps share)
-# mounting + filesystem access (trash, network, MTP) — ewe Files goes through GIO
+ffmpegthumbnailer       # video thumbnails in Files (and the freedesktop cache other apps share)
+# mounting + filesystem access (trash, network, MTP) — Files goes through GIO
 gvfs
 gvfs-mtp
 gvfs-smb
@@ -153,7 +153,7 @@ fuse3                   # rclone mount's engine
 udisks2
 unzip
 7zip                     # provides 7z (p7zip was dropped from the Arch repos)
-unarchiver               # unar/lsar — RAR for ewe Files (Arch's 7zip has no RAR codec; LGPL, not unrar's licence)
+unarchiver               # unar/lsar — RAR for Files (Arch's 7zip has no RAR codec; LGPL, not unrar's licence)
 xdg-terminal-exec        # GIO runs Terminal=true apps through it: "Open With → micro" failed with "no terminal" (kitty is the one found)
 
 # ── browser + editor ──────────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ xdg-terminal-exec        # GIO runs Terminal=true apps through it: "Open With �
 # mime, themed by colorscheme.sh (~/.config/zed/themes/ewe.json). micro covers
 # $EDITOR in a TTY (git commit, visudo, ssh) — a GUI editor can't. neovim/vim
 # stay dropped.
-# (browser: ewe Web — the `ewe-web` package, served from [ewe] and a dependency
+# (browser: Web — the `ewe-web` package, served from [ewe] and a dependency
 # of the ewe package; the Electron ewe-browser before it is retired (0.57.1),
 # Helium before that left the lists when it was replaced)
 zed

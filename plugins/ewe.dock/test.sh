@@ -84,12 +84,12 @@ grep -q 'WlrLayershell.namespace: "quickshell:launcher"' PinnedApps.qml && ok "n
 grep -q 'name: "downloads"' Downloads.qml && ok "namespace quickshell:downloads" || bad "namespace quickshell:downloads"
 # Minimize: hyprland.lua sends windows to special:minimized; the Pen's are kept
 grep -q '"special:minimized"' Dock.qml && grep -q '"special:pen"' Dock.qml && ok "minimized = special:minimized + the Pen" || bad "minimized workspaces"
-# Downloads: ewe Web's own record (a cross-repo contract, 1.7.0); a running
+# Downloads: Web's own record (a cross-repo contract, 1.7.0); a running
 # row brings it forward. 1.7.2: the retired Electron ewe Browser's record
 # (left in the home folder) is not read any more
 grep -q '/ewe-web/downloads.json' Downloads.qml && grep -q 'add(dl.webEntries, "ewe-web")' Downloads.qml \
   && grep -q 'Shell.focusApp(\[(e && e.app) || "ewe-web"\])' Downloads.qml \
-  && ok "reads ewe-web/downloads.json, focuses ewe Web" || bad "ewe Web's downloads"
+  && ok "reads ewe-web/downloads.json, focuses Web" || bad "Web's downloads"
 ! grep -q '"/ewe-browser/downloads.json"' Downloads.qml && ok "the Electron browser's record is not read" || bad "still reads ewe-browser/downloads.json"
 # a minimized window's tile captures ONE frame, shrinks it (grabToImage)
 # and drops the capture — no live capture sits in the dock

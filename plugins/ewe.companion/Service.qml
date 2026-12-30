@@ -202,7 +202,7 @@ Scope {
             root.done(id, true)
             break
         case "open":
-            // a page where the place has pages: a Settings page (ewe
+            // a page where the place has pages: a Settings page (
             // Settings opens it since 0.24), a Komble page, a Quick settings tab
             var pg = String(a.page || "")
             var ok = a.what === "settings" ? (Shell.openSettings(pg), true)
@@ -211,7 +211,7 @@ Scope {
                    : a.what === "overview" ? ((Shell.overviewOpen || Shell.toggleOverview()), true)
                    : a.what === "sync" ? Shell.launch("io.github.prj786.ewe-sync")
                    : a.what === "terminal" ? Shell.launch("kitty")
-                   // ewe Files since ewe 0.44 (Super+E), Nemo before
+                   // Files since ewe 0.44 (Super+E), Nemo before
                    : a.what === "files" ? (Shell.launch("ewe-files-app") || Shell.launch("nemo")) : false
             CompanionState.dropOpen = false
             root.done(id, ok !== false, ok === false ? "That app is not installed." : "")
@@ -276,8 +276,8 @@ Scope {
             CompanionState.dropOpen = false
             break
         case "app":
-            // one of ewe's own apps with its arguments (0.7): ewe Player
-            // plays files or a link, ewe Files selects a file (--select=…)
+            // one of ewe's own apps with its arguments (0.7): Player
+            // plays files or a link, Files selects a file (--select=…)
             // or offers Open with. Only these, only as argv, started here
             // so they belong to the desktop, not to the daemon's unit
             var appBin = String(a.bin || "").split("/").pop()
@@ -289,7 +289,7 @@ Scope {
         case "safe_unlock":
             // Safe's own prompt (`ewe-safe unlock --ask`): the master
             // password is typed there, never into the companion
-            if (String(a.bin || "").split("/").pop() !== "ewe-safe") { root.done(id, false, "Not ewe Safe."); break }
+            if (String(a.bin || "").split("/").pop() !== "ewe-safe") { root.done(id, false, "Not Safe."); break }
             CompanionState.dropOpen = false
             Quickshell.execDetached([String(a.bin), "unlock", "--ask"])
             root.done(id, true)

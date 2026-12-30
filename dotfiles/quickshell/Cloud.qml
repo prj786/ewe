@@ -396,7 +396,7 @@ QtObject {
                     cl._setConflict(j.error, j.remote, j.remote_is_this_machine)
                     cl.checkCloud()
                 } else if (j && (j.error === "unauthorized" || j.error === "not-signed-in")) {
-                    cl.syncState = "error"; cl.syncError = "The account no longer accepts this computer. Sign in again in ewe Sync (the app password may have been revoked on the server)."
+                    cl.syncState = "error"; cl.syncError = "The account no longer accepts this computer. Sign in again in Sync (the app password may have been revoked on the server)."
                     cl.refresh()
                 } else if (wasAuto && (!j || String(j.error || "").indexOf("network") === 0)) {
                     cl.syncState = "idle"            // offline is normal; the next tick retries
@@ -438,11 +438,11 @@ QtObject {
         cl.syncState = "error"
         cl.syncConflict = true
         if (kind === "remote-exists")
-            cl.syncError = "Your account already has settings" + (who ? " from “" + who + "”" : "") + ". Open ewe Sync to use them or keep this computer’s."
+            cl.syncError = "Your account already has settings" + (who ? " from “" + who + "”" : "") + ". Open Sync to use them or keep this computer’s."
         else if (mine === true)
-            cl.syncError = "The settings in your account were saved by this computer, but not the copy it last synced. Open ewe Sync to use the account’s copy or keep this computer’s."
+            cl.syncError = "The settings in your account were saved by this computer, but not the copy it last synced. Open Sync to use the account’s copy or keep this computer’s."
         else
-            cl.syncError = (who ? "“" + who + "”" : "Another computer") + " saved newer settings. Open ewe Sync to use them or keep this computer’s."
+            cl.syncError = (who ? "“" + who + "”" : "Another computer") + " saved newer settings. Open Sync to use them or keep this computer’s."
     }
 
     property var _statusCb: null
@@ -497,7 +497,7 @@ QtObject {
         if (!Globals.welcomeOpen)
             Quickshell.execDetached(["notify-send", "-a", "ewe", "-i", "cloud",
                 "Restore this computer?",
-                "A backup from “" + cl.cloudInfo.device + "” is in your account. Open ewe Sync to bring everything back."])
+                "A backup from “" + cl.cloudInfo.device + "” is in your account. Open Sync to bring everything back."])
     }
 
     // ── auto-sync: NEVER from a never-synced machine, nor while a restore is

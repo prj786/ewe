@@ -468,7 +468,7 @@ class Bridge:
     def sync_apps(self, dev_id, force=False):
         """Read the phone's list (when it is in reach), keep the cache, tell
         QML. A phone that is away, or has not answered yet, is shown from the
-        cache; a paired phone that never ran ewe Mobile has `ewe: false`."""
+        cache; a paired phone that never ran Mobile has `ewe: false`."""
         base = phone_apps.cache_base()
         d = self.devices.get(dev_id)
         if not d or not d.get("isPaired"):
@@ -563,7 +563,7 @@ class Bridge:
         exe = shutil.which("ewe-mobile")
         if not exe:
             emit({"event": "mirror", "deviceId": dev_id, "ok": False, "error": "no-ewe-mobile",
-                  "message": "ewe Mobile is not installed on this computer."})
+                  "message": "Mobile is not installed on this computer."})
             return
         self.run_cli([exe, "--screen", "--device", dev_id], "mirror", {"deviceId": dev_id})
 

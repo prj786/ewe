@@ -5,8 +5,8 @@ Papirus (extra/papirus-icon-theme) is the drawing, the scheme is the paint.
 Every colour of an icon is moved, in OKLCH, onto the scheme's own: a red to
 the scheme's red, a grey onto its neutral ramp, a folder to the accent. The
 lightness steps inside an icon stay, so a drawing keeps its depth and an app
-stays recognisable. ewe's own apps are drawn in the same style in icons/ and
-painted the same way.
+stays recognisable. ewe's own apps wear Papirus's drawings too (APPS); the one
+drawing in icons/ is ewe's logo, in the scheme's ink with the head in the accent.
 
 What is written is a small icon theme, not a copy of Papirus:
 
@@ -39,7 +39,7 @@ import shutil
 import sys
 import tempfile
 
-ENGINE = 1              # raise when the colours or the layout below change
+ENGINE = 2              # raise when the colours or the layout below change
 BASE = "Papirus"
 NAME = re.compile(r"^Ewe-[0-9a-f]{8}$")
 MARK = ".ewe-icons"     # in every folder written here: only those are ever removed
@@ -65,6 +65,14 @@ GENERIC = ("application-x-executable", "system-file-manager", "utilities-termina
            "accessories-text-editor", "applications-games", "system-software-install", "help-about")
 # the dock's own buttons: named after the plugin that owns them, drawn by a folder of Papirus
 DOCK = {"ewe.places": "folder-favorites", "ewe.downloads": "folder-download"}
+# ewe's own apps: the name in their desktop entry -> Papirus's drawing of that kind
+# of app ("devices/…" = from that folder). Never another project's logo when there
+# is a plain one: Mobile is a phone, not KDE Connect
+APPS = {"ewe-settings": "preferences-system", "io.github.prj786.ewe-sync": "freefilesync",
+        "komble": "system-software-install", "ewe-files-app": "system-file-manager",
+        "ewe-player": "multimedia-video-player", "ewe-viewer": "document-viewer", "ewe-web": "web-browser",
+        "ewe-safe": "password-manager", "io.github.prj786.ewe-mail": "internet-mail",
+        "io.github.prj786.ewe-mobile": "devices/smartphone", "ewe.overview": "multitasking-view"}
 # a dock button that opens an app wears the app's icon
 ALIAS = {"ewe.phone": "io.github.prj786.ewe-mobile", "ewe.store": "komble", "ewe.media": "multimedia-audio-player"}
 
@@ -130,6 +138,7 @@ HUE, CHROMA, LIGHT = 0.9, 0.9, 0.45     # how far each goes toward the scheme's 
 GREY = 0.035                            # below this chroma a colour is a neutral
 FOLDER = "#5294e2"                      # Papirus's folder front …
 FAMILY = (FOLDER, "#4877b1", "#1d344f")  # … its back and the glyph on it: these wear the accent
+LOGO = ("#faf9f6", "#eeb407")            # ewe's logo as it is drawn: the ink, the head
 COLOUR = re.compile(r"((?:fill|stroke|stop-color|flood-color|(?<![-\w])color)\s*[:=]\s*[\"']?\s*)(#[0-9a-fA-F]{3,8})\b")
 
 
@@ -139,8 +148,11 @@ def turn(a, b):
 
 
 class Paint:
-    def __init__(self, theme, palette, accent):
+    def __init__(self, theme, palette, accent, head=None):
         self.t = theme
+        # the logo: windows and earring in the text colour, the head in the accent
+        # (on a light scheme its darker step: a plain gold is too pale there)
+        self.logo = {LOGO[0]: palette.get("base05") or LOGO[0], LOGO[1]: head or accent}
         lch = theme.oklch
         self.slots = [c for c in (lch(palette[k]) for k in
                                   ("base08", "base09", "base0A", "base0B", "base0C", "base0D", "base0E")
@@ -194,6 +206,8 @@ class Paint:
         def one(m):
             c = m.group(2).lower()
             c = "#" + "".join(x * 2 for x in c[1:4]) if len(c) < 7 else c[:7]
+            if accent and c in self.logo:
+                return m.group(1) + self.logo[c]
             key = (c, accent and c in FAMILY)
             if key not in self.seen:
                 self.seen[key] = self.folder(c) if key[1] else self.scheme(c)
@@ -254,6 +268,9 @@ class Source:
 
     def find(self, context, name, size):
         """(file, wears the accent) — ewe's own drawing first"""
+        if context == "apps" and name in APPS:
+            folder, _, name = APPS[name].rpartition("/")
+            context = folder or context
         if self.art:
             f = os.path.join(self.art, context, name + ".svg")
             if os.path.isfile(f):
@@ -387,13 +404,14 @@ def build(force=False):
         built_in = theme.BUILTIN_BY_SLUG[theme.DEFAULT_SCHEME]
         scheme, palette, accent = built_in, built_in["palette"], accent or built_in["accent"]
     light = scheme.get("variant") == "light"
+    head = (read_json(TOKENS).get("color") or {}).get("accent-pressed") if light else None
     drawings = sorted((os.path.relpath(os.path.join(r, f), art), stamp(os.path.join(r, f)))
                       for r, _d, fs in os.walk(art) for f in fs) if art else []
-    key = json.dumps([ENGINE, sorted((k, v.lower()) for k, v in palette.items() if v), accent.lower(), light,
+    key = json.dumps([ENGINE, sorted((k, v.lower()) for k, v in palette.items() if v), accent.lower(), light, head,
                       stamp(os.path.join(base, "index.theme")), drawings])
     name = "Ewe-" + hashlib.sha256(key.encode()).hexdigest()[:8]
     root = os.path.join(ICONS, name)
-    src, paint = Source(base, art), Paint(theme, palette, accent)
+    src, paint = Source(base, art), Paint(theme, palette, accent, head)
 
     os.makedirs(ICONS, exist_ok=True)
     with open(os.path.join(ICONS, ".ewe-icons.lock"), "w") as lock:
@@ -416,7 +434,7 @@ def build(force=False):
             if drawing:
                 apps[icon] = drawing if "/" in icon else re.sub(r"\.(png|svg|xpm)$", "", icon)
                 added += have(root, src, paint, apps[icon], drawing)
-        own = names_of_art(art)
+        own = names_of_art(art) + list(APPS)
         for n in list(GENERIC) + own:
             if src.find("apps", n, 64)[0]:
                 apps.setdefault(n, n)

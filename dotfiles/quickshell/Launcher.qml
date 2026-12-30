@@ -221,7 +221,7 @@ Scope {
 
     // `name` is in the session's language (Name[ka]); the untranslated Name
     // (Globals.englishName, from desktop-entries.py) scores the same, so an
-    // app is found by either — "Files" and "ფაილები" both find ewe Files
+    // app is found by either — "Files" and "ფაილები" both find Files
     function scoreEntry(e, q) {
         var name = (e.name || "").toLowerCase()
         var en   = Globals.englishName(e).toLowerCase()
@@ -245,7 +245,7 @@ Scope {
     // survives solely for a machine where the app is absent and the in-shell
     // fallback panel is the only Settings there is.
     readonly property var actions: Globals.settingsAppInstalled ? [] : [
-        { name: "ewe Settings", sub: "System preferences", ic: "preferences-system", run: function () { Quickshell.execDetached(["qs", "ipc", "call", "settings", "toggle"]) } }
+        { name: "Settings", sub: "System preferences", ic: "preferences-system", run: function () { Quickshell.execDetached(["qs", "ipc", "call", "settings", "toggle"]) } }
     ]
     function matchActions(q) {
         if (q === "") return []

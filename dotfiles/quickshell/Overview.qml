@@ -91,7 +91,7 @@ Scope {
         return c
     }
     // a card's caption: the window's title; without one, the app's own name
-    // (its desktop entry: "ewe Settings"), then the bare class
+    // (its desktop entry: "Settings"), then the bare class
     function titleOf(tl) {
         if (tl && tl.title) return tl.title
         var c = root.classOf(tl)

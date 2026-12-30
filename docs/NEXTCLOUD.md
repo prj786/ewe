@@ -18,7 +18,7 @@ through the optional Google client (`docs/GOOGLE-CLIENT.md`).
 
 ## Signing in
 
-ewe Sync, the account app (Welcome sends you there), and the installer ask
+Sync, the account app (Welcome sends you there), and the installer ask
 for the server address, your username or email and your password — no
 Nextcloud page (0.43.1). ewe-cloud sends the password to your server once,
 over https and never to an address it was redirected to, through Nextcloud's
@@ -40,7 +40,7 @@ From a terminal:
 read -rs PW; printf '%s\n' "$PW" | ewe-cloud login cloud.example.org --user me --password-stdin
 ewe-cloud login cloud.example.org      # the browser way; prints JSON when done
 ewe-cloud status                       # {signed_in, server, user, display_name, email, quota, keyring…}
-ewe-conf push                          # first backup (or: ewe Sync → Back up this machine)
+ewe-conf push                          # first backup (or: Sync → Back up this machine)
 ewe-files setup                        # mount the account at ~/Nextcloud
 ```
 
@@ -88,7 +88,7 @@ ago"*.
   root. Use the address you open in the browser, without `/index.php/…`.
 - *No browser tab opened* — the login link is printed on stderr
   (`login-url: …`) and written to `$XDG_RUNTIME_DIR/ewe-cloud-login-url`;
-  Welcome and ewe Settings offer **Open the sign-in page / Copy the link**.
+  Welcome and Settings offer **Open the sign-in page / Copy the link**.
 - *keyring-* errors* — the same keyring playbook as for any sign-in:
   `docs/TROUBLESHOOTING.md` → Google sign-in / keyring.
 - *`unauthorized` on push/pull* — the app password was revoked on the

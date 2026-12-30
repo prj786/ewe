@@ -226,7 +226,7 @@ FloatingWindow {
                 Rectangle {
                     anchors.fill: parent; radius: width / 2
                     color: pal.raised; border.color: pal.stroke; border.width: pal.borderWidth1
-                    // brand fallback: the sheep mark (payload path first, then
+                    // brand fallback: ewe's logo (payload path first, then
                     // the packaged one); a bare initial only if both are absent
                     Image {
                         id: brandFace

@@ -177,7 +177,7 @@ Column {
              : a.command === "browser_download" && a.args && a.args.action === "show" ? "folder"
              : a.command === "timer_cancel" || a.command === "forget" ? "close"
              : a.command === "empty_trash" ? "trash"
-             // 0.7: ewe Files, another app, ewe Player
+             // 0.7: Files, another app, Player
              : a.command === "show_file" ? "folder"
              : a.command === "open_with" ? "external"
              : a.command === "play_local" ? "play"

@@ -146,7 +146,7 @@ QtObject {
         rs._act("act", ["terminal", id], function (j) { if (j.ok) Shell.closeQuickSettings() })
     }
     // the browser's remote workspace: its traffic leaves from that computer.
-    // ewe Web (0.54) takes it as a flag (a running ewe Web gets it from this
+    // Web (0.54) takes it as a flag (a running Web gets it from this
     // second launch)
     function browse(id) {
         Quickshell.execDetached(["ewe-web", "--ewe-remote-workspace", id])

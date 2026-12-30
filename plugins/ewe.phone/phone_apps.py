@@ -1,4 +1,4 @@
-"""phone_apps.py — the phone's apps list, as ewe Mobile defines it.
+"""phone_apps.py — the phone's apps list, as Mobile defines it.
 
 Pure standard library (no D-Bus), so the bridge and the tests share it.
 
@@ -6,7 +6,7 @@ Pure standard library (no D-Bus), so the bridge and the tests share it.
                          validated list. Keys, names and icons are strings the
                          phone wrote: nothing here trusts them.
   C2  write_cache()      $XDG_CACHE_HOME/ewe-mobile/<deviceId>/apps.json and
-                         icons/<package>.png, the same format ewe Mobile's own
+                         icons/<package>.png, the same format Mobile's own
                          Rust side writes. Atomic (temp file + rename); icons
                          rewritten only when their bytes change; a package
                          that left the list loses its icon file.

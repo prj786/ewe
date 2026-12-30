@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 0.55: the Electron ewe Browser's "Start with ewe" entry (exec
 # `…/ewe-browser --background`, written by that browser into apps.startup)
-# is retired once by packaging/ewe-setup and phase 60 — ewe Web replaced it,
+# is retired once by packaging/ewe-setup and phase 60 — Web replaced it,
 # and it kept ~740 MB running at every login. 0.57.1 removed the browser
 # itself, so the sweep runs once more under a new marker, also where 0.55's
 # marker is there. Runs the real ewe-conf inside a
@@ -16,7 +16,7 @@ PATH="$PWD/bin:$PATH"
 fail=0
 ok() { echo "ok    $*"; }
 no() { echo "FAIL  $*"; fail=1; }
-[ -r /usr/share/applications/ewe-web.desktop ] || { echo "skip  ewe Web is not installed here (the migration's gate)"; exit 0; }
+[ -r /usr/share/applications/ewe-web.desktop ] || { echo "skip  Web is not installed here (the migration's gate)"; exit 0; }
 
 cat > "$XDG_CONFIG_HOME/ewe/ewe.conf" <<'CONF'
 [apps]

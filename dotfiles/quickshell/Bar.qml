@@ -66,8 +66,8 @@ Scope {
         if (!c && t && t.wayland && t.wayland.appId) c = t.wayland.appId
         return c
     }
-    // The focused app's name: its desktop entry's own Name ("ewe Settings",
-    // "ewe Sync", "Komble", "Firefox") — looked up by the app's id, never the
+    // The focused app's name: its desktop entry's own Name ("Settings",
+    // "Sync", "Komble", "Firefox") — looked up by the app's id, never the
     // window title. Only an app without an entry gets the class's first word,
     // capitalised (that rule alone read "Ewe" for every ewe-* app).
     function appName() {

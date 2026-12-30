@@ -3,7 +3,7 @@
 `ewe.phone` — first-party, ships inside the ewe payload, not installed until
 you ask for it.
 
-Your phone in ewe, through [ewe Mobile](https://github.com/prj786/ewe-mobile)
+Your phone in ewe, through [Mobile](https://github.com/prj786/ewe-mobile)
 (and the KDE Connect protocol daemon that carries it): a **dock button** with
 the phone's apps and files, a **Mobile** page in Quick settings (pair a phone, see its battery, read and dismiss its
 notifications — reply inline where the app allows it — and read and answer
@@ -22,17 +22,17 @@ A phone button in the dock (`dock-item`, action `ewe.phone.toggle`; also
 card is open. The card, above the button:
 
 - **head**: the phone's name, its battery and whether it is in reach; *Mirror
-  screen* (`ewe-mobile --screen`) and *Open ewe Mobile* — only where
+  screen* (`ewe-mobile --screen`) and *Open Mobile* — only where
   `ewe-mobile` is installed.
 - **Apps**: search and a grid of the phone's apps with their real icons.
-  Click opens the app (here when ewe Mobile's adb link is up, else on the
+  Click opens the app (here when Mobile's adb link is up, else on the
   phone — `ewe-mobile --open-app` decides); right-click: *Open here* / *Open on
-  the phone*. A phone that runs the stock KDE Connect app shows "Install ewe
+  the phone*. A phone that runs the stock KDE Connect app shows "Install
   Mobile on your phone to see its apps here"; a phone that is away shows the
   last list from the cache, dimmed, with the reason opening is off.
 - **Files**: Camera, Screenshots, Downloads, Documents, Music, Movies and the
   internal storage. One click mounts the phone (`mountAndWait`) and opens the
-  folder in ewe Files (`ewe-files-app <folder>`, `xdg-open` without it); a
+  folder in Files (`ewe-files-app <folder>`, `xdg-open` without it); a
   folder the phone does not have is greyed; a phone that is asleep or away
   says so in words, with Try again.
 - **keys**: type to search · arrows move · Enter opens (Shift: on the phone,
@@ -43,7 +43,7 @@ card is open. The card, above the button:
 
 ewe Mobile for Android sends its launchable apps as its `remotecommands` list
 (contract C1 in ewe-mobile's `docs/ECOSYSTEM.md`). The bridge reads it for
-each paired device that is ewe Mobile (a list with an `ewe` key, `v` >= 1),
+each paired device that is Mobile (a list with an `ewe` key, `v` >= 1),
 follows `commandsChanged`, **validates it** (package `[A-Za-z0-9._]{1,255}`
 with no leading, trailing or doubled dots; names cut to 200 characters with no
 control characters; an icon must be a square PNG of 16–512 px and 256 KB at
@@ -71,7 +71,7 @@ Setting it off runs `show`: everything returns exactly as it was; a file that
 does not carry one of the two marks is never touched. `kdeconnectd` itself stays
 — it is the engine.
 
-With [ewe Mobile](https://github.com/prj786/ewe-mobile) installed, the page's
+With [Mobile](https://github.com/prj786/ewe-mobile) installed, the page's
 head has a button that opens it — the window with the rest: contacts, the
 phone's player, files, a keyboard to type on the phone with. The page stays
 the short version; the bar glyph and the page are this plugin's either way
@@ -81,7 +81,7 @@ Needs `kdeconnect` (the `kdeconnectd` daemon — started by the plugin when it
 is installed and not running, since Hyprland processes no XDG autostart) and
 `python-dbus` + `python-gobject` for the bridge; all three are ewe
 dependencies and are declared in `manifest.json` → `requires`, so Komble can
-offer a missing one. Then install **ewe Mobile** on the phone; both devices
+offer a missing one. Then install **Mobile** on the phone; both devices
 need the same network.
 
 ## How it is built

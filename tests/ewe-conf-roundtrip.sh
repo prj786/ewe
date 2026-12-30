@@ -112,7 +112,7 @@ grep -q 'general = { layout = "monocle" }' "$SANDBOX/hypr/generated/user.lua" \
 ./bin/ewe-conf set --no-hooks desktop.layout.mode '"dwindle"' >/dev/null 2>&1
 grep -q 'layout = ' "$SANDBOX/hypr/generated/user.lua" && { echo "FAIL dwindle must emit no layout line"; exit 1; } || echo "ok  dwindle emits nothing"
 # the merged bar (0.52): desktop.bar.layout reaches the shell's prefs as
-# barLayout, ewe Settings' absorb path carries it back, and a value outside
+# barLayout, Settings' absorb path carries it back, and a value outside
 # split | merged is refused
 ./bin/ewe-conf set --no-hooks desktop.bar.layout '"merged"' >/dev/null 2>&1
 python3 -c "import json; d=json.load(open('$SANDBOX/quickshell/user-theme.json')); assert d['barLayout']=='merged'" \

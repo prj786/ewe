@@ -8,13 +8,13 @@ Welcome is the first-run card: connect to the internet, install updates, sign in
 
 ## Anatomy
 1. Card: `surface-raised`, 1px `border-subtle`, `rounded` radius, `shadow-float`.
-2. Body: 32px padding, 16px gap, centered. A 64px glyph tile (`accent-subtle`, 32px `accent-text` icon) or the sheep mark in `text-primary` on the first step; a 22px weight 600 title; 15px `text-secondary` text; 12px `text-muted` notes.
+2. Body: 32px padding, 16px gap, centered. A 64px glyph tile (`accent-subtle`, 32px `accent-text` icon) or ewe's logo (windows and ring in `text-primary`, the head in the accent) on the first step; a 22px weight 600 title; 15px `text-secondary` text; 12px `text-muted` notes.
 3. Footer: above a divider, six progress dots (the current one a 16px `accent` pill, done ones `text-secondary`), then a ghost and a primary Button.
 
 ## Steps
 | Step | Content | Buttons |
 | --- | --- | --- |
-| Welcome | sheep mark, "Welcome to ewe" | Later · Get started |
+| Welcome | ewe's logo, "Welcome to ewe" | Later · Get started |
 | Network | Wi-Fi picker; moves on shortly after coming online | Continue offline · Continue |
 | Updates | status, Spinner, the last lines of the log (a `danger` box when it fails) | Skip for now · Install updates / Retry |
 | Account | server field, "Waiting for the browser…", links to open or copy the sign-in page | Skip · Sign in |

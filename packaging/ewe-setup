@@ -112,7 +112,7 @@ if [ -x "$DEST/bin/ewe-conf" ]; then
         || warn "ewe-conf import failed — the one file will be created on first Settings change."
     # The shell's copy of [desktop.game] (user-theme.json), from ewe.conf
     # (2026-12): before, every apply wrote the old default "gameLevel":
-    # "ultra" there for everyone, and ewe Settings saves that whole file
+    # "ultra" there for everyone, and Settings saves that whole file
     # back — a level nobody chose would have landed in ewe.conf. An account
     # whose ewe.conf names no level now reads "auto"; a level written in
     # ewe.conf is kept. Only those keys: no theme, no reload.
@@ -247,7 +247,7 @@ if command -v xdg-mime >/dev/null 2>&1; then
           application/x-bzip2 application/x-7z-compressed application/x-rar application/vnd.rar application/zstd \
           application/x-compressed-tar application/x-xz-compressed-tar application/x-zstd-compressed-tar
     _mime komble.desktop            application/vnd.appimage application/x-iso9660-appimage application/x-appimage
-    # ewe Mail (0.51) writes the mail a mailto: link starts — unless you chose
+    # Mail (0.51) writes the mail a mailto: link starts — unless you chose
     # another mail app (Settings → Default apps → Mail)
     _mime io.github.prj786.ewe-mail.desktop x-scheme-handler/mailto
     _apps_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/default-apps-0.44.done"
@@ -270,8 +270,8 @@ if command -v xdg-mime >/dev/null 2>&1; then
         mkdir -p "${_apps_stamp%/*}" && touch "$_apps_stamp"
     fi
     unset _apps_stamp
-    # 0.54: ewe Web is ewe's browser (RFC-013's cut-over). A default still on
-    # the Electron ewe Browser — ewe's own earlier default — moves to ewe Web
+    # 0.54: Web is ewe's browser (RFC-013's cut-over). A default still on
+    # the Electron ewe Browser — ewe's own earlier default — moves to Web
     # once (marker below); a browser you picked yourself is left alone.
     _web_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/default-browser-ewe-web.done"
     if [ ! -e "$_web_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ]; then
@@ -282,9 +282,9 @@ if command -v xdg-mime >/dev/null 2>&1; then
         mkdir -p "${_web_stamp%/*}" && touch "$_web_stamp"
     fi
     unset _web_stamp
-    # 0.54: the dock's ewe Browser pin moves to ewe Web with the default
+    # 0.54: the dock's ewe Browser pin moves to Web with the default
     # browser, once (marker below), in its place; a pin list without it, or
-    # one that has ewe Web already, is left as it is.
+    # one that has Web already, is left as it is.
     _pin_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/pin-ewe-web.done"
     if [ ! -e "$_pin_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ] && command -v ewe-conf >/dev/null 2>&1; then
         _pins="$(ewe-conf get apps.pinned 2>/dev/null | python3 -c '
@@ -302,7 +302,7 @@ if isinstance(a, list) and "ewe-browser.desktop" in a and "ewe-web.desktop" not 
     unset _pin_stamp _pins
     # 0.55: the Electron ewe Browser's own "Start with ewe" entry (it wrote
     # `ewe-browser --background` into apps.startup) kept that browser running
-    # at every login after ewe Web replaced it — ~740 MB doing nothing. Its
+    # at every login after Web replaced it — ~740 MB doing nothing. Its
     # startup entry goes, once (marker below); ewe-conf regenerates the file
     # autostart.sh reads, and the account carries the removal to the other
     # computers. 0.57.1: the package is gone too (ewe replaces it), so an

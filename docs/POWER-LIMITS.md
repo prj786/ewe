@@ -154,7 +154,7 @@ this machine's own and never synced). The pattern is a **polkit-allowed unit
 start** with no argument from the user:
 
 ```
-ewe Settings / Shaun ── ewe-power set off ── ewe-conf set system.power.limits off
+Settings / Shaun ── ewe-power set off ── ewe-conf set system.power.limits off
                                          └─ systemctl start ewe-power-set@off.service
                                                (70-ewe-power.rules: start of exactly
                                                 set@auto / set@off, local active session)
@@ -198,7 +198,7 @@ Deleting the line from a copy makes it the admin's.
 
 ## The contract: `ewe-power status`
 
-ewe Settings (Power) and Shaun's setup advisor read exactly this:
+Settings (Power) and Shaun's setup advisor read exactly this:
 
 ```json
 {"ok": true, "supported": true, "reason": "", "on": true, "mode": "auto",

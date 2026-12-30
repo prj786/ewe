@@ -393,9 +393,9 @@ and `ewe-ime status` lists the packages to install.
 `spellcheck` (list of hunspell dictionary names, e.g. `["en_US", "ka_GE"]`;
 unset = the display language's dictionary when it is installed, plus
 `en_US` — each reader decides) · `check_spelling` (bool, default `true`;
-`get` answers it while unset). ewe Settings → Language → Spell checking
+`get` answers it while unset). Settings → Language → Spell checking
 writes both. Their reader was the Electron ewe Browser (retired in 0.57.1);
-ewe Web checks with every hunspell dictionary on the machine
+Web checks with every hunspell dictionary on the machine
 (`spellchecker.dictionary_path`) and does not follow these keys yet. A name
 with no dictionary on a machine is skipped there (the file syncs).
 Their own `_domain`: a `set` here applies nothing else — no theme rebuild,
@@ -428,14 +428,14 @@ The fill picker (`Super+P`, the bundled `ewe.passwords` plugin — see the
 manual's **Passwords** section). Its `provider` and `press_enter` are plugin
 settings (`[plugins.settings]."ewe.passwords"`, `ewe-plugin set`); this
 table is the fallback the plugin's `ewe-pass` reads when they are unset:
-`provider` — `auto` (default: ewe Safe once a safe is set up, else the
+`provider` — `auto` (default: Safe once a safe is set up, else the
 first installed of 1Password's `op`, `rbw`, `pass`), `ewe`, `1password`,
 `bitwarden` or `pass`; `press_enter` (default
 `false`); `type_delay_ms` — pause between typed keys (default 8; raise it
 for an app that drops characters). Per-app pins live in
 `passwords-apps.json` next to `ewe.conf`, not in it.
 
-### `[safe]` — ewe Safe, the password manager (RFC-008)
+### `[safe]` — Safe, the password manager (RFC-008)
 
 Read by `ewe-safed` (the `ewe-safe` package); a `set safe.*` is stored and
 applies nothing, like `[companion]`. Non-secret settings only, so a restored
@@ -449,9 +449,9 @@ turns off or you press Lock); `clipboard_clear_seconds` (default
 30); `generator_length` (default 20), `generator_words` (default 5);
 `unlock_at_login` (bool, default `true`) — unlock the safe at login when
 unlock-with-my-login-password is on; `confirm_cards` (bool, default `true`)
-— ask for the password again before ewe Safe fills a card; `ssh_agent` (bool,
-default `false`) — ewe Safe is the SSH gate: its agent answers every `ssh` on
-each computer that has ewe Safe (it adds two lines on top of `~/.ssh/config`;
+— ask for the password again before Safe fills a card; `ssh_agent` (bool,
+default `false`) — Safe is the SSH gate: its agent answers every `ssh` on
+each computer that has Safe (it adds two lines on top of `~/.ssh/config`;
 `ewe-safe ssh enable` / `disable`, ewe-safe `docs/GATE.md`); this key is
 shared, so turning it on once turns it on for every computer of the
 account; `ssh_confirm` — `once` (default: one question per power-on, for every
@@ -555,21 +555,21 @@ unit; a full apply never does. Like all of `[system]`, never synced.
 `provider` (`"nextcloud"` | `"google"`) · `server` · `user` · `folder`
 (default `ewe`) · `enabled` (bool, the auto-sync switch) · `browser` (bool,
 default true: this computer's browser syncs with the account — the Electron
-ewe Browser did until 0.57.1; ewe Web has no account sync yet) — this
+ewe Browser did until 0.57.1; Web has no account sync yet) — this
 machine's own. Identity only, so a restored machine knows where its backup
 lives. `[[sync.folders]]` (`remote`, `local`, `mode` two-way | upload |
 download, `trigger` change | interval | login, `interval`, `exclude`,
-`hidden`) are ewe Sync's folder pairs, **shared** by every machine; each
-machine keeps its own local path override and pause in ewe Sync's state. The app password (or
+`hidden`) are Sync's folder pairs, **shared** by every machine; each
+machine keeps its own local path override and pause in Sync's state. The app password (or
 the Google refresh token) lives in the keyring behind `ewe-cloud` /
 `ewe-auth`, never in this file.
 
 ### `[[accounts.mail]]` — mail accounts
 
-One record per IMAP/SMTP mailbox, any number of them. ewe Sync's Mail page
-(through `ewe-mail login` / `logout`) is the only writer; ewe Mail and the
+One record per IMAP/SMTP mailbox, any number of them. Sync's Mail page
+(through `ewe-mail login` / `logout`) is the only writer; Mail and the
 `ewe.mail` plugin read it with `ewe-mail accounts`. A single
-`[accounts.mail]` table, as ewe wrote before ewe Mail, still reads as a list of
+`[accounts.mail]` table, as ewe wrote before Mail, still reads as a list of
 one and becomes a list at the next write.
 
 ```toml
@@ -588,10 +588,10 @@ smtp_user = "me@example.org"    # omitted = user
 
 Passwords are never here: the keyring holds them (`service ewe-mail host
 <host> user <user>`; a separate SMTP password under the SMTP host and user).
-Gmail is not an account here — it is the Google sign-in in ewe Sync.
+Gmail is not an account here — it is the Google sign-in in Sync.
 `accounts` is a store-only domain: writing it applies nothing.
 
-### `[mail]` — ewe Mail's settings
+### `[mail]` — Mail's settings
 
 `remote_images` (`"ask"` | `"always"`, default `ask`) — whether HTML mail may
 load pictures from the web · `mark_read` (`"open"` | `"manual"`, default
@@ -621,13 +621,13 @@ too?" They do, with a firm line through the middle:
   written (your own lines keep them on the computer where you wrote them).
   A synced file is the account's, so a value arriving from another
   computer must never become a command here. The keys are not here: with
-  **ewe Safe** they live in the safe (synced through the account), a host
+  **Safe** they live in the safe (synced through the account), a host
   points at one with `IdentityFile ~/.ssh/ewe-safe/key-<tag>.pub` (a
-  public key file ewe Safe writes on every computer), and ewe Safe's agent
-  signs — so the aliases just work again, keys included. Without ewe Safe,
-  keys are yours to bring. ewe Safe's own two lines sit at the **top** of the
+  public key file Safe writes on every computer), and Safe's agent
+  signs — so the aliases just work again, keys included. Without Safe,
+  keys are yours to bring. Safe's own two lines sit at the **top** of the
   file (`Include ~/.ssh/ewe-safe/config`, its agent for every host); ewe-conf
-  never touches them, and ewe Safe changes hosts only through ewe-conf.
+  never touches them, and Safe changes hosts only through ewe-conf.
 - `[[network.vpn]]` carries NetworkManager VPN *profile definitions* — name,
   type, service, and the non-secret `vpn.data` property string (OpenVPN's
   remote/port, L2TP/IPsec's gateway/user/ipsec-enabled; the `*-flags`
@@ -664,7 +664,7 @@ document from the live system.
 
 ## desktop.browser — Helium (only while installed)
 
-ewe's browser is ewe Web, which reads `theme-tokens.json` (colours,
+ewe's browser is Web, which reads `theme-tokens.json` (colours,
 radius, fonts, motion) itself and has no key here. This key only matters on a
 machine that still has Helium, the browser ewe shipped before.
 

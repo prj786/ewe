@@ -13,7 +13,7 @@ The file picker is how every app asks for a file: Open, Upload, Save as, Choose 
 3. Places: a column 180px wide (`panel-sm` ÷ 2) of dense List rows:
    - Recent (Open only, when there is history);
    - Home and the folders from `user-dirs.dirs`;
-   - "Your account" (the Nextcloud folder and ewe Sync's folders);
+   - "Your account" (the Nextcloud folder and Sync's folders);
    - "Pinned" (the Places plugin's pins and bookmarks);
    - "Drives".
 

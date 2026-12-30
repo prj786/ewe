@@ -18,14 +18,14 @@ desktop-entry reader cannot do. One JSON line on stdout, exit 0 always.
 
 2. English names. Quickshell gives an entry's Name in the session's language
    (Name[ka]); the launcher also matches the untranslated Name, so "Files"
-   finds ewe Files on a Georgian desktop. `english` maps a desktop id to its
+   finds Files on a Georgian desktop. `english` maps a desktop id to its
    plain Name, only for entries that carry a translated Name[…].
 
 3. Icons of apps installed while the shell runs. Qt reads an icon theme's
    cache (icon-theme.cache) once, when the process looks up its first icon,
    and keeps trusting that snapshot: an icon installed later is "not there"
    even after gtk-update-icon-cache has run (proven with Qt 6 — only a new
-   theme search path drops the snapshot, and QML cannot set one). ewe Web,
+   theme search path drops the snapshot, and QML cannot set one). Web,
    installed by the 0.54 upgrade into a shell running since boot, showed a
    generic icon in the dock, the launcher and the Overview until the next
    sign-in; so did every app Komble or eep installed. `icons` maps every

@@ -27,7 +27,7 @@ Icons in Ewe come from Lucide, an open-source set (ISC license) of simple outlin
 The sizes from 32px up are mostly for app icons, which are full-color images rather than Lucide icons.
 
 ## App and file icons
-What a person opens has a full-color icon: apps, folders, files and devices, in the dock, the launcher, the window switcher, notifications and ewe Files. What a person presses (a button, a menu row, a toggle, everything in the bar) stays a Lucide icon.
+What a person opens has a full-color icon: apps, folders, files and devices, in the dock, the launcher, the window switcher, notifications and Files. What a person presses (a button, a menu row, a toggle, everything in the bar) stays a Lucide icon.
 - The drawings are Papirus (GPL-3.0). ewe's own apps and the dock's buttons are drawn in the same style: a 64px grid, a flat shape with a 1px shadow below and a 1px highlight on top, no gradients.
 - They follow the color scheme. `ewe-icons` moves every hue to the nearest hue of the scheme and every gray to its neutral ramp; folders wear the accent. The light and dark steps inside a drawing stay, so it keeps its depth.
 - In a drawing of ewe's, `#5294e2`, `#4877b1` and `#1d344f` stand for the accent, its shade and the ink on it. Use any other color as Papirus does; the scheme replaces it.

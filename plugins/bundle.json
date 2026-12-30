@@ -5,8 +5,8 @@
       "repo": "https://github.com/prj786/ewe-plugin-cast",
       "default": false,
       "migrate": true,
-      "commit": "5c1492d30d688f6b352def9d3a8a40aee58312e3",
-      "version": "1.0.2"
+      "commit": "14f95793addf72541cf6d475783a08e4a7adef60",
+      "version": "1.0.3"
     },
     "ewe.clipboard": {
       "repo": "https://github.com/prj786/ewe-plugin-clipboard",
@@ -19,15 +19,15 @@
       "repo": "https://github.com/prj786/ewe-plugin-companion",
       "default": false,
       "migrate": false,
-      "commit": "3312304cd4f68e53c0a067a686769a50cdb5743c",
-      "version": "0.9.0"
+      "commit": "2007247305f370c6660264b799384c555149f7a2",
+      "version": "0.9.1"
     },
     "ewe.dock": {
       "repo": "https://github.com/prj786/ewe-plugin-dock",
       "default": false,
       "migrate": true,
-      "commit": "7efe50d3372a06ac6f088eb36eaf67f12343087b",
-      "version": "1.9.0"
+      "commit": "f6005fa02a7df9e46a909e5fb991a7ead27d4d3f",
+      "version": "1.10.0"
     },
     "ewe.insomnia": {
       "repo": "https://github.com/prj786/ewe-plugin-insomnia",
@@ -40,8 +40,8 @@
       "repo": "https://github.com/prj786/ewe-plugin-mail",
       "default": false,
       "migrate": true,
-      "commit": "abcbb6d7ac9b26ee500518a20b86737defe2be7d",
-      "version": "2.0.0"
+      "commit": "17d3861f6460b16af242e0e0d6621ca595929e64",
+      "version": "2.0.1"
     },
     "ewe.media": {
       "repo": "https://github.com/prj786/ewe-plugin-media",
@@ -52,8 +52,8 @@
     },
     "ewe.passwords": {
       "repo": "https://github.com/prj786/ewe-plugin-passwords",
-      "commit": "a926405dcfdf9e59df0259b6b2e7419b79084e5f",
-      "version": "1.3.1",
+      "commit": "9218ff857530c4cf2f0274e9c1efb43205928464",
+      "version": "1.3.2",
       "default": false,
       "migrate": true
     },
@@ -61,22 +61,22 @@
       "repo": "https://github.com/prj786/ewe-plugin-phone",
       "default": false,
       "migrate": true,
-      "commit": "7818b65fb1cdd523b9c461c6be9a4700a544236a",
-      "version": "1.2.1"
+      "commit": "969ed798555103b4def9c009d8e8bf35fcfe6dd3",
+      "version": "1.2.2"
     },
     "ewe.places": {
       "repo": "https://github.com/prj786/ewe-plugin-places",
       "default": false,
       "migrate": true,
-      "commit": "41e2c23c2af8fed2c4c17c7f4e3ccfd5013755e8",
+      "commit": "84bc535b85f014fa5859843a033d3ae26305cad2",
       "version": "1.2.0"
     },
     "ewe.safe": {
       "repo": "https://github.com/prj786/ewe-plugin-safe",
       "default": false,
       "migrate": false,
-      "commit": "d87a94855a86d13c71f807d9882b174a5c99c436",
-      "version": "1.2.0"
+      "commit": "981e47233b0efc6c3b2c3c1036a78bd972ffb2eb",
+      "version": "1.2.1"
     },
     "ewe.screenshot": {
       "repo": "https://github.com/prj786/ewe-plugin-screenshot",
@@ -96,8 +96,8 @@
       "repo": "https://github.com/prj786/ewe-plugin-ssh",
       "default": false,
       "migrate": true,
-      "commit": "a9d91ed24535b1577c7977272186fdd7e9e68611",
-      "version": "1.1.0"
+      "commit": "a20a7006811a73a60d3c9cfafe6b0b36868ec0da",
+      "version": "1.1.1"
     },
     "ewe.switcher": {
       "repo": "https://github.com/prj786/ewe-plugin-switcher",
@@ -117,7 +117,7 @@
       "repo": "https://github.com/prj786/ewe-plugin-vpn",
       "default": false,
       "migrate": true,
-      "commit": "fe3b34ec35984742ef800cfa5dbbce390ffe32e1",
+      "commit": "7748e7d48548a699e1344b23b88740bd6d3961a1",
       "version": "1.0.3"
     }
   }

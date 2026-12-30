@@ -8,13 +8,13 @@ import qs
 // lit while this card is open) opens a card above it:
 //
 //   head    the phone's name, its battery, in reach or not; Mirror screen
-//           and Open ewe Mobile (only where `ewe-mobile` is installed)
+//           and Open Mobile (only where `ewe-mobile` is installed)
 //   Apps    search + a grid of the phone's apps with their real icons (the
 //           C2 cache the bridge keeps). Click opens (here when adb is up,
-//           else on the phone — ewe Mobile decides); right-click: Open here /
+//           else on the phone — Mobile decides); right-click: Open here /
 //           Open on the phone. A phone that is away shows the cached grid,
 //           dimmed, with the reason opening is off.
-//   Files   one click mounts the phone and opens the folder in ewe Files:
+//   Files   one click mounts the phone and opens the folder in Files:
 //           Camera, Screenshots, Downloads, Documents, Music, Movies, the
 //           internal storage.
 //
@@ -40,7 +40,7 @@ Scope {
     readonly property bool reach: !!root.dev && root.dev.isPaired && root.dev.isReachable
     readonly property var da: Phone.deviceApps
     readonly property var allApps: root.da ? root.da.apps : []
-    // none: no phone · stock: the phone does not run ewe Mobile · empty: ewe Mobile, list not here yet
+    // none: no phone · stock: the phone does not run Mobile · empty: Mobile, list not here yet
     // away: cached grid of a phone out of reach · ok
     readonly property string appsState: {
         if (!root.dev) return "none"
@@ -215,7 +215,7 @@ Scope {
             },
             QsIconButton {
                 visible: Phone.eweMobileInstalled
-                ic: Theme.icExternal; tip: "Open ewe Mobile"
+                ic: Theme.icExternal; tip: "Open Mobile"
                 onGo: { Phone.openEweMobile("phone"); pop.close() }
             }
         ]
@@ -341,7 +341,7 @@ Scope {
                                 var pkg = cell.modelData.package
                                 ctx.items = [
                                     { header: cell.modelData.name },
-                                    { label: "Open here", icon: Theme.icComputer, disabled: !root.reach, note: Phone.eweMobileInstalled ? "" : "needs ewe Mobile",
+                                    { label: "Open here", icon: Theme.icComputer, disabled: !root.reach, note: Phone.eweMobileInstalled ? "" : "needs Mobile",
                                       action: function () { root.openApp(pkg, "here") } },
                                     { label: "Open on the phone", icon: Theme.icPhone, disabled: !root.reach,
                                       action: function () { root.openApp(pkg, "phone") } }
@@ -371,14 +371,14 @@ Scope {
                 visible: root.appsState === "empty"
                 ic: Theme.icApps
                 title: "Waiting for the phone’s apps"
-                desc: "ewe Mobile on the phone sends them as soon as it can. Keep it unlocked for a moment."
+                desc: "Mobile on the phone sends them as soon as it can. Keep it unlocked for a moment."
                 QsButton { variant: "secondary"; label: "Ask again"; onGo: Phone.refreshApps() }
             }
             QsEmpty {
                 visible: root.appsState === "away-none"
                 ic: Theme.icPhone
                 title: "Your phone is out of reach"
-                desc: "Wake it and put it on this network. Its apps show here once it has been in reach with ewe Mobile."
+                desc: "Wake it and put it on this network. Its apps show here once it has been in reach with Mobile."
             }
             QsEmpty {
                 visible: root.appsState === "none"
@@ -473,7 +473,7 @@ Scope {
                 variant: "secondary"; label: "Try again"
                 onGo: Phone.mountStorage()
             }
-            QsNote { visible: root.mounted; text: "Opens in ewe Files." }
+            QsNote { visible: root.mounted; text: "Opens in Files." }
         }
     }
 }

@@ -1240,7 +1240,7 @@ Scope {
         // lazy-loaded: created AFTER settingsOpen flipped true, so the change
         // signal below already fired — sync the level at birth
         Component.onCompleted: if (Globals.settingsOpen) visible = true
-        title: "ewe Settings"
+        title: "Settings"
         // the size hyprland.lua's window rule opens it at; the floor is two
         // panels wide, so the rail never has to collapse (Side navigation)
         implicitWidth: Theme.panelLg + Theme.panelSm - Theme.spaceLg - Theme.spaceS
@@ -1638,25 +1638,19 @@ Scope {
                     anchors.leftMargin: Theme.spaceS; anchors.rightMargin: Theme.spaceS
                     anchors.topMargin: Theme.spaceS + Theme.spaceXs
                     spacing: Theme.spaceMd
-                    // brand: the sheep mark and the app name
+                    // brand: the app's own icon and its name
                     Row {
                         height: Theme.controlLg; spacing: Theme.spaceS
                         leftPadding: Theme.spaceS
-                        Item {
+                        Image {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Theme.iconXl; height: Theme.iconXl
-                            Image {
-                                id: railMark
-                                anchors.fill: parent
-                                source: Qt.resolvedUrl("assets/ewe-mark.svg")
-                                sourceSize.width: 2 * Theme.iconXl; sourceSize.height: 2 * Theme.iconXl
-                                visible: false
-                            }
-                            MultiEffect { anchors.fill: railMark; source: railMark; colorization: 1; colorizationColor: Theme.textPrimary }
+                            source: Globals.appIconPath("ewe-settings", "preferences-system")
+                            sourceSize.width: 2 * Theme.iconXl; sourceSize.height: 2 * Theme.iconXl
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "ewe Settings"; color: Theme.textPrimary
+                            text: "Settings"; color: Theme.textPrimary
                             font.family: Theme.type.h4.family; font.pixelSize: Theme.type.h4.size; font.weight: Theme.type.h4.weight
                         }
                     }
@@ -3251,7 +3245,7 @@ Scope {
                         KV { k: "Files"; v: Cloud.filesMounted ? "In " + Cloud.filesPath : "Not connected"; dot: Cloud.filesMounted ? "ok" : "info"; action: !Cloud.filesMounted; actionLabel: "Connect files"; onAct: Cloud.mountFiles() }
                         KV { k: "Calendar"; v: Cloud.calState === "offline" ? "Offline, showing events from the last sync" : (Cloud.events.length + " upcoming in Quick settings"); dot: Cloud.calState === "offline" ? "info" : "ok" }
                         // the account app (RFC-006) — the in-shell cards stay as the fallback
-                        KV { visible: Globals.syncAppInstalled; k: "Your computers, folders and conflicts"; dot: "ok"; action: true; actionLabel: "Open ewe Sync"; onAct: Globals.openSync() }
+                        KV { visible: Globals.syncAppInstalled; k: "Your computers, folders and conflicts"; dot: "ok"; action: true; actionLabel: "Open Sync"; onAct: Globals.openSync() }
                     }
                     Alert { visible: Cloud.error !== ""; tone: "danger"; text: Cloud.error }
                     // the keyring rejects the login password → replace it (PAM

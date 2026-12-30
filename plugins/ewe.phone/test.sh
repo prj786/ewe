@@ -179,7 +179,7 @@ import json, re, os
 m = json.load(open("manifest.json"))
 assert m["id"] == "ewe.phone" and m["apiVersion"] == 3 and m["schemaVersion"] == 1
 assert set(m["kinds"]) == {"service", "quick-page", "bar-status", "dock-item", "panel"}
-assert m["version"] == "1.2.1" and m["dockItem"]["action"] == "ewe.phone.toggle" and m["entryPoints"]["panel"] == "Popup.qml"
+assert m["version"] == "1.2.2" and m["dockItem"]["action"] == "ewe.phone.toggle" and m["entryPoints"]["panel"] == "Popup.qml"
 hk = [x for x in m["settings"] if x["key"] == "hide_kdeconnect"][0]
 assert hk["type"] == "bool" and hk["default"] is True
 assert m["quickPage"]["key"] == "mobile", "legacy key `mobile` keeps `quicksettings tab mobile` working"
