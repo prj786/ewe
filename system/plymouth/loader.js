@@ -11,8 +11,11 @@
   const HEAD = "M79.6 183A58 58 0 0 1 176.4 183A30 30 0 0 0 192.8 195.2A55.3 55.3 0 0 1 232.2 245.4A12 12 0 0 1 223.6 257.5A40.1 40.1 0 0 1 187.4 250.4A8 8 0 0 0 174.5 255.5L164.6 323.3A37 37 0 0 1 91.4 323.3L81.5 255.5A8 8 0 0 0 68.6 250.4A40.1 40.1 0 0 1 32.4 257.5A12 12 0 0 1 23.8 245.4A55.3 55.3 0 0 1 63.2 195.2A30 30 0 0 0 79.6 183Z";
   const PIERCED = "M79.6 183A58 58 0 0 1 176.4 183A30 30 0 0 0 192.8 195.2A55.3 55.3 0 0 1 232.2 245.4A12 12 0 0 1 223.6 257.5A40.1 40.1 0 0 1 187.4 250.4A8 8 0 0 0 174.5 255.5L164.6 323.3A37 37 0 0 1 91.4 323.3L81.5 255.5A8 8 0 0 0 68.6 250.4A40.1 40.1 0 0 1 65 252.9Q63.2 254 62.9 251.8A20 27 5 0 0 45.6 232A7 7 0 0 0 44.4 246A6 13 5 0 1 49.3 256.5Q49.3 258.7 47.1 259A40.1 40.1 0 0 1 32.4 257.5A12 12 0 0 1 23.8 245.4A55.3 55.3 0 0 1 63.2 195.2A30 30 0 0 0 79.6 183Z";   // the head with the slot the earring goes through
   const EAR = {"hx":45,"hy":239,"R":20,"rx":13,"w":6,"g":4,"rot":5,"tip":162};
-  const VIEW = [-128, 56, 768, 400], T = 4.6;
-  const SPLIT = [0.55, 0.9, 1.25, 1.55], HEADIN = 1.95, RING = 2.4, FOLD = 3.8;
+  const VIEW = [-128, 56, 768, 400];
+  // T is not a choice: Plymouth plays any theme's throbber in two seconds a round
+  // (THROBBER_DURATION in ply-throbber.c), however many frames it has. Most of a
+  // round is the finished logo; the moves share the rest.
+  const T = 2, SPLIT = [0.04, 0.17, 0.3, 0.4], HEADIN = 0.52, RING = 0.76, FOLD = 1.56, SWING = 2.2;
 
   const n = v => +v.toFixed(2), clamp = v => Math.max(0, Math.min(1, v)), lerp = (a, b, k) => a + (b - a) * k;
   const out = x => 1 - Math.pow(1 - clamp(x), 4);                             // windows: fast, then settle
@@ -68,17 +71,17 @@
   function frame(t, pal) {
     const p = Object.assign({ ink: '#faf9f6', accent: '#eeb407' }, pal);
     t = ((t % T) + T) % T;
-    const back = both((t - FOLD - 0.12) / 0.62), leave = both((t - FOLD) / 0.4);
-    const k = SPLIT.map(s => out((t - s) / 0.42) * (1 - back));
-    const come = out((t - HEADIN) / 0.55), here = come * (1 - leave);
-    const whole = t > RING + 0.05 && t < FOLD, shift = -52 * (1 - both((t - HEADIN + 0.1) / 0.6) + back);
+    const back = both((t - FOLD - 0.06) / 0.36), leave = both((t - FOLD) / 0.26);
+    const k = SPLIT.map(s => out((t - s) / 0.34) * (1 - back));
+    const come = out((t - HEADIN) / 0.4), here = come * (1 - leave);
+    const whole = t > HEADIN + 0.4 && t < FOLD, shift = -52 * (1 - both((t - HEADIN + 0.06) / 0.42) + back);
     let s = '<g transform="translate(' + n(shift) + ' 0)">';
-    const dx = -150 * (1 - come) - 120 * leave, o = clamp((t - HEADIN) / 0.16) * (1 - clamp((leave - 0.35) / 0.65));
+    const dx = -150 * (1 - come) - 120 * leave, o = clamp((t - HEADIN) / 0.1) * (1 - clamp((leave - 0.35) / 0.65));
     if (whole) s += '<path fill="' + p.ink + '" d="' + WINS + '"/>';
     else if (o > 0) s += '<mask id="m" maskUnits="userSpaceOnUse" x="-200" y="0" width="900" height="512"><path fill="#fff" d="M-200 0H700V512H-200Z"/><path transform="translate(' + n(dx) + ' 0)" fill="#000" stroke="#000" stroke-width="' + n(48 * o) + '" stroke-linejoin="round" fill-opacity="' + n(o) + '" d="' + HEAD + '"/></mask><path mask="url(#m)" fill="' + p.ink + '" d="' + body(k) + '"/>';
     else s += '<path fill="' + p.ink + '" d="' + body(k) + '"/>';
     if (here > 0 && o > 0) {
-      const v = t - RING;
+      const v = (t - RING) * SWING;
       s += '<g transform="translate(' + n(dx) + ' 0)" opacity="' + n(o) + '">';
       if (v <= 0) s += '<path fill="' + p.accent + '" d="' + HEAD + '"/>';
       else {

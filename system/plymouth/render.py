@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """The boot screen's frames: system/plymouth/loader.js -> ewe/throbber-NNNN.png.
 
-Plymouth's two-step module plays throbber-*.png at 30 frames a second, round and
-round, until the system is up. Run this after changing loader.js and commit the
-PNGs: a checkout installs without node or librsvg.
+Plymouth's two-step module plays throbber-*.png round and round until the system is
+up: always two seconds a round, at 30 frames a second. So loader.js lasts two seconds
+and this writes 60 frames; more would be skipped, a longer round would play too fast.
+Run this after changing loader.js and commit the PNGs: a checkout installs without node
+or librsvg.
 
     system/plymouth/render.py [--height 200] [--sheet preview.png]
 """
@@ -33,6 +35,7 @@ def main():
     a = ap.parse_args()
     job = json.loads(subprocess.run(["node", "-e", JS, os.path.join(HERE, "loader.js")],
                                     capture_output=True, check=True, text=True).stdout)
+    assert len(job["frames"]) == 2 * FPS, "Plymouth plays one round in two seconds"
     x, y, w, h = job["view"]
     width = round(a.height * w / h)
     for old in glob.glob(os.path.join(a.out, "throbber-*.png")):
@@ -46,7 +49,7 @@ def main():
         im.save(os.path.join(a.out, "throbber-%04d.png" % i), optimize=True)
         shots.append(im)
     if a.sheet:
-        cols, pick = 8, shots[::4]
+        cols, pick = 8, shots[::2]
         sheet = Image.new("RGB", (cols * width, -(-len(pick) // cols) * a.height), "#0b0a08")
         for k, im in enumerate(pick):
             sheet.paste(im, ((k % cols) * width, k // cols * a.height), im)

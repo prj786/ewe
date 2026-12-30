@@ -935,7 +935,9 @@ installed. Test: `tests/ewe-icons-test.sh`.
 - **The boot screen (2026-12-30):** one square splits into the logo and folds back,
   looping until the system is up: `system/plymouth/loader.js` (the frames' maths) +
   `render.py` (writes `ewe/throbber-NNNN.png`, run it after a change; `--sheet`
-  for a contact sheet). Plymouth's `two-step` module plays the frames at 30 fps.
+  for a contact sheet). Plymouth's `two-step` module plays any
+  theme's frames in TWO SECONDS a round (`THROBBER_DURATION`), so the loop is composed
+  for that: 60 frames.
   `refresh.sh` copies the theme and rebuilds the initramfs only when a frame
   changed (a pacman hook runs it on upgrades, phase 35 and the ISO use
   `--files-only`). Its head is always gold: the initramfs cannot read the scheme.
