@@ -2255,7 +2255,7 @@ Scope {
                                         visible: Globals.openDd === ("kbvar-" + kbRow.index)
                                         x: parent.width - width; y: Theme.controlLg; width: Theme.panelSm / 2; z: 30
                                         height: Math.min(kvCol.implicitHeight + 2 * Theme.spaceXs, Theme.panelSm / 2)
-                                        radius: Theme.radiusRounded; color: Theme.surfaceOverlay
+                                        radius: Theme.radiusRounded; color: Theme.solidOverlay
                                         border.color: Theme.borderSubtle; border.width: Theme.borderWidth1
                                         Flickable {
                                             anchors.fill: parent; anchors.margins: Theme.spaceXs; contentHeight: kvCol.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -2597,12 +2597,12 @@ Scope {
                             }
                         }
                         Divider {}
-                        // Glass: bar opacity drives the bar, the dock and the
-                        // lock card; the preset is 80, and below it Settings
+                        // Glass: bar opacity drives the bar, the dock, the lock
+                        // card and the panels; the preset is 80, and below it Settings
                         // warns (Glass card). Nothing is blocked.
                         SetRow {
                             glyph: root.g(0xE59C); title: "Bar opacity"
-                            desc: "The bar, the dock and the lock screen card. Below 100% the wallpaper shows through."
+                            desc: "The bar, the dock, the lock screen card and every panel. Below 100% what is behind them shows through."
                             Pill {
                                 anchors.verticalCenter: parent.verticalCenter
                                 size: "sm"; label: "Glass"
@@ -3450,7 +3450,7 @@ Scope {
                 anchors.rightMargin: Theme.spaceMd; anchors.bottomMargin: Theme.spaceMd + Theme.spaceS
                 width: apRow.implicitWidth + 2 * (Theme.spaceS + Theme.spaceXs); height: Theme.controlLg; z: 60
                 radius: Theme.radiusPrimary
-                color: Theme.surfaceOverlay
+                color: Theme.solidOverlay        // over the page's own rows, with no blur between
                 border.color: Theme.borderSubtle; border.width: Theme.borderWidth1
                 Row {
                     id: apRow
@@ -3467,7 +3467,7 @@ Scope {
                 MouseArea { anchors.fill: parent }   // swallow clicks
                 Rectangle {
                     anchors.centerIn: parent; width: Theme.panelMd; height: cropCol.implicitHeight + 2 * Theme.spaceMd
-                    radius: Theme.radiusRounded; color: Theme.surfaceRaised
+                    radius: Theme.radiusRounded; color: Theme.solidRaised   // a dialog on the scrim: never Glass
                     border.color: Theme.borderSubtle; border.width: Theme.borderWidth1
                     Column {
                         id: cropCol
@@ -3533,7 +3533,7 @@ Scope {
                 MouseArea { anchors.fill: parent }   // swallow clicks
                 Rectangle {
                     anchors.centerIn: parent; width: Theme.panelMd; height: revCol.implicitHeight + 2 * Theme.spaceMd
-                    radius: Theme.radiusRounded; color: Theme.surfaceRaised
+                    radius: Theme.radiusRounded; color: Theme.solidRaised   // a dialog on the scrim: never Glass
                     border.color: Theme.borderSubtle; border.width: Theme.borderWidth1
                     Column {
                         id: revCol

@@ -88,6 +88,7 @@ ShellRoot {
     AppChooser {}                 // and "Open with"
     Screensaver {}
     Osd {}
+    PointerClick {}               // the pointer shrinks a little while a button is down
     Overview {}
     Welcome {}
     Battery {}

@@ -45,8 +45,9 @@ import QtQuick
 //       style, which spaces the letters and leaves their case alone.
 //   08  Icons are a font (Lucide, fontIcons): size and tint go through
 //       pixelSize and color, never a per-icon asset.
-//   09  Text, glyphs, badges and accent fills stay solid. Only bar, dock and
-//       lock-card FILLS turn translucent, through the glass* roles.
+//   09  Text, glyphs, badges and accent fills stay solid. Only FILLS turn
+//       translucent (Glass): the bar, dock and lock card through the glass*
+//       roles, every panel through surface* (solid* where it must hide).
 //   10  The apps map their framework onto the same tokens (design/tokens.css),
 //       so a QML surface and a Svelte pane are one design.
 //
@@ -100,7 +101,7 @@ QtObject {
     // ── Colour ────────────────────────────────────────────────────────────
     //   surface-*  grounds      text-*    copy        border-*  lines
     //   accent*    primary actions and selection (on-accent for ink on them)
-    //   glass-*    the bar, dock and lock card while Glass is on
+    //   glass-*    every floating surface while Glass is on (below)
     //   status     success · warning · danger · info (+ -subtle grounds)
     // The ewellow-* ramp is derived from the chosen accent; `ewellow` itself
     // stays the brand gold (logo, installer, wallpapers).
@@ -131,11 +132,23 @@ QtObject {
     readonly property color neutral900:      _f("neutral-900", "#151411")
     readonly property color neutral950:      _f("neutral-950", "#0b0a08")
     readonly property color surfaceBase:     _f("surface-base", "#0b0a08")
-    readonly property color surfaceRaised:   _f("surface-raised", "#151411")
-    readonly property color surfaceOverlay:  _f("surface-overlay", "#201e1a")
-    readonly property color surfaceSunken:   _f("surface-sunken", "#020202")
-    readonly property color surfaceHover:    _f("surface-hover", "#2c2a26")
-    readonly property color surfacePressed:  _f("surface-pressed", "#423f3a")
+    // Glass (Glass card, "Roles inside glass"): while it is on, the fills of
+    // what floats over the desktop (panels, popups, menus, banners, and the
+    // cards and fields in them) take the panel opacity, hover and pressed
+    // tint, subtle lines, accent text and muted text take their glass roles.
+    // The remap is made HERE, once, so a component, a panel or a plugin never
+    // asks whether Glass is on. solid* are the same colours as the scheme
+    // has them, for the few surfaces that must hide what is behind them: a
+    // dialog on the scrim (it asks for a decision or a password) and a
+    // full-screen ground.
+    readonly property color solidRaised:     _f("surface-raised", "#151411")
+    readonly property color solidOverlay:    _f("surface-overlay", "#201e1a")
+    readonly property color solidSunken:     _f("surface-sunken", "#020202")
+    readonly property color surfaceRaised:   glass ? withAlpha(solidRaised, panelAlpha) : solidRaised
+    readonly property color surfaceOverlay:  glass ? withAlpha(solidOverlay, panelAlpha) : solidOverlay
+    readonly property color surfaceSunken:   glass ? withAlpha(solidSunken, panelAlpha) : solidSunken
+    readonly property color surfaceHover:    glass ? glassHover : _f("surface-hover", "#2c2a26")
+    readonly property color surfacePressed:  glass ? glassPressed : _f("surface-pressed", "#423f3a")
     readonly property color surfaceSelected: _f("surface-selected", "#2c2a26")
     readonly property color scrim:           _f("scrim", "#a3000000")
     readonly property color glassBase:       _f("glass-base", "#cc0b0a08")
@@ -144,11 +157,11 @@ QtObject {
     readonly property color glassHover:      _f("glass-hover", "#14fefdfc")
     readonly property color glassPressed:    _f("glass-pressed", "#24fefdfc")
     readonly property color glassAccent:     _f("glass-accent", "#f8c23a")
-    readonly property color borderSubtle:    _f("border-subtle", "#2c2a26")
+    readonly property color borderSubtle:    glass ? glassBorder : _f("border-subtle", "#2c2a26")
     readonly property color borderStrong:    _f("border-strong", "#7f7b75")
     readonly property color textPrimary:     _f("text-primary", "#faf9f6")
     readonly property color textSecondary:   _f("text-secondary", "#d5d2cb")
-    readonly property color textMuted:       _f("text-muted", "#a8a49d")
+    readonly property color textMuted:       glass ? textSecondary : _f("text-muted", "#a8a49d")
     readonly property color textDisabled:    _f("text-disabled", "#5d5a55")
     readonly property color accentHover:     _f("accent-hover", "#f8c23b")
     readonly property color accentPressed:   _f("accent-pressed", "#cb9407")
@@ -161,8 +174,9 @@ QtObject {
     readonly property Binding _onAccentBind: Binding {
         target: t; property: "onAccent"; value: t._f("on-accent", "#020202")
     }
-    readonly property color accentSubtle:    _f("accent-subtle", "#352206")
-    readonly property color accentText:      _f("accent-text", "#f8c23a")
+    readonly property color _accentSubtle:   _f("accent-subtle", "#352206")      // a colour, for withAlpha (_f answers a string)
+    readonly property color accentSubtle:    glass ? withAlpha(_accentSubtle, panelAlpha) : _accentSubtle
+    readonly property color accentText:      glass ? glassAccent : _f("accent-text", "#f8c23a")
     readonly property color focusRing:       _f("focus-ring", "#f8c23a")
     readonly property color success:         _f("success", "#69d6aa")
     readonly property color warning:         _f("warning", "#f9a870")
@@ -419,22 +433,21 @@ QtObject {
     readonly property bool barLarge:   barIconSize === "large"
 
     // ── Bar and dock roles (Glass card, "Roles inside glass") ─────────────
-    // The bar and the dock are the two glass surfaces: while Glass is on
-    // (bar_opacity < 100, and neither Reduce transparency nor Increase
-    // contrast) their fill, outline, hover and pressed tint the glass, accent
-    // text deepens to glassAccent and muted text rises to textSecondary.
-    // The remap is made ONCE here; the bar, the dock and whatever sits in
-    // them (plugin widgets included) read these instead of the plain roles.
-    // The fill takes the bar opacity (barAlpha); glassBase/glassRaised stay
-    // the Glass material at opacityGlass for the Overview and the widgets.
+    // The bar's and the dock's own names for the same roles (public since
+    // plugin API 3). Until 2026-12-30 only these two followed Glass; now
+    // every surface role does (above), so outline, hover, pressed, accent
+    // and muted text are the plain roles under a second name. The two fills
+    // take the slider as it is (barAlpha); a panel's stops at panelAlpha.
+    // glassBase/glassRaised stay the Glass material at opacityGlass, for the
+    // Overview and the desktop widgets.
     readonly property color barGround:      glass ? withAlpha(surfaceBase, barAlpha) : surfaceBase
-    readonly property color dockGround:     glass ? withAlpha(surfaceRaised, barAlpha) : surfaceRaised
-    readonly property color barOutline:     glass ? glassBorder : borderSubtle
+    readonly property color dockGround:     glass ? withAlpha(solidRaised, barAlpha) : solidRaised
+    readonly property color barOutline:     borderSubtle
     readonly property color dockOutline:    barOutline
-    readonly property color barHoverFill:   glass ? glassHover : surfaceHover
-    readonly property color barPressedFill: glass ? glassPressed : surfacePressed
-    readonly property color barAccentText:  glass ? glassAccent : accentText
-    readonly property color barTextMuted:   glass ? textSecondary : textMuted
+    readonly property color barHoverFill:   surfaceHover
+    readonly property color barPressedFill: surfacePressed
+    readonly property color barAccentText:  accentText
+    readonly property color barTextMuted:   textMuted
     // the dock's selected item (the focused window, the open Pen) and an open
     // dock panel: accentSubtle when solid; on glass the tint of hover/pressed
     readonly property color dockSelectedFill: glass ? glassHover : accentSubtle
@@ -460,15 +473,19 @@ QtObject {
     readonly property int dockClearance: dockHeight + windowGap
 
     // ── Glass and the accessibility modes ─────────────────────────────────
-    // bar_opacity (0-100) drives Glass on the bar, the dock and the lock
-    // card: `glass` says the glass roles are in use, `barAlpha` is the fill
-    // opacity the generator resolved (the glass* colours already carry it),
+    // bar_opacity (0-100) drives Glass on every floating surface: `glass`
+    // says the glass roles are in use, `barAlpha` is the fill opacity the
+    // generator resolved (the bar, the dock, the lock card, Shaun's notch),
+    // `panelAlpha` the same for a panel, which is read rather than glanced
+    // at and so never goes below panelAlphaMin,
     // and `glassBlur` says the compositor blurs behind them — false on the
     // machines that export EWE_NO_BLUR=1 (VMs, NVIDIA), where Glass still
     // applies, just without the blur. Reduce transparency and Increase
     // contrast make the generator hand back solid roles.
     readonly property var _surf: Globals.tokSurface
     readonly property real barAlpha:  _get(_surf, "bar_alpha", 1)
+    readonly property real panelAlphaMin: 0.5
+    readonly property real panelAlpha: Math.max(barAlpha, panelAlphaMin)
     readonly property bool glass:     _get(_surf, "glass", false)
     readonly property bool glassBlur: _get(_surf, "blur", false) && !Globals.noBlur
     readonly property real appAlpha:      _get(_surf, "app_alpha", 1)

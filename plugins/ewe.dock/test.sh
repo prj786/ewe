@@ -75,8 +75,8 @@ if grep -nE '^[^/]*exclusionMode *:' Dock.qml; then bad "exclusionMode set (flip
 # a hex colour, a named colour other than "transparent", a duration or a pixel
 # figure that is not a Theme token (bare integers are allowed only where they
 # are counts, indices, factors or the 0/1 of a flag)
-if grep -nE '"#[0-9a-fA-F]{3,8}"|Qt\.rgba\(|"(white|black|red|grey|gray)"' Dock.qml PinnedApps.qml Downloads.qml; then bad "raw colour"; else ok "no raw colour"; fi
-if grep -nE 'duration: *[0-9]|interval: *[0-9]|pixelSize: *[0-9]|(width|height|radius|margin[A-Za-z]*|spacing|x|y): *[0-9]{2,}' Dock.qml PinnedApps.qml Downloads.qml; then bad "raw size/duration"; else ok "no raw size or duration"; fi
+if grep -nE '"#[0-9a-fA-F]{3,8}"|Qt\.rgba\(|"(white|black|red|grey|gray)"' Dock.qml PinnedApps.qml Downloads.qml LiveIcon.qml; then bad "raw colour"; else ok "no raw colour"; fi
+if grep -nE 'duration: *[0-9]|interval: *[0-9]|pixelSize: *[0-9]|(width|height|radius|margin[A-Za-z]*|spacing|x|y): *[0-9]{2,}' Dock.qml PinnedApps.qml Downloads.qml LiveIcon.qml; then bad "raw size/duration"; else ok "no raw size or duration"; fi
 
 # 3 — compat contracts ---------------------------------------------------------
 grep -q 'WlrLayershell.namespace: "quickshell:dock"' Dock.qml        && ok "namespace quickshell:dock"     || bad "namespace quickshell:dock"
@@ -117,6 +117,11 @@ grep -q 'parent: win.mergedHere ? win.slot : dock' Dock.qml && grep -q 'Shell.ba
   && grep -q 'visible: win.showHere && !win.mergedHere' Dock.qml \
   && grep -q '(root.shown && !root.merged) ? root.clearance : 0' Dock.qml \
   && ok "merged bar: buttons in the bar's slot, no window, no inset" || bad "merged bar contract"
+# 1.11.0: the icons move inside, never as a whole — no scale, and nothing at
+# all without the shell's iconParts or with Reduce motion
+grep -q '!Theme.reduceMotion && li.source !== "" && "iconParts" in Shell' LiveIcon.qml && ! grep -qE '^[^/]*(scale|Scale)\b' LiveIcon.qml \
+  && [ "$(grep -c 'LiveIcon {' Dock.qml)" = 2 ] \
+  && ok "icons that move: buttons and window tiles, guarded, never scaled" || bad "LiveIcon contract"
 grep -q 'target: "launcher"' Dock.qml  && ok "IPC alias launcher"  || bad "IPC alias launcher"
 grep -q 'target: "ewe.dock"' Dock.qml  && ok "IPC target ewe.dock" || bad "IPC target ewe.dock"
 grep -q 'Shell.setBottomInset(root.pluginId, 0, false)' Dock.qml && ok "inset withdrawn on destruction" || bad "inset withdrawn on destruction"

@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""ewe-cursor — the pointer that gives a little under a click.
+
+Hyprland can do one thing to a pointer: change its theme (`hyprctl setcursor`).
+So a click is two themes. While a button is down the pointer wears "press",
+where every shape shrinks towards its hot spot in a few frames and stays there;
+let go, and it wears "rest", which looks exactly like the pointer you chose.
+The shell sends the two (PointerClick.qml).
+
+Both are made here from the chosen theme's own drawings (Mocu), and they are
+small on purpose: Hyprland reads a whole theme at each change, on its main
+thread, and takes about 70 ns for each pixel of it: 30 ms for Mocu at size 48
+(its spinner is 40 frames under seven names), which is two frames of the screen
+lost on every click. These hold each picture once, cut to the drawing, in the
+sizes this pointer can need, and only what people click with is animated.
+
+    ewe-cursor build --theme Mocu-White-Right --size 24
+                         write the two themes if they are not there yet
+    ewe-cursor show      what is in use now
+
+    $XDG_DATA_HOME/icons/Ewe-pointer-<hash>-{rest,press}/cursors
+    $XDG_CONFIG_HOME/quickshell/cursor-theme.json   {theme, size, rest, press}
+
+One JSON line on stdout, exit 0 always (Rule 5). Stdlib only.
+"""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import sys
+import tempfile
+
+ENGINE = 1              # raise when the frames, the names or the layout change
+NAME = re.compile(r"^Ewe-pointer-([0-9a-f]{8})-(rest|press)$")
+MARK = ".ewe-cursor"    # in every folder written here: only those are ever removed
+# the press: how large the pointer is in each frame, and how long a frame shows.
+# The first frame is already smaller (the one before it was the pointer at rest);
+# the last has no delay, so Hyprland stops there until the button comes up.
+SHRINK = (0.93, 0.87, 0.83, 0.81)
+FRAME_MS = 16
+# a spinner at rest keeps its speed with every fourth frame: a quarter of the pixels
+SPIN_STEP = 4
+# the shapes that shrink frame by frame; the others are small at once
+MOVING = ("left_ptr", "default", "pointer", "text", "grab", "grabbing")
+# what Hyprland is asked for: the cursor-shape names, each with the X name it falls
+# back to (its CXCursorManager::getLegacyShapeName), then the X names it uses itself.
+# A name whose fallback is the same picture is left out: read once, not twice
+FALLBACK = {"default": "left_ptr", "context-menu": "left_ptr", "zoom-in": "left_ptr", "zoom-out": "left_ptr",
+            "help": "left_ptr", "e-resize": "right_side", "n-resize": "top_side", "ne-resize": "top_right_corner",
+            "nw-resize": "top_left_corner", "s-resize": "bottom_side", "se-resize": "bottom_right_corner",
+            "sw-resize": "bottom_left_corner", "w-resize": "left_side"}
+SHAPES = """pointer progress wait cell crosshair text vertical-text alias copy move no-drop not-allowed grab
+grabbing ew-resize ns-resize nesw-resize nwse-resize col-resize row-resize all-scroll dnd-ask
+all-resize""".split() + list(FALLBACK) + sorted(set(FALLBACK.values()))
+IMAGE = 0xfffd0002
+
+
+def env_dir(var, default):
+    v = os.environ.get(var, "")
+    return v if os.path.isabs(v) else os.path.expanduser(default)
+
+
+ICONS = os.path.join(env_dir("XDG_DATA_HOME", "~/.local/share"), "icons")
+STATE = os.path.join(env_dir("XDG_CONFIG_HOME", "~/.config"), "quickshell", "cursor-theme.json")
+
+
+def find_theme(name):
+    """the folder of a cursor theme's shapes, or None"""
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9 ._+-]*$", name or ""):
+        return None
+    base = os.environ.get("EWE_CURSOR_BASE")
+    roots = [base] if base else [ICONS, os.path.expanduser("~/.icons")] + [
+        os.path.join(d, "icons") for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+    for r in roots:
+        d = os.path.join(r, name, "cursors")
+        if os.path.isdir(d):
+            return d
+    return None
+
+
+# ── Xcursor files ───────────────────────────────────────────────────────────
+def read(path):
+    """[(size, w, h, hotx, hoty, delay, pixels)] of an Xcursor file"""
+    with open(path, "rb") as f:
+        b = f.read()
+    if b[:4] != b"Xcur":
+        raise ValueError("not an Xcursor file: " + path)
+    head, _ver, n = struct.unpack_from("<III", b, 4)
+    out = []
+    for i in range(n):
+        kind, _size, pos = struct.unpack_from("<III", b, head + i * 12)
+        if kind != IMAGE:
+            continue
+        hl, _k, size, _v, w, h, x, y, delay = struct.unpack_from("<9I", b, pos)
+        px = struct.unpack_from("<%dI" % (w * h), b, pos + hl)
+        out.append((size, w, h, x, y, delay, px))
+    if not out:
+        raise ValueError("no pictures in " + path)
+    return out
+
+
+def write(path, images):
+    head = struct.pack("<4sIII", b"Xcur", 16, 0x10000, len(images))
+    pos = 16 + 12 * len(images)
+    toc, body = [], []
+    for size, w, h, x, y, delay, px in images:
+        chunk = struct.pack("<9I", 36, IMAGE, size, 1, w, h, x, y, delay) + struct.pack("<%dI" % len(px), *px)
+        toc.append(struct.pack("<III", IMAGE, size, pos))
+        body.append(chunk)
+        pos += len(chunk)
+    with open(path, "wb") as f:
+        f.write(head + b"".join(toc) + b"".join(body))
+
+
+def cut(images):
+    """the frames without the empty border they share (the hot spot stays inside)"""
+    _s, w, h, hx, hy, _d, _p = images[0]
+    if any((i[1], i[2], i[3], i[4]) != (w, h, hx, hy) for i in images):
+        return images           # frames of different shapes: leave them
+    x0, y0, x1, y1 = min(hx, w - 1), min(hy, h - 1), min(hx, w - 1) + 1, min(hy, h - 1) + 1
+    for i in images:
+        px = i[6]
+        for y in range(h):
+            row = px[y * w:(y + 1) * w]
+            if any(row):
+                y0, y1 = min(y0, y), max(y1, y + 1)
+                x0 = min(x0, next(x for x in range(w) if row[x]))
+                x1 = max(x1, next(x for x in range(w, 0, -1) if row[x - 1]))
+    out = []
+    for size, _w, _h, _x, _y, delay, px in images:
+        p = []
+        for y in range(y0, y1):
+            p.extend(px[y * w + x0:y * w + x1])
+        out.append((size, x1 - x0, y1 - y0, hx - x0, hy - y0, delay, tuple(p)))
+    return out
+
+
+def spread(p):
+    """a pixel's four channels in lanes of 32 bits, so one multiplication weighs them all"""
+    return (p & 0xff) | (p >> 8 & 0xff) << 32 | (p >> 16 & 0xff) << 64 | (p >> 24) << 96
+
+
+def weights(n_out, n_in, at, k, ratio):
+    """for each output pixel the input pixels it covers, their weights adding up to 256.
+    `at` is the point that stays put, `k` the shrink, `ratio` input pixels per output pixel."""
+    rows = []
+    for o in range(n_out):
+        a = ((o - at) / k + at) * ratio
+        b = ((o + 1 - at) / k + at) * ratio
+        lo, hi = max(0, int(a // 1)), min(n_in, int(-(-b // 1)))
+        w = [(i, min(b, i + 1) - max(a, i)) for i in range(lo, hi)]
+        w = [(i, int(round(v / (b - a) * 256))) for i, v in w if v > 0]
+        rows.append([(i, v) for i, v in w if v])
+    return rows
+
+
+def shrunk(small, large, k, delay):
+    """`small` (one picture) at `k` of its size, its hot spot where it was,
+    drawn from `large`, the theme's biggest picture of the same shape"""
+    size, w, h, hx, hy, _d, _p = small
+    _ls, lw, lh, _lx, _ly, _ld, lpx = large
+    cols = weights(w, lw, hx + 0.5, k, lw / w)
+    rows = weights(h, lh, hy + 0.5, k, lh / h)
+    used = sorted({i for r in rows for i, _ in r})
+    lanes = {}
+    for y in used:
+        line = [spread(p) if p else 0 for p in lpx[y * lw:(y + 1) * lw]]
+        lanes[y] = [sum(line[i] * v for i, v in c) for c in cols] if any(line) else None
+    half = 32768 * (1 | 1 << 32 | 1 << 64 | 1 << 96)
+    out = []
+    for r in rows:
+        live = [(lanes[y], v) for y, v in r if lanes[y] is not None]
+        for x in range(w):
+            s = sum(line[x] * v for line, v in live)
+            if not s:
+                out.append(0)
+                continue
+            s += half
+            a = min(255, s >> 112)
+            # premultiplied: no channel above the alpha
+            out.append(a << 24 | min(a, s >> 80 & 0xff) << 16 | min(a, s >> 48 & 0xff) << 8 | min(a, s >> 16 & 0xff))
+    return (size, w, h, hx, hy, delay, tuple(out))
+
+
+# ── the two themes ──────────────────────────────────────────────────────────
+def nearest(sizes, want):
+    return min(sizes, key=lambda s: (abs(s - want), s))
+
+
+def draw(path, size, moving):
+    """(rest, press): the pictures of one shape for a pointer of `size` at every display scale"""
+    pics = read(path)
+    have = sorted({p[0] for p in pics})
+    large = [p for p in pics if p[0] == have[-1]]
+    rest, press = [], []
+    # Hyprland asks for size x the scale, rounded up: 1, 2 and 3
+    for s in sorted({nearest(have, size * n) for n in (1, 2, 3)}):
+        own = [p for p in pics if p[0] == s]
+        if len(own) > 1:        # a spinner: it turns at rest, and holds still under a click
+            turn = own[::SPIN_STEP] if len(own) % SPIN_STEP == 0 else own
+            slow = len(own) // len(turn)
+            rest += cut([p[:5] + (p[5] * slow, p[6]) for p in turn])
+            press += cut([own[0][:5] + (0, own[0][6])])
+            continue
+        one = own[0][:5] + (0, own[0][6])
+        steps = SHRINK if moving else SHRINK[-1:]
+        rest += cut([one])
+        for i, k in enumerate(steps):
+            press += cut([shrunk(one, large[0], k, FRAME_MS if i < len(steps) - 1 else 0)])
+    return rest, press
+
+
+def index(title):
+    return ("[Icon Theme]\nName=%s\nComment=Written by ewe-cursor for the click effect\nHidden=true\n" % title)
+
+
+def read_state():
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            s = json.load(f)
+        return s if isinstance(s, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def put_state(state):
+    text = json.dumps(state)
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            if f.read() == text:
+                return          # the shell watches the file
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(STATE), prefix=".cursor-theme.")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, STATE)
+
+
+def build(theme, size, force=False):
+    src = find_theme(theme)
+    if src is None:
+        put_state({})           # no theme, no effect: the shell leaves the pointer alone
+        return {"ok": False, "error": "no-theme", "message": "the cursor theme %s is not installed" % theme}
+    files = {n: os.path.realpath(os.path.join(src, n)) for n in SHAPES if os.path.isfile(os.path.join(src, n))}
+    if "left_ptr" not in files and "default" in files:
+        files["left_ptr"] = files["default"]
+    if "left_ptr" not in files:
+        put_state({})
+        return {"ok": False, "error": "no-arrow", "message": "%s has no arrow to draw from" % theme}
+    for n, x in FALLBACK.items():
+        if n in files and files[n] == files.get(x):
+            del files[n]
+    key = [ENGINE, theme, size, SHRINK, FRAME_MS, SPIN_STEP, MOVING]
+    key += [(n, os.path.getsize(f), int(os.path.getmtime(f))) for n, f in sorted(files.items())]
+    tag = hashlib.sha256(json.dumps(key).encode()).hexdigest()[:8]
+    names = {k: "Ewe-pointer-%s-%s" % (tag, k) for k in ("rest", "press")}
+    os.makedirs(ICONS, exist_ok=True)
+    before = read_state()
+    made = 0
+    with open(os.path.join(ICONS, ".ewe-cursor.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if force or not all(os.path.isfile(os.path.join(ICONS, n, MARK)) for n in names.values()):
+            tmp = tempfile.mkdtemp(dir=ICONS, prefix=".ewe-cursor-")
+            try:
+                for k, n in names.items():
+                    os.makedirs(os.path.join(tmp, n, "cursors"))
+                    with open(os.path.join(tmp, n, "index.theme"), "w", encoding="utf-8") as f:
+                        f.write(index(n))
+                drawn = {}
+                for n, f in files.items():
+                    if (f, n in MOVING) not in drawn:
+                        drawn[f, n in MOVING] = draw(f, size, n in MOVING)
+                    for k, pics in zip(("rest", "press"), drawn[f, n in MOVING]):
+                        write(os.path.join(tmp, names[k], "cursors", n), pics)
+                    made += 1
+                for n in names.values():
+                    with open(os.path.join(tmp, n, MARK), "w"):
+                        pass
+                    dest = os.path.join(ICONS, n)
+                    if os.path.isdir(dest) and (os.path.isfile(os.path.join(dest, MARK)) or not os.listdir(dest)):
+                        shutil.rmtree(dest)
+                    os.rename(os.path.join(tmp, n), dest)
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+        # the last pair stays (Hyprland may still wear it), older ones go
+        keep = set(names.values()) | {before.get("rest"), before.get("press")}
+        for d in os.listdir(ICONS):
+            if NAME.match(d) and d not in keep and os.path.isfile(os.path.join(ICONS, d, MARK)):
+                shutil.rmtree(os.path.join(ICONS, d), ignore_errors=True)
+        put_state({"theme": theme, "size": size, "rest": names["rest"], "press": names["press"]})
+    return {"ok": True, "theme": theme, "size": size, "rest": names["rest"], "press": names["press"], "shapes": made}
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="ewe-cursor", description="the pointer that gives a little under a click")
+    sub = ap.add_subparsers(dest="cmd")
+    b = sub.add_parser("build", help="write the two themes for this pointer, if they are not there")
+    b.add_argument("--theme", default="Mocu-White-Right")
+    b.add_argument("--size", type=int, default=24)
+    b.add_argument("--force", action="store_true", help="write them again")
+    sub.add_parser("show", help="the pointer themes in use")
+    a = ap.parse_args()
+    if a.cmd == "build":
+        if not 8 <= a.size <= 256:
+            return {"ok": False, "error": "bad-size", "message": "a size between 8 and 256"}
+        return build(a.theme, a.size, a.force)
+    s = read_state()
+    return dict({"ok": bool(s.get("press"))}, **s)
+
+
+if __name__ == "__main__":
+    try:
+        res = main()
+    except Exception as e:  # noqa: BLE001 — callers read JSON, never a traceback
+        res = {"ok": False, "error": type(e).__name__, "message": str(e)}
+    print(json.dumps(res))
+    sys.exit(0)

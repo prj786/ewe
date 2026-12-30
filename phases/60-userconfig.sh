@@ -392,6 +392,11 @@ if len(b) != len(a):
     # same as packaging/ewe-setup
     if [ -x "$DOTREPO/bin/ewe-conf" ]; then
         run "$DOTREPO/bin/ewe-conf" apply --only game --no-hooks >/dev/null 2>&1 || true
+        # Glass's blur rule covers every panel now (2026-12): write user.lua
+        # again where Glass is on; same as packaging/ewe-setup
+        if grep -q ewe-bar-blur "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/generated/user.lua" 2>/dev/null; then
+            run "$DOTREPO/bin/ewe-conf" apply --only layout --no-hooks >/dev/null 2>&1 || true
+        fi
     fi
 
     # ── First-party plugins (0.25, plan D1–D3) — the same two steps

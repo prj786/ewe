@@ -616,7 +616,8 @@ bin/ewe-conf set --no-hooks desktop.theme.bar_opacity 80 >/dev/null
 check "ewe-conf: reduce transparency keeps the compositor blur out of user.lua" "! grep -q 'ewe-bar-blur' '$SB/cfg/hypr/generated/user.lua'"
 bin/ewe-conf set --no-hooks desktop.accessibility.reduce_transparency false >/dev/null
 bin/ewe-conf set --no-hooks desktop.accessibility.increase_contrast false >/dev/null
-check "ewe-conf: bar_opacity 80 alone blurs the bar and dock" "grep -q 'ewe-bar-blur' '$SB/cfg/hypr/generated/user.lua'"
+check "ewe-conf: bar_opacity 80 alone blurs behind every panel of the shell, plugins' too" "grep -q 'ewe-bar-blur.*\^quickshell:\.\*\\$' '$SB/cfg/hypr/generated/user.lua'"
+check "ewe-conf: the full-screen covers and the dialogs get no blur, after the rule for all" "grep -A3 'ewe-bar-blur' '$SB/cfg/hypr/generated/user.lua' | grep -q 'ewe-no-layer-blur.*overview.*auth.*blur = false'"
 check "ewe-conf: Glass without App blur keeps windows unblurred, and blur shows what is behind (no xray)" "grep -q 'ewe-no-app-blur' '$SB/cfg/hypr/generated/user.lua' && grep -q 'xray = false' '$SB/cfg/hypr/generated/user.lua' && ! grep -q 'xray = true' '$SB/cfg/hypr/generated/user.lua'"
 check "Glass at 80: the Glass material stays at opacity-glass, the bar alone takes the slider" "$T show | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d[\"surface\"][\"bar_alpha\"]==0.8 and d[\"alpha\"][\"glass-base\"]==0.8'"
 bin/ewe-conf set --no-hooks desktop.theme.bar_opacity 25 >/dev/null
@@ -635,6 +636,7 @@ sh dotfiles/quickshell/scripts/colorscheme.sh dark eeb407 >/dev/null 2>&1 || tru
 check "cursor auto on a light scheme: the black Mocu at 24, in GTK and ~/.icons/default" "grep -q 'gtk-cursor-theme-name=Mocu-Black-Right' '$SB/cfg/gtk-3.0/settings.ini' && grep -q 'gtk-cursor-theme-size=24' '$SB/cfg/gtk-4.0/settings.ini' && grep -q 'Inherits=Mocu-Black-Right' '$SB/home/.icons/default/index.theme'"
 bin/ewe-conf set --no-hooks desktop.cursor.size 48 >/dev/null
 bin/ewe-conf set --no-hooks desktop.cursor.color '"white"' >/dev/null
+check "ewe-conf: the click effect is on by default, and off reaches user-theme.json" "[ \"\$(bin/ewe-conf get desktop.cursor.click_effect)\" = true ] && bin/ewe-conf set --no-hooks desktop.cursor.click_effect off >/dev/null && grep -q '\"cursorClick\": false' '$SB/cfg/quickshell/user-theme.json' && bin/ewe-conf set --no-hooks desktop.cursor.click_effect true >/dev/null"
 check "ewe-conf: cursor size + colour reach user-theme.json" "grep -q '\"cursorSize\": 48' '$SB/cfg/quickshell/user-theme.json' && grep -q '\"cursorColor\": \"white\"' '$SB/cfg/quickshell/user-theme.json'"
 rm -f "$SB/hyprctl.log"
 HYPRLAND_INSTANCE_SIGNATURE="sig-test" sh dotfiles/quickshell/scripts/colorscheme.sh dark eeb407 >/dev/null 2>&1 || true

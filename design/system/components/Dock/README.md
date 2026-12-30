@@ -29,6 +29,7 @@ The dock floats at the bottom of the main screen with the shell's launchers, one
 | Part | State | Look |
 | --- | --- | --- |
 | Launcher | Hover | `surface-hover`, `text-primary` |
+| Launcher, window tile | Hover, the icon | something in the icon moves, at `slow`, and goes back when the pointer leaves: the logo's windows part and its head tilts, Overview's windows trade places, a sheet comes out of Places, Komble's arrow drops, Mail's letter rises, Settings' spanner turns. The icon keeps its size and its place, and an icon without separate parts stays still. Reduce motion: none of it |
 | Launcher | Pressed | `surface-pressed` |
 | Launcher | Its panel is open | `accent-subtle`; the icon keeps its colors (a glyph turns `accent-text`) |
 | Workspace group | Current | `accent-subtle` fill, 1px `accent` border, label in `accent-text` |

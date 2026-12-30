@@ -167,7 +167,9 @@ Scope {
                 Rectangle {
                     anchors.right: parent.right; anchors.top: parent.top; anchors.margins: Theme.spaceS
                     width: hintTxt.implicitWidth + 2 * Theme.spaceS; height: Theme.controlSm; radius: Theme.radiusFull
-                    color: Theme.surfaceOverlay
+                    // over the picture, so solid under Glass as well (an ewe
+                    // before 0.60 has no solidOverlay)
+                    color: Theme.solidOverlay || Theme.surfaceOverlay
                     border.color: Theme.borderSubtle; border.width: Theme.borderWidth1
                     visible: ma.containsMouse
                     Text {

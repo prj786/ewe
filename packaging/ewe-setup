@@ -117,6 +117,14 @@ if [ -x "$DEST/bin/ewe-conf" ]; then
     # whose ewe.conf names no level now reads "auto"; a level written in
     # ewe.conf is kept. Only those keys: no theme, no reload.
     "$DEST/bin/ewe-conf" apply --only game --no-hooks >/dev/null 2>&1 || true
+    # Glass (2026-12): its blur rule is written into hypr/generated/user.lua,
+    # which only a Settings change rewrote. The rule covers every panel now,
+    # not the bar and the dock alone, so an account with Glass on gets the
+    # file again (layout = that one file; the panels would be see-through
+    # with no blur behind them otherwise).
+    if grep -q ewe-bar-blur "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/generated/user.lua" 2>/dev/null; then
+        "$DEST/bin/ewe-conf" apply --only layout --no-hooks >/dev/null 2>&1 || true
+    fi
     # The wallpaper (2026-11-27). The session — wallpaper.sh, and the shell's
     # Overview and lock backdrops — reads hypr/generated/wallpapers.conf, and
     # Settings → Wallpaper was that file's only writer: a fresh account, the

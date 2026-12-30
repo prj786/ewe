@@ -582,7 +582,8 @@ Scope {
                         }
                     }
 
-                    // ── footer: what the keyboard does, on surfaceBase ──
+                    // ── footer: what the keyboard does, on surfaceBase (at the
+                    // panel's opacity under Glass) ──
                     // It reaches the panel's edge, so it takes the panel's
                     // bottom corners and outline (its top edge is the
                     // divider) — a plain rectangle painted square corners
@@ -591,7 +592,7 @@ Scope {
                         id: foot
                         width: parent.width
                         height: hints.implicitHeight + 2 * Theme.spaceS
-                        color: Theme.surfaceBase
+                        color: Theme.glass ? Theme.withAlpha(Theme.surfaceBase, Theme.panelAlpha) : Theme.surfaceBase
                         border.color: Theme.borderSubtle
                         border.width: Theme.borderWidth1
                         bottomLeftRadius: panel.radius

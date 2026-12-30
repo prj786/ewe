@@ -495,6 +495,11 @@ white on a dark scheme, black on a light one —, white or black) are in
 Settings → Keyboard and mouse → Cursor, or `ewe-conf set desktop.cursor.size
 48`. Apps that were already open keep the old pointer until they restart.
 
+The pointer shrinks a little while you hold a mouse button, so a click feels
+like one. `ewe-conf set desktop.cursor.click_effect false` turns it off; it is
+off by itself with Reduce motion, in game mode and over a fullscreen window.
+X11 apps and most games draw their own pointer, which stays as it is.
+
 ### Spelling, formats and your apps' language
 
 Settings → **Language** holds the display language, **Spell checking**

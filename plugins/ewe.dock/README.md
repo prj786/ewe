@@ -70,6 +70,14 @@ half of one full-width taskbar (see *In the merged bar*):
   step larger (20 / 24 / 32px), and the focused window has a lit ground with
   an accent bar under its icon: on the solid accent tile it had, a folder in
   the accent could not be seen.
+- **Icons that answer the pointer** (1.11.0, ewe 0.60) — something in the
+  icon moves while the pointer is on it and goes back when it leaves: the
+  logo's windows part and the sheep tilts its head, Overview's windows trade
+  places, a sheet comes out of Places, Komble's arrow drops. The window tiles
+  do the same (Files' drawer opens, Mail's letter rises, Settings' spanner
+  turns, Safe's key, the cat of kitty …). The icon never grows. The layers come
+  from the shell (`Shell.iconParts`), drawn by `LiveIcon.qml`; an app without
+  any, an older ewe, or Reduce motion: the plain icon, still.
 - **App icons** (1.7.1) — the pinned-apps popup asks the shell for an
   app's icon (`Shell.appIconPath`, ewe 0.55), so an app installed while the
   shell runs shows its own icon, not a generic one: Qt reads the icon

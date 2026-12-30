@@ -132,7 +132,7 @@ SECTION_NOTES = {
     "desktop.input": "keyboard layouts + mouse/touchpad; devices = per-device overrides",
     "desktop.layout": "gaps/border/corner radius — user.lua is generated from these + theme",
     "desktop.keybinds": "your own launch bindings: {combo, exec} records",
-    "desktop.cursor": "the pointer: size = 24 | 36 | 48 | 60 | 72 | 96 (px); color = auto (white on dark, black on light) | white | black",
+    "desktop.cursor": "the pointer: size = 24 | 36 | 48 | 60 | 72 | 96 (px); color = auto (white on dark, black on light) | white | black; click_effect = the pointer shrinks a little under a click (bool, default true)",
     "desktop.language": "spelling: spellcheck = the dictionaries apps check with (hunspell names, e.g. [\"en_US\", \"ka_GE\"]; unset = the system language's dictionary + en_US; a name with no dictionary on this machine is skipped there); check_spelling = check as you type (bool, default true). The display language and the regional formats are the machine's locale (localectl), never here",
     "desktop.game": "games (ewe-game): level = auto | balanced | ultra (auto: balanced on a laptop, ultra otherwise); auto = game mode while a game runs; close_apps = Ultra closes ewe's background apps until it ends; display = auto | <connector> (where games open; auto: the largest external display, else the built-in one); fullscreen = games open fullscreen; fps_cap = off | auto | 30-360 (frames per second for games Steam starts; auto: half the refresh rate on a display without VRR)",
     "passwords": "the fill picker (Super+P): provider = auto | ewe | 1password | bitwarden | pass; press_enter; type_delay_ms",
@@ -435,6 +435,9 @@ THEME_MAP = [  # ewe.conf key ↔ user-theme.json key (with defaults)
     # its result at login.
     ("desktop.cursor.size", "cursorSize", 24),
     ("desktop.cursor.color", "cursorColor", "auto"),
+    # the pointer shrinks a little while a button is down (bin/ewe-cursor draws
+    # it, the shell's PointerClick.qml plays it)
+    ("desktop.cursor.click_effect", "cursorClick", True),
     # Game mode (bin/ewe-game, 0.42): level auto | balanced | ultra (auto,
     # 2026-12: balanced on a laptop, ultra otherwise — Ultra's Performance
     # profile is loud fans for little on a laptop), `auto` turns it on while
@@ -1130,13 +1133,21 @@ def _hex6(c):
     return s[2:] if len(s) == 8 else s
 
 
-# desktop.theme.bar_opacity < 100: the top bar and dock are translucent and the
-# compositor blurs what is behind them. Skipped where blur is a known cost or
-# glitch — start-hyprland.sh exports EWE_NO_BLUR=1 in VMs and on NVIDIA — and
-# under BAR_BLUR_MIN, where the bar is nearly see-through anyway. No xray: the
-# blur shows what is really behind the surface — the window under an
-# auto-hidden dock, the tiled window under a floating one — not the wallpaper
-# through everything. ignore_alpha: transparent margins stay unblurred.
+# desktop.theme.bar_opacity < 100: Glass. The bar, the dock and every panel,
+# popup, menu and banner of the shell are translucent (Theme.qml's surface
+# roles) and the compositor blurs what is behind them: one rule for all of the
+# shell's layers, a plugin's popup included, whatever it names itself. (Until
+# 2026-12-30 the rule named the bar and the dock only.) Skipped where blur is
+# a known cost or glitch — start-hyprland.sh exports EWE_NO_BLUR=1 in VMs and
+# on NVIDIA — and under BAR_BLUR_MIN, where the bar is nearly see-through
+# anyway. No xray: the blur shows what is really behind the surface — the
+# window under an auto-hidden dock, the tiled window under a floating one —
+# not the wallpaper through everything. ignore_alpha: transparent margins stay
+# unblurred (every popup's window is the whole screen).
+#
+# Left out by the second rule (later rules win): the layers that paint the
+# whole screen themselves, whose blur would only cost, and the dialogs on the
+# scrim, whose scrim would blur the whole desktop — their cards are solid.
 BAR_BLUR_MIN = 10
 APP_OPACITY = 0.85
 BLUR_ON_LUA = """\
@@ -1146,7 +1157,8 @@ end
 """
 BAR_BLUR_RULE_LUA = """\
 if os.getenv("EWE_NO_BLUR") ~= "1" then
-    hl.layer_rule({ name = "ewe-bar-blur", match = { namespace = "^quickshell:(bar|dock)$" }, blur = true, ignore_alpha = 0.05 })
+    hl.layer_rule({ name = "ewe-bar-blur", match = { namespace = "^quickshell:.*$" }, blur = true, ignore_alpha = 0.05 })
+    hl.layer_rule({ name = "ewe-no-layer-blur", match = { namespace = "^quickshell:(overview|widgets-.*|saver-.*|screensaver|caffeine|welcome|auth|btpairing|share-picker|file-picker|app-chooser)$" }, blur = false })
 end
 """
 # decoration.blur is global: switching it on for the bar would also blur
@@ -2763,7 +2775,7 @@ def validate(key, value):
         if s in ("0", "false", "no", "off"):
             return True, False
         return False, "%s must be true or false" % key
-    if key in ("desktop.theme.app_blur", "desktop.theme.window_transparency") and not isinstance(value, bool):
+    if key in ("desktop.theme.app_blur", "desktop.theme.window_transparency", "desktop.cursor.click_effect") and not isinstance(value, bool):
         s = str(value).strip().lower()
         if s in ("1", "true", "yes", "on", "0", "false", "no", "off"):
             return True, s in ("1", "true", "yes", "on")

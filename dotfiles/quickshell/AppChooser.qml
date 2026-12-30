@@ -169,7 +169,7 @@ Scope {
                 width: Math.min(Theme.panelMd, parent.width - 2 * Theme.spaceLg)
                 height: Math.min(col.implicitHeight + 2 * Theme.spaceMd, parent.height - 2 * (Theme.spaceXl + Theme.spaceMd))
                 radius: Theme.radiusRounded
-                color: Theme.surfaceRaised
+                color: Theme.solidRaised             // a dialog on the scrim: never Glass
                 border.color: Theme.borderSubtle
                 border.width: Theme.borderWidth1
                 layer.enabled: true

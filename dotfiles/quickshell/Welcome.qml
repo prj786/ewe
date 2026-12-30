@@ -280,7 +280,7 @@ Scope {
             width: Theme.panelLg
             height: body.implicitHeight
             radius: Theme.radiusRounded
-            color: Theme.surfaceRaised
+            color: Theme.solidRaised             // a dialog: never Glass
             border.color: Theme.borderSubtle
             border.width: Theme.borderWidth1
             layer.enabled: true

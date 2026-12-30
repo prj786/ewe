@@ -11,8 +11,12 @@ import QtQuick.Effects
 // shadow only says "this floats above your windows". MultiEffect pads the
 // layer itself, so a host window only needs the shadow to fall inside its
 // bounds (every popup window is full-screen and transparent).
+//
+// Under Glass there is no shadow: it would show THROUGH the fill as a dark
+// smudge, and the compositor would blur it with the backdrop. The outline
+// (glassBorder) is what holds a glass surface's edge.
 MultiEffect {
-    shadowEnabled: true
+    shadowEnabled: !Theme.glass
     shadowColor: Theme.shadowFloat.color
     shadowOpacity: 1.0                       // the token's colour carries the alpha
     shadowHorizontalOffset: Theme.shadowFloat.x

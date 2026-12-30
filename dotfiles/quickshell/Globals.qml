@@ -30,7 +30,7 @@ QtObject {
     // Project version — the shell's runtime copy. Keep in sync with the repo-root
     // VERSION file (the canonical source used for git tags / releases). Semver, with
     // an -alpha/-beta pre-release suffix until the first stable cut.
-    readonly property string version: "0.59.1-beta"
+    readonly property string version: "0.60.0-beta"
 
     // ── event sounds (GNOME-style; the freedesktop sound theme, one toggle) ──
     // playSound("message-new-instant") etc — names are theme event ids from
@@ -41,6 +41,8 @@ QtObject {
     // Balanced on a laptop, Ultra otherwise (GameMode.effectiveLevel) — and
     // whether a game window starts it (GameMode.qml; bin/ewe-game does the work)
     property string gameLevel: "auto"
+    // [desktop.cursor] click_effect: the pointer shrinks a little under a click (PointerClick.qml)
+    property bool cursorClick: true
     property bool gameAuto: true
     function playSound(name) {
         if (!g.eventSounds) return
@@ -397,7 +399,7 @@ QtObject {
     // itself. icon-theme.json says where they are; whoever paints them
     // (colorscheme.sh on a scheme or accent change, _iconProc here for an app
     // that was just installed) replaces that file and the shell follows.
-    property var iconTheme: ({ dir: "", apps: ({}), kinds: ({}) })
+    property var iconTheme: ({ dir: "", apps: ({}), kinds: ({}), motion: ({}) })
     property FileView _iconState: FileView {
         path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/icon-theme.json"
         blockLoading: true      // the first frame already has them
@@ -413,7 +415,7 @@ QtObject {
                     var names = j[ctx[c]] || []
                     for (var i = 0; i < names.length; i++) kinds[names[i]] = ctx[c]
                 }
-                g.iconTheme = { dir: String(j.dir), apps: j.apps || {}, kinds: kinds }
+                g.iconTheme = { dir: String(j.dir), apps: j.apps || {}, kinds: kinds, motion: j.motion || {} }
             } catch (e) {}
         }
     }
@@ -429,6 +431,21 @@ QtObject {
         if (Object.prototype.hasOwnProperty.call(t.apps, n)) return "file://" + t.dir + "/64x64/apps/" + encodeURIComponent(t.apps[n]) + ".svg"
         if (Object.prototype.hasOwnProperty.call(t.kinds, n)) return "file://" + t.dir + "/64x64/" + t.kinds[n] + "/" + encodeURIComponent(n) + ".svg"
         return ""
+    }
+    // The parts of an icon that moves a little under the pointer (ewe-icons,
+    // MOTION): pictures of the whole icon's size, bottom one first, with where
+    // each goes. `source` is what the functions here answered for the icon;
+    // [] for an icon that has none. Lengths are fractions of the icon's side.
+    function iconParts(source) {
+        var t = g.iconTheme, base = "file://" + t.dir + "/64x64/apps/", s = String(source || "")
+        if (t.dir === "" || s.indexOf(base) !== 0) return []
+        var n = decodeURIComponent(s.slice(base.length).replace(/\.svg$/, ""))
+        if (!Object.prototype.hasOwnProperty.call(t.motion, n)) return []
+        return t.motion[n].map(function (p) {
+            var move = p.move || [0, 0], at = p.at || [0, 0], then = p.thenAt || [0, 0]
+            return { source: "file://" + t.dir + "/" + p.file, moveX: move[0], moveY: move[1],
+                     turn: p.turn || 0, atX: at[0], atY: at[1], then: p.then || 0, thenX: then[0], thenY: then[1] }
+        })
     }
     // Quickshell.iconPath with the painted icons first; use this for any
     // themed icon in the shell. `fallback`: another name, or `true` = ""
@@ -1016,6 +1033,7 @@ QtObject {
                     if (j && j.eventSounds !== undefined) g.eventSounds = j.eventSounds
                     if (j && (j.gameLevel === "auto" || j.gameLevel === "ultra" || j.gameLevel === "balanced")) g.gameLevel = j.gameLevel
                     if (j && j.gameAuto !== undefined) g.gameAuto = j.gameAuto !== false
+                    if (j && j.cursorClick !== undefined) g.cursorClick = j.cursorClick !== false
                     if (j && j.saver) {
                         if (j.saver.enabled !== undefined) g.saverEnabled = j.saver.enabled
                         if (j.saver.min !== undefined) g.saverMin = j.saver.min

@@ -33,8 +33,14 @@ Scope {
     property string placement: "auto"
     property bool shown: false
     property var screen: null
-    property real tipX: 0
-    property real tipY: 0
+    // where the target is on its screen. The bubble works its place out from
+    // these (box.x, box.y): its size is only known once its text is laid out,
+    // which is after place() — the first tooltip used to land on its icon, and
+    // the next ones were centred by the label before them
+    property real targetX: 0            // its centre
+    property real targetTop: 0
+    property real targetBottom: 0
+    property bool below: true
 
     readonly property int delay: 2 * Theme.durSlow
 
@@ -66,12 +72,10 @@ Scope {
         var bottom = Shell.screenPoint(it, it.width / 2, it.height)
         if (!top || !top.screen) { host.shown = false; return }
         host.screen = top.screen
-        var sw = top.screen.width, sh = top.screen.height
-        var w = box.width, h = box.height
-        var below = host.placement === "below" || (host.placement !== "above" && top.y < sh / 2)
-        host.tipX = Math.round(Math.max(Theme.spaceXs, Math.min(sw - w - Theme.spaceXs, top.x - w / 2)))
-        host.tipY = Math.round(below ? Math.min(sh - h - Theme.spaceXs, bottom.y + Theme.spaceXs)
-                                     : Math.max(Theme.spaceXs, top.y - Theme.spaceXs - h))
+        host.below = host.placement === "below" || (host.placement !== "above" && top.y < top.screen.height / 2)
+        host.targetX = top.x
+        host.targetTop = top.y
+        host.targetBottom = bottom.y
         host.shown = true
     }
 
@@ -101,7 +105,11 @@ Scope {
             readonly property bool twoLine: host.description !== ""
             readonly property int maxW: 10 * Theme.controlSm
             readonly property int padV: box.twoLine ? Theme.spaceXs : Theme.spaceXxs
-            x: host.tipX; y: host.tipY
+            readonly property real sw: host.screen ? host.screen.width : 0
+            readonly property real sh: host.screen ? host.screen.height : 0
+            x: Math.round(Math.max(Theme.spaceXs, Math.min(box.sw - width - Theme.spaceXs, host.targetX - width / 2)))
+            y: Math.round(host.below ? Math.min(box.sh - height - Theme.spaceXs, host.targetBottom + Theme.spaceXs)
+                                     : Math.max(Theme.spaceXs, host.targetTop - Theme.spaceXs - height))
             width: Math.min(box.maxW, body.implicitWidth + 2 * Theme.spaceS)
             height: body.implicitHeight + 2 * box.padV
             radius: Theme.radiusSlight

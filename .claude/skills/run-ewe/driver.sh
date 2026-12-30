@@ -73,6 +73,12 @@ export AQ_DRM_DEVICES="${AQ_DRM_DEVICES:-/dev/dri/renderD128}"
 # (PluginHost.qml honours the override); reads real ~/.config/ewe/plugins
 export EWE_PLUGIN_TOOL="${EWE_PLUGIN_TOOL:-$REPO/bin/ewe-plugin}"
 export EWE_ICONS_TOOL="${EWE_ICONS_TOOL:-$REPO/bin/ewe-icons}"
+# Shaun's plugin talks to ewe-companiond over a socket in XDG_RUNTIME_DIR,
+# which the nest shares with the host: a nested notch said hello to the LIVE
+# daemon and handed it the sandbox's settings (provider "none", which also
+# empties the conversation) and the nest's Hyprland (2026-12-30). A socket
+# nobody listens on, unless the caller runs a scratch daemon (island.sh does).
+export EWE_COMPANION_SOCK="${EWE_COMPANION_SOCK:-$WORK/no-companion.sock}"
 # Every ewe-plugin call the driver makes goes through here: the sandbox HOME
 # (sandbox_env, set by the caller) and NEVER the host's compositor. The tool's
 # keybind writer runs `hyprctl reload` against $HYPRLAND_INSTANCE_SIGNATURE and
