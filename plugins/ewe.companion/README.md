@@ -60,7 +60,7 @@ screen instead. It is one size whatever it says:
 
 | kind | file | what |
 |---|---|---|
-| service | `Service.qml` | the daemon's socket (reconnects, starts the daemon on demand), `env`, `settings`, `do` (what only the shell can do: also ewe Browser's command line and Safe's unlock prompt), the blur rule, IPC `ewe.companion` |
+| service | `Service.qml` | the daemon's socket (reconnects, starts the daemon on demand), `env`, `settings`, `do` (what only the shell can do: also ewe Browser's command line and Safe's unlock prompt), IPC `ewe.companion` |
 | overlay | `Drop.qml`, `Indicator.qml`, `cards/`, `sections/` | the notch on each screen and everything in it |
 | — | `CompanionState.qml` | the plugin's singleton: what they share |
 
@@ -168,11 +168,11 @@ search the web, and reading a page asks first).
   belongs to your desktop. The notch closes first, as it does for apps.
 - **It needs the `ewe-companion` package** (`ewe-companiond`). Without it
   the dot stays dim, and hovering says *Shaun is off*.
-- **The notch is the bar's own material.** With Glass on it blurs the
-  wallpaper behind it, as the bar does (a Hyprland `xray` blur rule), so a
-  window under the notch never shows through it. Without compositor blur
-  (`EWE_NO_BLUR`: VMs, NVIDIA; or a bar under 10 % opacity) the window under
-  it shows faintly through the glass.
+- **The notch is glass like the rest of the shell** (0.10, ewe 0.60). With
+  Glass on it has the bar's opacity and blurs what is behind it, windows
+  included, as the dock does; open, it never goes under half, so it stays
+  readable. Without compositor blur (`EWE_NO_BLUR`: VMs, NVIDIA; or a bar
+  under 10 % opacity) what is behind it shows sharp.
 - **The notch covers a strip at the top centre of the window under it**,
   like a phone's notch. A fullscreen window covers the notch.
 - **It runs unsandboxed, like every plugin.**

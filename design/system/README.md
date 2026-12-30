@@ -111,9 +111,9 @@ Within the overlay layer, OSD sits above notifications, and notifications above 
 
 People can make the shell translucent. Ewe treats it as a first-class look, called **Glass**, not an afterthought:
 
-- The bar opacity setting (0–100, default 100) sets the fill of the bar, the dock and the lock-screen card; between 10 and 99 the wallpaper behind is blurred (`blur-glass`). The Glass preset is 80 (`opacity-glass`).
+- The bar opacity setting (0–100, default 100) sets the fill of the bar, the dock, the lock-screen card and every panel, menu and notification (those never below 50); between 10 and 99 what is behind is blurred (`blur-glass`). The Glass preset is 80 (`opacity-glass`).
 - App blur puts every window at `opacity-app` (85%); window transparency puts unfocused windows at `opacity-inactive` (97%).
-- Only fills turn translucent. Text, glyphs, badges and accent fills stay solid, and panels, menus and dialogs always stay solid.
+- Only fills turn translucent. Text, glyphs, badges and accent fills stay solid, and so do dialogs, Welcome and the Overview.
 - A glass surface remaps its roles (`glass-base`, `glass-raised`, `glass-border`, `glass-hover`, `glass-pressed`, `glass-accent`), so components work unchanged. From 80% up, text keeps 4.5:1 over any wallpaper in both schemes; below it, Settings warns but doesn't block. The Glass card has the full rules.
 
 ## Writing

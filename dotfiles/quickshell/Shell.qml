@@ -15,7 +15,7 @@ import Quickshell.Hyprland
 //            barMerged · barMergedSize · barSlot(screen)
 //   call     toast() · openQuickSettings() · closeQuickSettings() ·
 //            openSettings() · openStore() · launch() · focusApp() ·
-//            entryForClass() · iconForClass() · appIconPath() · iconPath() · themedIcon() ·
+//            entryForClass() · iconForClass() · appIconPath() · iconPath() · themedIcon() · iconParts() ·
 //            toggleOverview() · registerAction() · runAction() ·
 //            setBottomInset() · anchorFor() · screenPoint() · setActive() · isActive() ·
 //            setPinned() · setDockItemShown() · dockItemShown() · closePopups()
@@ -203,6 +203,11 @@ QtObject {
     // only the painted file, "" when there is none: a dock button asks for
     // its plugin's id ("ewe.places") and keeps its line glyph without one
     function themedIcon(name) { return Globals.themedIcon(name) }
+    // the layers of an icon that moves under the pointer (0.60), for a source
+    // the functions above answered: [{ source, moveX, moveY, turn, atX, atY,
+    // then, thenX, thenY }], bottom first; [] when the icon has none. The
+    // dock's LiveIcon draws them.
+    function iconParts(source) { return Globals.iconParts(source) }
 
     // Actions: a plugin registers a named function (manifest dockItem.action
     // names one); the dock — or any other plugin — runs it with an anchor.

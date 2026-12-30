@@ -18,7 +18,7 @@ import Quickshell.Bluetooth
 //            radiusRounded corner and the shadowFloat elevation, spaceXs
 //            below the bar at the right edge, spaceS + spaceXs of padding and
 //            between sections. Its HEIGHT FOLLOWS THE PAGE (up to 80% of the
-//            screen; a longer page scrolls) — no empty band. Solid, never Glass.
+//            screen; a longer page scrolls) — no empty band. Glass when the bar is.
 //   motion   in: fade plus a slide from the right edge at durBase; out at
 //            durFast; a page change resizes at durFast; OutCubic, and nothing
 //            moves under Reduce motion
@@ -2205,7 +2205,7 @@ Scope {
                         width: parent.width - 2 * Theme.spaceMd
                         height: cfCol.implicitHeight + 2 * Theme.spaceMd
                         radius: Theme.radiusRounded
-                        color: Theme.surfaceRaised
+                        color: Theme.solidRaised             // a dialog on the scrim: never Glass
                         border.color: Theme.borderSubtle; border.width: Theme.borderWidth1
                         layer.enabled: true
                         layer.effect: Elevation {}

@@ -272,7 +272,10 @@ Scope {
 
             // Window switcher card: surface-raised, 1px border-subtle,
             // rounded + space-xs, shadow-float, 12px padding, centred
+            // (no shadow under Glass: it would show through the card as a
+            // dark patch, the shell's Elevation leaves it out too)
             RectangularShadow {
+                visible: !Theme.glass
                 anchors.fill: card
                 radius: card.radius
                 offset.x: Theme.shadowFloat.x; offset.y: Theme.shadowFloat.y

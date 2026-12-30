@@ -76,6 +76,7 @@ SharePicker 1.0 SharePicker.qml
 FilePicker 1.0 FilePicker.qml
 AppChooser 1.0 AppChooser.qml
 Osd 1.0 Osd.qml
+PointerClick 1.0 PointerClick.qml
 Overview 1.0 Overview.qml
 Settings 1.0 Settings.qml
 AppStore 1.0 AppStore.qml

@@ -816,12 +816,13 @@ Scope {
                     sourceSize: Qt.size(width * 2, height * 2)
                     fillMode: Image.PreserveAspectFit
                 }
-                Image {
+                LiveIcon {
                     visible: db.picture !== ""
                     anchors.centerIn: parent
                     width: db.picturePx; height: db.picturePx
-                    sourceSize.width: 2 * db.picturePx; sourceSize.height: 2 * db.picturePx; mipmap: true
+                    px: db.picturePx
                     source: db.picture
+                    live: dbMa.containsMouse
                     Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
                 }
                 MultiEffect {
@@ -1011,12 +1012,13 @@ Scope {
                                         color: Theme.accent
                                         Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
                                     }
-                                    Image {
+                                    LiveIcon {
                                         id: tileIcon
                                         anchors.centerIn: parent
                                         width: win.appPx; height: win.appPx
-                                        sourceSize.width: 2 * win.appPx; sourceSize.height: 2 * win.appPx; mipmap: true
+                                        px: win.appPx
                                         source: root.iconFor(modelData)
+                                        live: tileMa.containsMouse
                                     }
                                     // this window wants attention: the dot over
                                     // the icon's corner, gone once it is focused

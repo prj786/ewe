@@ -107,7 +107,7 @@ Scope {
             width: Theme.panelSm + Theme.spaceMd + Theme.spaceXxs
             height: col.implicitHeight + 2 * Theme.spaceMd
             radius: Theme.radiusRounded
-            color: Theme.surfaceRaised
+            color: Theme.solidRaised             // a dialog on the scrim: never Glass
             border.color: Theme.borderSubtle
             border.width: Theme.borderWidth1
             layer.enabled: true

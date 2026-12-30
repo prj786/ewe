@@ -507,7 +507,7 @@ Scope {
                     anchors.left: parent.left; anchors.right: parent.right; anchors.margins: Theme.spaceMd
                     anchors.verticalCenter: parent.verticalCenter
                     height: pwCol.implicitHeight + 2 * Theme.spaceMd
-                    radius: Theme.radiusRounded; color: Theme.surfaceRaised
+                    radius: Theme.radiusRounded; color: Theme.solidRaised   // a dialog on the scrim: never Glass
                     border.color: Theme.borderSubtle; border.width: Theme.borderWidth1
                     MouseArea { anchors.fill: parent }   // swallow clicks inside the card
                     Column {

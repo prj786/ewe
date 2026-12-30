@@ -665,14 +665,23 @@ so the live config and ewe-conf's sync hooks are never touched;
 `ewe-plugin` verbs restart the host's `ewe.service` unless given
 `--no-restart` — systemctl is not sandboxed.
 
-**Bar & dock opacity:** `desktop.theme.bar_opacity = 0..100` in ewe.conf
-(Settings → Appearance slider). The bar and dock are painted at
-`Theme.barAlpha` (`barGround`, `dockGround`); between 10 and 99 `ewe-conf` writes
-the compositor blur + a `quickshell:(bar|dock)` layer rule into
-`generated/user.lua`; `EWE_NO_BLUR=1` (VMs, NVIDIA — `start-hyprland.sh`)
+**Glass (`desktop.theme.bar_opacity = 0..100`, Settings → Appearance slider; every
+panel since 0.60, owner: "we need everything to be following same theming"):**
+the bar and dock are painted at `Theme.barAlpha` (`barGround`, `dockGround`), every
+panel, menu, notification and plugin popup at `Theme.panelAlpha` (the same value,
+never under `panelAlphaMin` 0.5: they sit over windows). That is in the ROLES: while
+`Theme.glass`, `surface*`, `accentSubtle`, `border*` and `textMuted` answer their glass
+values, so a component does nothing for it. What must hide the thing behind it
+(dialogs, Welcome, the Overview, the in-shell Settings/AppStore) uses
+`Theme.solidRaised/solidOverlay/solidSunken`. Between 10 and 99 `ewe-conf` writes the
+compositor blur + two layer rules into `generated/user.lua`: `ewe-bar-blur` for
+`^quickshell:.*$`, then `ewe-no-layer-blur` for the solid ones; ewe-setup and phase
+60 rewrite an older user.lua. No plugin sets a blur rule of its own.
+`Theme._f()` answers a STRING: `withAlpha()` on it is black — go through a `color`
+property first. `EWE_NO_BLUR=1` (VMs, NVIDIA — `start-hyprland.sh`)
 skips the blur. `desktop.theme.app_blur` draws every WINDOW at 85 % with blur
 behind it (`decoration.active/inactive_opacity`, fullscreen opaque) — fixed, not
-the slider. Every other panel (`Theme.surfaceRaised`) stays opaque. Prefs the
+the slider. Prefs the
 Settings app writes MUST be in `ewe-conf`'s `THEME_MAP`, or `absorb` drops
 them on the next write (that was the 0.12.7 "Top bar settings do nothing").
 
@@ -713,6 +722,30 @@ one) — never `Quickshell.iconPath` directly. The TOP BAR keeps its line glyphs
 (owner). An app with no Papirus drawing keeps its own icon, unpainted. In the
 nest: `EWE_ICON_BASE=<dir holding Papirus/>` when papirus-icon-theme is not
 installed. Test: `tests/ewe-icons-test.sh`.
+**Icons that move (0.60):** the dock's icons change a little under the pointer
+(the logo's windows part, a letter comes out of its envelope); never the whole icon
+growing (owner). `MOTION` in `bin/ewe-icons` says which layers of a drawing move and
+where to; it writes them to `Ewe-<hash>/parts/` and names them in icon-theme.json's
+`motion`; `Shell.iconParts(source)` hands them out and the dock's `LiveIcon.qml` moves
+them (one 0…1 value, `durSlow`). Keyed by the drawing's file name with its list of
+tags: a Papirus that redraws an icon makes it still, not broken. To look at a new
+one, compare the layers laid on each other with the icon: they must be the same
+picture at rest.
+
+**The pointer under a click (0.60, `desktop.cursor.click_effect`):** `bin/ewe-cursor`
+(JSON, exit 0; run by colorscheme.sh) draws two small Xcursor themes from the chosen
+Mocu — `Ewe-pointer-<hash>-rest` and `-press` — and names them in
+`~/.config/quickshell/cursor-theme.json`. hyprland.lua passes every mouse button on
+as the global `ewe:pointer-click` (`non_consuming`: the click still reaches the app)
+and `PointerClick.qml` asks Hyprland for one theme or the other over its socket, no
+process per click. Trimmed themes because `setcursor` loads the whole theme: ~30 ms
+for Mocu at 48 px, 4–6 ms for these. Off with Reduce motion, in game mode and over a
+FULLSCREEN window: read `lastIpcObject.fullscreen >= 2` — the Wayland toplevel's
+`fullscreen` is true for a maximized window, `HyprlandWorkspace.hasFullscreen` was
+true over two tiled ones. A `FileView` on a file that does not exist yet is not
+watched: reload it by hand. The nest has no cursor-theme.json until `ewe-cursor build`
+is run against its sandbox (and `XCURSOR_PATH` names the themes): without it the
+effect is simply off. Test: `tests/ewe-cursor-test.sh`.
 
 ### Key design decisions (don't relitigate)
 

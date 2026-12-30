@@ -52,7 +52,7 @@ This guide is for whoever updates the Ewe repositories to match this design syst
 
 ### Phase 4: shell components
 - Restyle one file at a time using the cards in "Shell files and their cards". Keep placement and features; add what the cards mark as new (Toast, keyboard navigation in Places and Share picker, requester box in the authentication prompt, the passkey error, accessibility modes).
-- Glass: when bar opacity is below 100, the bar, dock and lock card use the glass roles and Hyprland blurs their layers (Glass card).
+- Glass: when bar opacity is below 100, the bar, dock, lock card and every panel use the glass roles and Hyprland blurs their layers (Glass card).
 - **Check:** screenshot each surface in both schemes, at Glass 80%, with Increase contrast on, and at text size 130%; compare with the card previews.
 
 ### Phase 5: app CSS and components

@@ -265,7 +265,12 @@ BarModule {
 The `bar*` roles (`barGround`, `barOutline`, `barHoverFill`,
 `barPressedFill`, `barAccentText`, `barTextMuted`) already follow Glass, so
 a widget reads them instead of the plain surface roles and never asks
-whether Glass is on. Widgets append to their section in id order after the
+whether Glass is on. Since 0.60 the `surface*` roles follow Glass as well
+(at `Theme.panelAlpha`, never under 0.5) and the compositor blurs every
+`quickshell:*` layer, so a panel painted in `surfaceRaised` is glass by itself:
+add no opacity and no blur rule of your own. Inside a panel, `surfaceBase` and
+`surfaceSunken` read as tints of it. Where a fill must hide what is behind it, use
+`Theme.solidRaised`, `solidOverlay` or `solidSunken`. Widgets append to their section in id order after the
 built-ins; the centre section yields on an output too narrow to hold it.
 **Show in bar** hides a plugin's bar widget **and** its pill glyph under the
 key `desktop.bar.show."plugin:<id>"` (absent = the manifest's
@@ -309,6 +314,7 @@ features, the `_private` plumbing) is internal and may move without notice.
 | call | `focusApp([classes])` | bring the window of one of these app classes forward; `false` when none |
 | call | `entryForClass(cls)`, `iconForClass(cls, fallback)` | **which app is this window** (0.43): the `DesktopEntry` behind a window class (`lastIpcObject.class` / the Wayland app id) — the shell's one answer, shared by the dock, Overview, switcher and bar: the id, `StartupWMClass`, the reverse-DNS tail, Komble's AppImages (`komble-<id>` without a `StartupWMClass`) and Steam games (`steam_app_N` → the entry whose Exec has `rungameid/N`); `null` when nothing fits. `iconForClass` is that entry's icon path, else the class as an icon name, else `fallback` (`"application-x-executable"` by default; `true` = `""` when nothing resolves). Cached per class and refreshed when the entries change. Additive — check `("iconForClass" in Shell)` and fall back to `DesktopEntries.heuristicLookup` to load on an older shell |
 | call | `appIconPath(name, fallback)`, `iconPath(name, fallback)`, `themedIcon(name)` | **icons in the scheme's colours**: an app's `Icon=` value (0.55) · any other themed icon — a folder, a file type (`"folder"`, `"image-png"`), a device (0.58) · only the painted file, `""` when there is none (0.58; the dock asks for your plugin's id and keeps your manifest's glyph without one). All answer a `file://` path that changes with the scheme, so an `Image` bound to it repaints by itself. `fallback` is another name, or `true` = `""` when nothing resolves. Never `Quickshell.iconPath` directly; check `("iconPath" in Shell)` to load on an older shell |
+| call | `iconParts(source)` | **the layers of an icon that moves under the pointer** (0.60), for a source one of the calls above answered: `[{ source, moveX, moveY, turn, atX, atY, then, thenX, thenY }]`, bottom layer first — each a picture of the whole icon's size, where it goes (fractions of the icon's side), how far it turns (degrees) and around which point, and a second turn for something hanging on a turning part. `[]` for an icon that has none. The dock's `LiveIcon.qml` draws them; check `("iconParts" in Shell)` |
 | call | `registerAction(name, fn)`, `runAction(name, anchor)` | a named function (`dockItem.action` names one) and how the dock — or another plugin — runs it; `runAction` returns `false` when none is registered |
 | call | `setActive(name, on)`, `isActive(name)` | an action's open state (its dock item lights); `AnchoredPopup` reports it through `action` |
 | call | `setDockItemShown(pluginId, on)`, `dockItemShown(pluginId)` | hide or show your own dock item at runtime (default shown) — a player with nothing playing, a "bar only" setting; the dock filters on it live |
@@ -351,6 +357,7 @@ features, the `_private` plumbing) is internal and may move without notice.
   (`design/system/guidelines/40-implementation.md`): colour roles
   (`surface*`, `text*`, `border*`, `accent*`, `onAccent`, `focusRing`,
   `success`/`warning`/`danger`/`info` and their `*Subtle` grounds, `glass*`,
+  `solid*` and `panelAlpha` (0.60),
   `scrim`), the bar roles plus `barModule`, `barIcon`, `barHeight`, spacing
   (`spaceXxs…spaceXl`), radii (`radiusSlight`, `radiusSecondary`,
   `radiusPrimary`, `radiusRounded`, `radiusFull`), widths, sizes

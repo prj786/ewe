@@ -561,7 +561,7 @@ Scope {
                 id: backdrop
                 anchors.fill: parent
                 opacity: Theme.reduceMotion ? 1 : root.progress
-                Rectangle { anchors.fill: parent; color: Theme.surfaceSunken }   // the ground, and a video wallpaper's stand-in
+                Rectangle { anchors.fill: parent; color: Theme.solidSunken }   // the ground, and a video wallpaper's stand-in
                 Image {
                     anchors.fill: parent
                     source: win.wallSource
@@ -589,7 +589,7 @@ Scope {
                     width: r ? r.w + 2 * Theme.spaceXs : 0
                     height: r ? r.h + 2 * Theme.spaceXs : 0
                     clip: true
-                    Rectangle { x: -parent.x; y: -parent.y; width: win.width; height: win.height; color: Theme.surfaceSunken }
+                    Rectangle { x: -parent.x; y: -parent.y; width: win.width; height: win.height; color: Theme.solidSunken }
                     Image {
                         x: -parent.x; y: -parent.y
                         width: win.width; height: win.height
@@ -675,7 +675,7 @@ Scope {
                             id: content
                             width: card.width; height: card.height
                             radius: Theme.radiusRounded
-                            color: Theme.surfaceRaised
+                            color: Theme.solidRaised         // a window's stand-in, as solid as the window
 
                             Drag.active: cardMa.drag.active
                             Drag.source: card
@@ -951,7 +951,7 @@ Scope {
                                 opacity: strip.reveal
                                 transform: Translate { y: (strip.reveal - 1) * strip.thumbH }
                                 radius: Theme.radiusPrimary
-                                color: Theme.surfaceSunken
+                                color: Theme.solidSunken
                                 clip: true
                                 Image {
                                     anchors.fill: parent
@@ -981,7 +981,7 @@ Scope {
                                         width: r ? Math.max(Theme.spaceS, Math.round(r.w * k)) : 0
                                         height: r ? Math.max(Theme.spaceS, Math.round(r.h * k)) : 0
                                         radius: Theme.radiusSlight
-                                        color: Theme.surfaceRaised
+                                        color: Theme.solidRaised
                                         border.color: Theme.glassBorder; border.width: Theme.borderWidth1
                                         Image {
                                             anchors.centerIn: parent

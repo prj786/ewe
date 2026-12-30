@@ -364,7 +364,7 @@ Scope {
                                     width: tools.implicitWidth + 2 * Theme.spaceXxs
                                     height: Theme.controlSm + 2 * Theme.spaceXxs
                                     radius: Theme.radiusFull
-                                    color: Theme.surfaceOverlay
+                                    color: Theme.solidOverlay    // over the widget's own content, with no blur between
                                     border.color: Theme.borderSubtle; border.width: Theme.borderWidth1
                                     opacity: slot.showBar && !Globals.widgetsArrange ? 1 : 0
                                     enabled: opacity > 0

@@ -199,7 +199,7 @@ a preference.
 | `corner` | `none` \| `small` \| `medium` \| `large` | `"medium"` | the radius ramp (Look presets). `round` (pre-v3) reads as `large`; `none` squares the desktop |
 | `density` | `compact` \| `comfortable` \| `roomy` | `"comfortable"` | control heights: `control-md` 24 / 28 / 32 |
 | `stroke` | `none` \| `thin` \| `thick` | `"thin"` | components' own outlines (`border-width-1` 0 / 1 / 2). Fields, checkboxes and switches keep theirs (`field-border-width`) |
-| `bar_opacity` | int 0-100 | `100` | Glass on the bar, the dock and the lock card; the preset is 80 and Settings warns below it. Every other panel stays solid |
+| `bar_opacity` | int 0-100 | `100` | Glass on the bar, the dock, the lock card and every panel, menu and notification (those never below 50); the preset is 80 and Settings warns below it. Dialogs, Welcome and the Overview stay solid |
 | `app_blur` | bool | `false` | every window at `opacity-app`, blurred behind (off on VMs and NVIDIA by policy) |
 | `window_transparency` | bool | `false` | unfocused windows at `opacity-inactive` |
 | `neutral_tint` | int 0-40 | `8` | kept for older synced files; the v3 derivation does not read it |
@@ -279,7 +279,7 @@ bluetooth battery power keyboard tray tiling`; a missing key means shown;
 `"plugin:<id>"` is a plugin's **Show in bar** — its bar widget and its Quick
 settings glyph — written by `ewe-plugin bar <id> on|off` and Komble's
 Options dialog, missing = the plugin's own default). `[desktop.theme].bar_opacity` (0–100) sets how solid the
-bar and dock are; below 100 the compositor blurs behind them.
+bar, the dock and the panels are; below 100 the compositor blurs behind them.
 `[desktop.theme].app_blur` (bool) draws every window at 85 % with blur
 behind it (fullscreen stays opaque) — one material for terminal, browser,
 file manager and the ewe apps; a fixed level on purpose.
@@ -312,8 +312,11 @@ duration, curve per animation) exactly as the Animations pane writes them.
 ### `[desktop.cursor]`
 
 `size` (px, default `24`; Mocu draws 24 36 48 60 72 96) · `color` (`auto` —
-white on a dark scheme, black on a light one — `white` or `black`). Settings
-→ Keyboard & Mouse → Cursor. `colorscheme.sh` writes it to every toolkit and
+white on a dark scheme, black on a light one — `white` or `black`) ·
+`click_effect` (bool, default `true` — the pointer shrinks a little while a
+mouse button is down; not with Reduce motion, in game mode, over a fullscreen
+window, or where an app draws its own pointer, as X11 apps do). Settings
+→ Keyboard & Mouse → Cursor. `colorscheme.sh` writes size and color to every toolkit and
 moves the live pointer (`hyprctl setcursor`); X11 and Qt apps started before
 the change keep the old one until they restart.
 

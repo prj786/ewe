@@ -434,6 +434,13 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>
     dbus-update-activation-environment XCURSOR_THEME=default XCURSOR_SIZE="$CURSOR_SIZE" HYPRCURSOR_SIZE="$CURSOR_SIZE" >/dev/null 2>&1 || true
 fi
 
+# the click effect: two small themes drawn from this pointer, which the shell
+# switches between while a button is down (PointerClick.qml). Half a second when
+# the pointer is new, nothing otherwise; in the background, nobody waits for it.
+EC="$(dirname "$(readlink -f "$0")")/../../../bin/ewe-cursor"
+[ -x "$EC" ] || EC="$(command -v ewe-cursor 2>/dev/null)"
+[ -n "$EC" ] && ( "$EC" build --theme "$CURSOR" --size "$CURSOR_SIZE" >/dev/null 2>&1 </dev/null & )
+
 # ── Qt (qt6ct + qt5ct) — the scheme's Fusion palette for any stray Qt app ──
 # First-party apps are GTK; this keeps a Qt app you install (and the Quickshell
 # shell's own Qt dialogs) on the scheme's palette, dark or light. Style = Fusion

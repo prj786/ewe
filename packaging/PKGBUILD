@@ -118,6 +118,7 @@ package() {
     install -Dm755 bin/ewe-theme "$pkgdir/usr/bin/ewe-theme"
     # the icons in those colours (reads icons/ in the payload for ewe's own)
     install -Dm755 bin/ewe-icons "$pkgdir/usr/bin/ewe-icons"
+    install -Dm755 bin/ewe-cursor "$pkgdir/usr/bin/ewe-cursor"
     install -Dm755 bin/ewe-caldav "$pkgdir/usr/bin/ewe-caldav"
     install -Dm755 bin/ewe-mail "$pkgdir/usr/bin/ewe-mail"
     install -Dm755 bin/ewe-files "$pkgdir/usr/bin/ewe-files"

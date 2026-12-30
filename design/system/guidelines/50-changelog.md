@@ -14,6 +14,12 @@ The system's version is the `version` field in `tokens.json`. The repositories s
 **Components (1 new):**
 - File picker: Open, Save as, Select folder and Open with for every app, through the desktop portal (RFC-011). No new tokens. Implementations add `FilePicker.qml` and `AppChooser.qml` and route the portal's FileChooser and AppChooser to ewe.
 
+**Glass:** panels, menus, notifications and the companion follow the bar opacity too (never below 50%); only dialogs, Welcome and the Overview stay solid. Implementations answer `surface-*` translucent while Glass is on, keep the solid values as `solidRaised`, `solidOverlay` and `solidSunken`, drop `shadow-float` under glass, and blur every shell layer but those. No new tokens.
+
+**Dock:** an icon that can moves a little under the pointer (States). No new tokens.
+
+**Pointer:** it shrinks a little while a button is down (`[desktop.cursor] click_effect`). No new tokens.
+
 ## Version 3
 
 **Components (15 new):**

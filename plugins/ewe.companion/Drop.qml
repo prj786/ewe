@@ -227,19 +227,21 @@ Scope {
             // round the notch and back up into the bar. The curve renderer
             // draws it analytically, so it stays smooth at any scale.
             //
-            // The bar's material, the same as the bar's own: the bar's ground
-            // at the bar's opacity over the blurred wallpaper (the blur rule
-            // is xray, Service.applyBlur), so whatever window sits under the
-            // notch never shows through (owner, 2026-10-17: "background
-            // should always be same as topbars").
+            // The bar's material: the bar's ground at the bar's opacity over
+            // what is behind it, blurred, by the shell's one Glass rule, like
+            // the dock and every panel. (From 0.4 to 0.9 it blurred only the
+            // wallpaper, so that a window under it never showed; over a light
+            // window it then read as a solid plate beside the glass dock:
+            // owner, 2026-12-30.) Open, it is a panel to read, so its fill
+            // stops at the panels' least opacity (Theme.panelAlpha).
             //
             // It is clipped at the bar's edge. The ground starts above it and
             // the clip cuts it on a whole device pixel, where the bar's own
             // ground ends: started at the edge, the anti-aliased top row
             // showed the bar's rule as a hairline (2026-10-14); left inside
-            // the bar, that half-covered row got the whole xray blur under it
-            // and drew a seam, darker in light mode, lighter in dark (bar
-            // 40 px at 1.8, 2026-10-17). A clip is a scissor: a hard edge.
+            // the bar, that half-covered row got the whole blur under it and
+            // drew a seam (bar 40 px at 1.8, 2026-10-17). A clip is a
+            // scissor: a hard edge.
             Item {
                 y: win.barH
                 width: parent.width
@@ -262,12 +264,14 @@ Scope {
                     readonly property real y0: win.barH               // the bar's lower edge
                     readonly property real yr: win.barH + lw / 2      // its rule's centre line
                     readonly property real y1: win.barH + notch.height
+                    property real alpha: !Theme.glass ? 1 : win.expanded ? Theme.panelAlpha : Theme.barAlpha
+                    Behavior on alpha { NumberAnimation { duration: Theme.durBase; easing.type: Theme.ease } }
 
                     // the ground starts one rule above the bar's edge, for the
                     // clip to cut (above)
                     ShapePath {
                         strokeColor: "transparent"
-                        fillColor: Theme.barGround
+                        fillColor: Theme.withAlpha(Theme.surfaceBase, ground.alpha)
                         startX: ground.x0 - ground.f; startY: ground.y0 - ground.lw
                         PathLine { x: ground.x0 - ground.f; y: ground.yr }
                         PathArc { x: ground.x0; y: ground.yr + ground.f; radiusX: ground.f; radiusY: ground.f }

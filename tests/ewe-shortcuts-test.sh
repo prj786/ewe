@@ -37,9 +37,10 @@ for t in applauncher quicksettings settings lock bar widgets display overview; d
 done
 
 # a press bind delivers pressed AND released: toggles must act on one of them
-# only (both would open and close in one press)
+# only (both would open and close in one press). pointer-click is no toggle: the
+# pointer is small while the button is down, so it needs both ends
 both=$(grep -rlE 'appid: "ewe"' dotfiles/quickshell/*.qml | while read -r f; do
-    awk '/GlobalShortcut \{/{p=1; blk=""} p{blk=blk $0 "\n"} p&&/^    \}/{ if (blk ~ /onPressed/ && blk ~ /onReleased/) print FILENAME; p=0 }' "$f"
+    awk '/GlobalShortcut \{/{p=1; blk=""} p{blk=blk $0 "\n"} p&&/^    \}/{ if (blk ~ /onPressed/ && blk ~ /onReleased/ && blk !~ /name: "pointer-click"/) print FILENAME; p=0 }' "$f"
 done)
 [ -z "$both" ] && ok "no shortcut acts on both pressed and released" || no "pressed and released both handled in: $both"
 

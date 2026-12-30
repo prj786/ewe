@@ -35,6 +35,9 @@ for s in 16 22 24 32 48 64; do
     svg '#8e8e8e' '#ff7043' > "$d/apps/blender.svg"
     svg '#123456' '#4877b1' > "$d/apps/komble.svg"
     svg '#8e8e8e' '#2196f3' > "$d/apps/late.svg"
+    # an icon that moves (MOTION), drawn as Papirus draws it; and one Papirus has since redrawn
+    printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><path style="opacity:0.2" d="M0 0Z"/><path style="fill:#4bae4f" d="M1 1Z"/><circle style="opacity:0.2" r="6"/><circle style="fill:#f9f9f9" r="6"/><path style="opacity:0.2;fill:#ffffff" d="M2 2Z"/></svg>\n' > "$d/apps/password-manager.svg"
+    svg '#fe9700' '#ebebeb' > "$d/apps/internet-mail.svg"
     svg '#8e8e8e' '#2196f3' > "$d/apps/system-software-install.svg"; svg '#3f3f3f' '#8e8e8e' > "$d/devices/smartphone.svg"
     svg '#e4e4e4' '#f44336' > "$d/mimetypes/application-pdf.svg"
     for n in application-zip package-x-generic; do ln -s ../apps/blender.svg "$d/mimetypes/$n.svg"; done
@@ -93,6 +96,9 @@ check "Mobile is a plain phone, from Papirus's devices" "cmp -s '$D/64x64/apps/i
 check "the logo: windows in the scheme's text colour, the head in the accent" "grep -q '#a9b1d6' '$D/64x64/apps/ewe.apps.svg' && grep -q '#7aa2f7' '$D/64x64/apps/ewe.apps.svg' && ! grep -qiE 'faf9f6|eeb407' '$D/64x64/apps/ewe.apps.svg'"
 check "the dock's buttons: Places and Downloads are folders, the phone is Mobile" "grep -q '#7aa2f7' '$D/64x64/apps/ewe.places.svg' && [ -f '$D/64x64/apps/ewe.downloads.svg' ] && cmp -s '$D/64x64/apps/ewe.phone.svg' '$D/64x64/apps/io.github.prj786.ewe-mobile.svg'"
 check "the only drawing of ewe's own is the logo, in the two colours the paint knows" "python3 -c 'import glob,re; from xml.etree import ElementTree as E; fs=glob.glob(\"icons/apps/*.svg\"); assert fs==[\"icons/apps/ewe.apps.svg\"]; E.parse(fs[0]); assert set(re.findall(\"#[0-9a-f]{6}\", open(fs[0]).read()))=={\"#faf9f6\",\"#eeb407\"}'"
+check "an icon that moves: its parts are written and named, painted like the icon" "python3 -c 'import json,os; j=json.load(open(\"$S\")); m=j[\"motion\"]; p=m[\"ewe-safe\"]; assert len(p)==1 and p[0][\"turn\"]==-20 and p[0][\"at\"]==[0.3125,0.5], p; assert all(os.path.isfile(j[\"dir\"]+\"/\"+q[\"file\"]) for ps in m.values() for q in ps)' && ! grep -q '#4bae4f' '$D/parts/password-manager/0.svg'"
+check "the logo comes apart: every window, the head and the earring, nothing lost" "python3 -c 'import json,re; j=json.load(open(\"$S\")); shapes=lambda f: sorted(x.strip() for x in re.findall(r\"M[^M\\\"]*\", \" \".join(re.findall(r\"\\bd=.([^\\\"]*)\", open(j[\"dir\"]+\"/\"+f).read())))); p=j[\"motion\"][\"ewe.apps\"]; assert len(p)==8 and sorted(sum((shapes(q[\"file\"]) for q in p), []))==shapes(\"64x64/apps/ewe.apps.svg\")'"
+check "a drawing that is not the one the parts were chosen from stays still" "python3 -c 'import json; m=json.load(open(\"$S\"))[\"motion\"]; assert \"io.github.prj786.ewe-mail\" not in m and \"komble\" not in m and \"org.acme.Rocket\" not in m'"
 
 r="$($T build)"
 check "a second build changes nothing" "[ \"\$(echo '$r' | key built)\" = false ] && [ \"\$(echo '$r' | key added)\" = 0 ] && [ \"\$(echo '$r' | key theme)\" = '$one' ]"

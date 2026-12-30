@@ -103,11 +103,12 @@ DEFAULTS = {"accent": "#eeb407", "scheme": "ewe-dark", "corner": "medium",
             "bar_opacity": 100, "app_blur": False, "window_transparency": False,
             "bar_icon_size": "normal", "reduce_motion": False, "reduce_transparency": False,
             "increase_contrast": False, "text_scale": 100, "speed": 1}
-# bar_opacity: how solid the TOP BAR, DOCK and LOCK CARD are, 0 … 100 (the
-# default). Below 100 they are Glass: the compositor blurs what is behind
-# them (ewe-conf writes the blur + layer rule into generated/user.lua) —
-# except under BAR_BLUR_MIN, where there is too little surface left to
-# frost. Every other panel stays solid (Glass card).
+# bar_opacity: how solid the shell is, 0 … 100 (the default). Below 100 the
+# bar, dock, lock card and every panel are Glass (a panel never under half,
+# Theme.panelAlphaMin): the compositor blurs what is behind them (ewe-conf
+# writes the blur + layer rules into generated/user.lua) — except under
+# BAR_BLUR_MIN, where there is too little surface left to frost. Dialogs,
+# Welcome and the Overview stay solid (Glass card).
 BAR_BLUR_MIN = 10
 GLASS_PRESET = 80       # the Glass preset (opacity-glass); Settings warns below it
 

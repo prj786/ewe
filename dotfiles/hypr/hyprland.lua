@@ -77,8 +77,8 @@ end
 -- ── Blur policy ─────────────────────────────────────────────────────────────
 -- Two [desktop.theme] knobs ask for compositor blur, both read off the token
 -- file through colors.lua:
---   bar_opacity 10-99 -> Glass: the bar and dock are translucent, so blur what
---                        shows through them (the layer rule ewe-conf writes to
+--   bar_opacity 10-99 -> Glass: the shell is translucent, so blur what shows
+--                        through it (the layer rules ewe-conf writes to
 --                        generated/user.lua; the shell paints its own alpha
 --                        ground).
 --   app_blur          -> every window sits at a fixed 85 % with blur behind it;
@@ -148,8 +148,8 @@ hl.config({
         -- Blur is OFF by default: at bar_opacity 100 every shell surface is
         -- solid, and blur is a constant multi-pass GPU cost on the whole
         -- desktop. Glass turns it on — size 6, 3 passes, slight noise, which
-        -- is blur-glass (about 24px), applied to the bar and dock LAYERS
-        -- only (a layer rule plus a no_blur window rule unless App blur is
+        -- is blur-glass (about 24px), applied to the shell's LAYERS
+        -- only (layer rules plus a no_blur window rule unless App blur is
         -- on), through generated/user.lua (ewe-conf), so it follows ewe.conf
         -- like the rest of the theme. Where blur is unavailable
         -- (EWE_NO_BLUR=1 on VMs and NVIDIA; start-hyprland.sh) Glass still
@@ -716,6 +716,13 @@ hl.bind(mainMod .. " + mouse_up",   superwheel("-120", -1))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+-- The pointer gives a little under a click (PointerClick.qml): every plain
+-- button press is passed on to the shell as well. non_consuming: the click goes
+-- to the app as if this were not here, with or without a shell.
+for _, button in ipairs({ "mouse:272", "mouse:273", "mouse:274" }) do
+    hl.bind(button, hl.dsp.global("ewe:pointer-click"), { non_consuming = true })
+end
+
 -- Media keys → WirePlumber / brightnessctl (fire while locked, auto-repeat) --
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),        { locked = true, repeating = true })
@@ -935,10 +942,10 @@ hl.window_rule({
 -- ╰───────────────────────────────────────────────────────────────╯
 -- No blur rules HERE: decoration.blur is off by default (see above) and at
 -- bar_opacity 100 every Quickshell surface is solid. Glass adds the layer
--- rule for the bar and dock from generated/user.lua, so it follows ewe.conf
--- like the rest of the theme. Panels, popups, menus, notifications and
--- dialogs are never blurred: they sit OVER windows, where a see-through fill
--- would only add noise (Glass card, "What turns translucent").
+-- rules from generated/user.lua, so it follows ewe.conf like the rest of the
+-- theme: a blur behind every Quickshell surface, and none behind the ones that
+-- stay solid — dialogs, Welcome, the Overview (Glass card, "What turns
+-- translucent").
 
 -- Quickshell surfaces that animate their own open/close in QML (zoom/fade over
 -- Theme.dur*) stay mapped through the close animation — `visible` only drops

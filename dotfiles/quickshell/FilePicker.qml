@@ -739,7 +739,7 @@ Scope {
                                 parent.width - 2 * (Theme.spaceXl + Theme.spaceMd))
                 height: Math.min(Theme.panelLg + Theme.spaceXl, parent.height - 2 * (Theme.spaceXl + Theme.spaceMd))
                 radius: Theme.radiusRounded
-                color: Theme.surfaceRaised
+                color: Theme.solidRaised             // a dialog on the scrim: never Glass
                 border.color: Theme.borderSubtle
                 border.width: Theme.borderWidth1
                 layer.enabled: true
@@ -1477,7 +1477,7 @@ Scope {
                     width: root.dd ? Math.max(root.dd.w, Theme.panelSm / 2) : 0
                     height: Math.min(ddCol.implicitHeight + 2 * Theme.spaceXs, card.height / 2)
                     radius: Theme.radiusRounded
-                    color: Theme.surfaceOverlay
+                    color: Theme.solidOverlay        // it covers the card's own rows, with no blur between
                     border.color: Theme.borderSubtle
                     border.width: Theme.borderWidth1
                     layer.enabled: visible

@@ -11,6 +11,7 @@ drawing in icons/ is ewe's logo, in the scheme's ink with the head in the accent
 What is written is a small icon theme, not a copy of Papirus:
 
     $XDG_DATA_HOME/icons/Ewe-<hash>/<size>x<size>/{apps,places,mimetypes,devices}
+    $XDG_DATA_HOME/icons/Ewe-<hash>/parts/<drawing>/<n>.svg     what moves, see MOTION
 
 with the folders, the file types and only the APPS THIS COMPUTER HAS; every
 other name is inherited from Papirus. <hash> covers everything the colours
@@ -38,8 +39,9 @@ import re
 import shutil
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
-ENGINE = 2              # raise when the colours or the layout below change
+ENGINE = 3              # raise when the colours or the layout below change
 BASE = "Papirus"
 NAME = re.compile(r"^Ewe-[0-9a-f]{8}$")
 MARK = ".ewe-icons"     # in every folder written here: only those are ever removed
@@ -75,6 +77,75 @@ APPS = {"ewe-settings": "preferences-system", "io.github.prj786.ewe-sync": "free
         "io.github.prj786.ewe-mobile": "devices/smartphone", "ewe.overview": "multitasking-view"}
 # a dock button that opens an app wears the app's icon
 ALIAS = {"ewe.phone": "io.github.prj786.ewe-mobile", "ewe.store": "komble", "ewe.media": "multimedia-audio-player"}
+
+
+# ═══ what moves ═══════════════════════════════════════════════════════════
+# The dock's icons change a little under the pointer: a letter comes out of its
+# envelope, the logo's windows part. An icon that does is written a second time
+# as its PARTS, bottom one first, each a picture of the whole size: laid on each
+# other they are the icon, and the dock moves them (docs/PLUGINS.md, iconParts).
+# Nothing is redrawn and nothing grows. Keyed by the drawing's own file name, so
+# every app wearing it has them. The first word is the drawing as it was when the
+# parts were chosen, tag by tag: when a new Papirus draws it another way the icon
+# simply stays still.
+#   part(layers, move=(right, down), turn=degrees, at=(x, y), then=(degrees, x, y))
+# layers: the drawing's elements by number ("2:1" = the second closed shape of a
+# path); an element may stand in two parts, a still one under a moving one
+# hides the hole. Lengths in the drawing's own units; `then` is a second turn, of
+# something that hangs on a part that turns.
+def part(layers, move=(0, 0), turn=0, at=(0, 0), then=(0, 0, 0)):
+    return layers.split(), move, turn, at, then
+
+
+P, R, C, E, G = "path", "rect", "circle", "ellipse", "g"
+MOTION = {
+    # ewe's logo: the windows part, the head tilts, the earring swings with it
+    "ewe.apps": ((P, P, P, P), [
+        part("0:0", move=(-6, 0)), part("0:1", move=(0, -30)), part("0:2", move=(0, 30)),
+        part("0:3", move=(26, -14)), part("0:4", move=(26, 14)),
+        part("1", turn=-7, at=(128, 330), then=(24, 45, 236)), part("2", turn=-7, at=(128, 330)),
+        part("3", turn=-7, at=(128, 330), then=(24, 45, 236))]),
+    # Settings: the spanner turns
+    "utilities-tweak-tool": ((P, R, P, R, R, P, P, P), [
+        part("0 2 7"), part("1 3 4 5 6", turn=-30, at=(32, 32))]),
+    # Sync: the arrows go half round
+    "freefilesync": ((R, P, P, P, P), [
+        part("0 1 2"), part("3", turn=180, at=(32, 33)), part("4", turn=180, at=(32, 32))]),
+    # Komble: the arrow comes down
+    "system-software-install": ((R, R, P, R, R, R, P, P, P), [
+        part("0 1 2:0 2:1 2:2 3 4 5 8"), part("2:3 6 7", move=(0, 5))]),
+    # Files: the drawer opens, the sheets stand up
+    "system-file-manager": ((R,) * 7 + (P,) * 5, [
+        part("0"), part("1 7", move=(0, -4)), part("10 2 8", move=(0, -3)), part("11 3 9", move=(0, -1.5)),
+        part("4 5 6", move=(0, 3))]),
+    # Player: it plays on
+    "multimedia-video-player": ((P, P, P, P, R, R, E, C, R, P, P), [
+        part("0 1 2 3 4 5 8 9 10"), part("5 6 7", move=(10, 0))]),
+    # Viewer: the sun crosses the picture
+    "document-viewer": ((P,) * 11 + (C, C, P, P), [
+        part("0 1 2 3 4 5 6 7 8 9 10 14"), part("11 12 13", move=(6, 1))]),
+    "internet-web-browser": ((C, C, C, P, P, P, P), [      # Web: the ring goes round
+        part("0 1 2"), part("3 4", turn=-38, at=(32, 32)), part("5 6")]),
+    "password-manager": ((P, P, C, C, P), [               # Safe: the key turns
+        part("0 1 2 3 4", turn=-20, at=(20, 32))]),
+    "internet-mail": ((P, P, P, R, P, P, P), [            # Mail: the letter comes out
+        part("0 1 2 3"), part("3", move=(0, -6)), part("4 5"), part("6", move=(0, -6))]),
+    "phone": ((R, P, R, P, P, R), [                       # Mobile: picked up
+        part("0 1 2 3 4 5", turn=12, at=(32, 32))]),
+    "preferences-system-windows-move": ((R, R, P) + (R,) * 6, [    # Overview: the windows trade places
+        part("0 1 2"), part("3 4", move=(-18, 0)), part("5 6", move=(18, 0)), part("7 8", move=(0, 26))]),
+    # Places, Downloads: a sheet comes out of the folder, the star turns, the arrow drops
+    "folder-blue-favorites": ((R, P, R, R, R, P, P), [
+        part("0 1 2 5"), part("3", move=(0, -6)), part("4"), part("6", turn=72, at=(32, 39.8))]),
+    "folder-blue-download": ((R, P, R, R, R, P, P), [
+        part("0 1 2 5"), part("3", move=(0, -6)), part("4"), part("6", move=(0, 3))]),
+    "multimedia-audio-player": ((P, C, R, R, G, G, P, P), [        # Music: the note sways
+        part("0 1 2 3 6 7"), part("4 5", turn=16, at=(32, 32))]),
+    "utilities-terminal": ((R, R, G, R, R, R, R, P, P, R, R), [    # a terminal: something is typed
+        part("0 1 2 5 6 7 8 9 10"), part("3 4", move=(9, 0))]),
+    "kitty": ((P,) * 7 + (R,) + (P,) * 6, [               # kitty: the cat looks over the edge
+        part("0"), part("1 2 3 4 5 6", move=(0, -5)), part("7 8 9 10 11 12 13")]),
+}
 
 HOME = os.path.expanduser("~")
 
@@ -371,6 +442,61 @@ def write_all(root, src, paint, light):
     open(os.path.join(root, MARK), "w").close()
 
 
+def cut(svg, layers):
+    """the drawing with only these layers"""
+    root = ET.fromstring(svg)
+    kids, keep = list(root), []
+    for n in layers:
+        i, _, shape = n.partition(":")
+        k = kids[int(i)]
+        if shape:
+            k = ET.Element(k.tag, k.attrib)
+            k.set("d", re.findall(r"M[^M]*", k.get("d"))[int(shape)])
+        keep.append(k)
+    root[:] = keep
+    return ET.tostring(root, encoding="unicode")
+
+
+def motion(root, src, paint, drawing):
+    """the parts of an icon that moves, as the shell reads them; None for one that
+    does not. In fractions of the icon's side, so any size can use them"""
+    f, accent = src.find("apps", drawing, 64)
+    if not f:
+        f, accent = src.find("places", drawing, 64)
+    key = os.path.basename(f)[:-4] if f else ""
+    if key not in MOTION:
+        return None
+    tags, parts = MOTION[key]
+    d = os.path.join(root, "parts", key)
+    try:
+        with open(f, encoding="utf-8") as fh:
+            svg = fh.read()
+        top = ET.fromstring(svg)
+        if tuple(k.tag.rpartition("}")[2] for k in top) != tags:
+            return None
+        x, y, w, h = [float(v) for v in (top.get("viewBox") or "0 0 %s %s" % (top.get("width"), top.get("height"))).split()]
+        if not (w > 0 and w == h):
+            return None
+        if not os.path.isfile(os.path.join(d, "%d.svg" % (len(parts) - 1))):
+            os.makedirs(d, exist_ok=True)
+            painted = paint.paint(svg, accent)
+            for i, p in enumerate(parts):
+                put(os.path.join(d, "%d.svg" % i), cut(painted, p[0]))
+    except (OSError, ValueError, IndexError, TypeError, ET.ParseError):
+        return None
+    out = []
+    for i, (_layers, move, turn, at, then) in enumerate(parts):
+        p = {"file": "parts/%s/%d.svg" % (key, i)}
+        if move != (0, 0):
+            p["move"] = [round(move[0] / w, 4), round(move[1] / w, 4)]
+        if turn:
+            p["turn"], p["at"] = turn, [round((at[0] - x) / w, 4), round((at[1] - y) / w, 4)]
+        if then[0]:
+            p["then"], p["thenAt"] = then[0], [round((then[1] - x) / w, 4), round((then[2] - y) / w, 4)]
+        out.append(p)
+    return out
+
+
 def names_in(root, context):
     return sorted(e.name[:-4] for e in os.scandir(os.path.join(root, "64x64", context)) if e.name.endswith(".svg"))
 
@@ -428,23 +554,32 @@ def build(force=False):
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
         # the apps: this computer's, and any that came since
-        apps, added = {}, 0
+        apps, added, moves = {}, 0, {}
+        ET.register_namespace("", "http://www.w3.org/2000/svg")
+
+        def wear(name, drawing):
+            m = motion(root, src, paint, drawing)
+            if m:
+                moves[name] = m
+            return have(root, src, paint, name, drawing)
+
         for icon, did in sorted(entry_icons().items()):
             drawing = src.app(icon, did)
             if drawing:
                 apps[icon] = drawing if "/" in icon else re.sub(r"\.(png|svg|xpm)$", "", icon)
-                added += have(root, src, paint, apps[icon], drawing)
+                added += wear(apps[icon], drawing)
         own = names_of_art(art) + list(APPS)
         for n in list(GENERIC) + own:
             if src.find("apps", n, 64)[0]:
                 apps.setdefault(n, n)
-                added += have(root, src, paint, n, n)
+                added += wear(n, n)
         for n, d in list(DOCK.items()) + list(ALIAS.items()):
             if src.find("apps", d, 64)[0] or src.find("places", d, 64)[0]:
                 apps[n] = n
-                added += have(root, src, paint, n, d)
+                added += wear(n, d)
         old = read_json(STATE)
         state = {"version": 1, "theme": name, "dir": root, "previous": old.get("previous", ""), "apps": apps,
+                 "motion": moves,
                  **{c: names_in(root, c) for c in CONTEXTS if c != "apps"}}
         if old.get("theme") and old["theme"] != name:
             state["previous"] = old["theme"]

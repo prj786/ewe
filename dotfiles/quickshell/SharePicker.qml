@@ -184,7 +184,7 @@ Scope {
             height: Math.min(body.implicitHeight + 2 * (Theme.spaceMd + Theme.spaceS),
                              parent.height - 2 * (Theme.spaceXl + Theme.spaceMd))
             radius: Theme.radiusRounded
-            color: Theme.surfaceRaised
+            color: Theme.solidRaised             // a dialog on the scrim: never Glass
             border.color: Theme.borderSubtle
             border.width: Theme.borderWidth1
             layer.enabled: true

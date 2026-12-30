@@ -1681,8 +1681,8 @@ import qs
 
 // {name} -- a panel: your own window, toggled over IPC
 //     qs ipc call {id} toggle      (bind it: ewe-conf set desktop.keybinds ...)
-// Panels are solid (never Glass): surfaceRaised, a borderSubtle outline and
-// the radiusRounded corner, like ewe's own.
+// surfaceRaised, a borderSubtle outline and the radiusRounded corner, like
+// ewe's own; the role is Glass by itself when the bar is.
 Scope {{
     id: root
     property bool open: false
