@@ -1073,7 +1073,7 @@ def tokens(cfg):
         styles[name] = {"family": fam, "size": _scale(fs, ts), "lineHeight": _scale(lh, ts),
                         "weight": w, "tracking": tr, "italic": it}
     # the CSS stacks name the right-to-left scripts' fonts after Georgian:
-    # `system-ui` is no family on Arch, so WebKit (ewe Settings, the apps)
+    # `system-ui` is no family on Arch, so WebKit (Settings, the apps)
     # drew Arabic unjoined in FreeMono; sans-serif then reaches fontconfig's
     # alias, which knows the rest (dotfiles/fontconfig/fonts.conf)
     typ = {"sans": FONT_SANS, "mono": FONT_MONO,

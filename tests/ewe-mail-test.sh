@@ -138,7 +138,7 @@ grep -q 'mail-pass' "$WORK/keyring" || fail "logout <id> removed the other accou
 [ "$(jget "$("$EM" accounts)" "['accounts'].__len__()")" = "1" ] || fail "one left"
 ok "set name; logout with several asks which; logout <id> removes record + keyring entry only for that one"
 
-# 7 · logout with no id removes the only account (what the installed ewe Sync does)
+# 7 · logout with no id removes the only account (what the installed Sync does)
 r=$("$EM" logout)
 [ "$(jget "$r" "['ok']")" = "True" ] || fail "logout: $r"
 ! grep -q -e 'mail-pass' -e 'smtp-pass' "$WORK/keyring" || fail "keyring entries survived logout"

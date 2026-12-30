@@ -1,9 +1,9 @@
 # Launcher panel
 
-The launcher panel opens above the dock's sheep button with pinned apps and a quick app search.
+The launcher panel opens above the dock's Apps button (ewe's logo) with pinned apps and a quick app search.
 
 ## Placement
-- Above the sheep button, 12px above the dock, kept 12px from the screen edges. Clicking outside closes it.
+- Above the Apps button, 12px above the dock, kept 12px from the screen edges. Clicking outside closes it.
 - Opening it closes the other dock panels (Places, media, store).
 
 ## Anatomy

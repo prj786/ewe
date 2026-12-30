@@ -84,5 +84,6 @@ TrayMenu 1.0 TrayMenu.qml
 Battery 1.0 Battery.qml
 IpcHub 1.0 IpcHub.qml
 Welcome 1.0 Welcome.qml
+EweMark 1.0 EweMark.qml
 WifiPicker 1.0 WifiPicker.qml
 RemotePage 1.0 RemotePage.qml

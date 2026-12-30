@@ -164,7 +164,7 @@ Scope {
                     id: groupItem
                     required property var modelData
                     readonly property var latest: modelData.latest
-                    // from the phone (ewe Mobile): the accent outline, the phone chip
+                    // from the phone (Mobile): the accent outline, the phone chip
                     readonly property var phone: Globals.phoneNote(latest)
                     readonly property int count: modelData.items.length
                     readonly property bool critical: latest.urgency === NotificationUrgency.Critical

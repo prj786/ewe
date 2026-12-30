@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hide_kdeconnect.py — no KDE Connect window anywhere (ewe Mobile contract C6).
+"""hide_kdeconnect.py — no KDE Connect window anywhere (Mobile contract C6).
 
     hide_kdeconnect.py hide      take KDE Connect's launcher entries out of the launcher
     hide_kdeconnect.py show      put them back, exactly as they were

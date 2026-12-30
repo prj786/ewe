@@ -45,12 +45,12 @@ depends=('pipewire-jack'            # claims 'jack' before ffmpeg/mpv/portaudio 
                                     # installer adds the real per-vendor driver only after `ewe`
          'komble-arch' 'ewe-settings'
          'ewe-sync'                 # the account app (RFC-006), served from [ewe]
-         'ewe-web'                  # THE browser since 0.54: ewe Web, Firefox's engine in ewe's
+         'ewe-web'                  # THE browser since 0.54: Web, Firefox's engine in ewe's
                                     # window (RFC-013's cut-over), served from [ewe]. The
                                     # Electron ewe-browser before it is retired (0.57.1):
                                     # replaced below, gone from [ewe]
-         'ewe-apps'                 # ewe Files, ewe Player, ewe Viewer (0.44), served from [ewe]
-         'ewe-mail'                 # ewe Mail (0.51): Gmail and any other account, the mailto: handler
+         'ewe-apps'                 # Files, Player, Viewer (0.44), served from [ewe]
+         'ewe-mail'                 # Mail (0.51): Gmail and any other account, the mailto: handler
                                     # and the Mail plugin's one source. Served from [ewe]
          'eep>=0.5.0beta'           # apps live in /Applications (eep 0.5, ewe 0.53; RFC-010 since
                                     # 0.49): a folder per app eep installed, a card for every app
@@ -71,7 +71,7 @@ depends=('pipewire-jack'            # claims 'jack' before ffmpeg/mpv/portaudio 
 # upgrade removes strongswan on its own and libreswan comes in as a
 # dependency. (install.sh phase 20 does the same for the tarball path.)
 # The Electron ewe-browser goes the same way (0.57.1, owner: "i want ewe
-# browser to be deleted and replace it ewe web"): ewe Web is the one browser,
+# browser to be deleted and replace it ewe web"): Web is the one browser,
 # nothing depends on the old one, and [ewe] stops carrying it — so the next
 # -Syu says "Replace ewe-browser with ewe/ewe?" and, under --noconfirm, does.
 # Its profile in the home folder stays (pacman never touches home); what in
@@ -105,6 +105,8 @@ package() {
           "$pkgdir/usr/share/ewe/"
 
     install -Dm755 "$srcdir/ewe-setup" "$pkgdir/usr/bin/ewe-setup"
+    # an upgrade that brings a new boot splash puts it in the initramfs
+    install -Dm644 system/plymouth/91-ewe-splash.hook "$pkgdir/usr/share/libalpm/hooks/91-ewe-splash.hook"
     # RFC-001: the ONE writer of the ONE file
     install -Dm755 bin/ewe-conf "$pkgdir/usr/bin/ewe-conf"
     # RFC-005: the ONE account — Nextcloud identity, its calendar, any inbox,

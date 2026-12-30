@@ -96,7 +96,7 @@ phase_userconfig() {
         # (shared-mime-info tags type-2 AppImages as vnd.appimage, type-1 as
         # x-iso9660-appimage; x-appimage covers older tag variants).
         _mime komble.desktop           application/vnd.appimage application/x-iso9660-appimage application/x-appimage
-        # ewe Mail (0.51) writes the mail a mailto: link starts — unless you chose
+        # Mail (0.51) writes the mail a mailto: link starts — unless you chose
         # another mail app (Settings → Default apps → Mail)
         _mime io.github.prj786.ewe-mail.desktop x-scheme-handler/mailto
         local apps_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/default-apps-0.44.done"
@@ -118,9 +118,9 @@ phase_userconfig() {
               audio/wav audio/x-wav audio/mp4 audio/x-m4a audio/aac audio/x-ms-wma audio/x-ape audio/webm
             if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${apps_stamp%/*}"; touch "$apps_stamp"; fi
         fi
-        # 0.54: ewe Web is ewe's browser (RFC-013's cut-over). A default still
+        # 0.54: Web is ewe's browser (RFC-013's cut-over). A default still
         # on the Electron ewe Browser — ewe's own earlier default — moves to
-        # ewe Web once (marker below); a browser you picked is left alone.
+        # Web once (marker below); a browser you picked is left alone.
         local web_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/default-browser-ewe-web.done"
         if [ ! -e "$web_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ]; then
             _mime_take ewe-browser.desktop ewe-web.desktop x-scheme-handler/http x-scheme-handler/https \
@@ -129,9 +129,9 @@ phase_userconfig() {
                 && run xdg-settings set default-web-browser ewe-web.desktop
             if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${web_stamp%/*}"; touch "$web_stamp"; fi
         fi
-        # 0.54: the dock's ewe Browser pin moves to ewe Web with the default
+        # 0.54: the dock's ewe Browser pin moves to Web with the default
         # browser, once (marker below), in its place; a pin list without it, or
-        # one that has ewe Web already, is left as it is.
+        # one that has Web already, is left as it is.
         local pin_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/pin-ewe-web.done"
         if [ ! -e "$pin_stamp" ] && [ -r /usr/share/applications/ewe-web.desktop ] && command -v ewe-conf >/dev/null 2>&1; then
             local pins="$(ewe-conf get apps.pinned 2>/dev/null | python3 -c '
@@ -147,7 +147,7 @@ if isinstance(a, list) and "ewe-browser.desktop" in a and "ewe-web.desktop" not 
             if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${pin_stamp%/*}"; touch "$pin_stamp"; fi
         fi
         # 0.55: the Electron ewe Browser's own "Start with ewe" entry kept it
-        # running at every login after ewe Web replaced it (~740 MB doing
+        # running at every login after Web replaced it (~740 MB doing
         # nothing): it goes, once (marker below) — packaging/ewe-setup's twin.
         # 0.57.1: the package is gone too (phase 20 removes it, the ewe
         # package replaces it), so the sweep runs once more under a new marker
@@ -285,7 +285,7 @@ if len(b) != len(a):
         run sh -c "printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Nextcloud' 'Hidden=true' \
 '# ewe: the Nextcloud desktop client is not part of ewe (ewe-sync syncs)' \
 > '$HOME/.config/autostart/Nextcloud.desktop'"
-        ok "nextcloud desktop client neutralised (nextcloudcmd kept for ewe Sync)"
+        ok "nextcloud desktop client neutralised (nextcloudcmd kept for Sync)"
     fi
 
     # (The Mocu cursor and Papirus, the icons' drawings, are installed system-wide

@@ -23,9 +23,9 @@ Column {
         visible: Ssh.safe
         ListRow {
             glyph: Theme.icLock
-            label: "Keys come from ewe Safe"
+            label: "Keys come from Safe"
             desc: "Connect GitHub, Azure or a server there"
-            kind: "Open ewe Safe"
+            kind: "Open Safe"
             onClicked: Ssh.openSafe()
         }
     }

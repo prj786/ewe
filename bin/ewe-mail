@@ -3,8 +3,8 @@
 
 Mail is not tied to the ewe account: the mailbox your Nextcloud provider gives
 you, a self-hosted server, anything that speaks IMAP/SMTP. Gmail works through
-the optional Google client (ewe-auth); this tool is for everyone else. ewe Sync
-adds and removes accounts; ewe Mail and the shell plugin read them. Every
+the optional Google client (ewe-auth); this tool is for everyone else. Sync
+adds and removes accounts; Mail and the shell plugin read them. Every
 command prints one JSON object and exits 0:
   accounts              {ok, accounts:[{id, email, name, host, port, starttls,
                         user, smtp_host, smtp_port, smtp_security, smtp_user,
@@ -317,7 +317,7 @@ def fetch_unseen(m, limit):
     return unread, rows
 
 
-# ── SMTP (tested at login; ewe Mail sends) ───────────────────────────────────
+# ── SMTP (tested at login; Mail sends) ───────────────────────────────────
 
 def smtp_check(host, port, security, user, password):
     """EHLO + AUTH, nothing sent. Raises PermissionError (rejected) or
@@ -701,7 +701,7 @@ def cmd_unseen(argv):
         i += 1
     recs = raw_accounts()
     if not recs:
-        fail("not-configured", "No mail account — add one in ewe Sync → Mail.")
+        fail("not-configured", "No mail account — add one in Sync → Mail.")
     if every:
         def one(r):
             try:

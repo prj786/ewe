@@ -4,7 +4,7 @@ the frame cap.
 
 Prints ONE JSON object per call and exits 0 (errors are {"ok": false,
 "error": "<plain words>", "code": "<machine word>"}); every child process has
-a timeout, so callers never hang on it. The Quick settings tile, ewe Settings
+a timeout, so callers never hang on it. The Quick settings tile, Settings
 → Power → Gaming, Shaun ("game mode on") and GameMode's own start/end hooks
 all come through here, so there is one game mode with one state.
 
@@ -52,7 +52,7 @@ all come through here, so there is one game mode with one state.
                              Runs until Ctrl+C / SIGTERM or N samples, then
                              prints one summary.
 
-ewe.conf [desktop.game] (ewe-conf; shared with ewe Settings and Shaun):
+ewe.conf [desktop.game] (ewe-conf; shared with Settings and Shaun):
   level      = auto | balanced | ultra   default auto: balanced on a laptop
                (a battery that powers the computer, or a laptop chassis in
                DMI), ultra otherwise
@@ -66,7 +66,7 @@ ewe.conf [desktop.game] (ewe-conf; shared with ewe Settings and Shaun):
                game display has VRR; otherwise half the refresh rate at 90 Hz
                and up (99.95 → 50), else the refresh rate.
 
-`status` answers (keep this shape — ewe Settings and Shaun read it):
+`status` answers (keep this shape — Settings and Shaun read it):
   {"ok": true, "on": false,
    "level": "auto",                  configured
    "effective_level": "balanced",    the level game mode uses (has used, when on)
@@ -103,7 +103,7 @@ THE TWO LEVELS:
               a laptop this raises the processor's power limit, the one knob
               that feeds an integrated GPU, and the fans get loud
             · ewe's own background apps closed (close_apps, default on):
-              ewe Sync's background service, while its window is not open.
+              Sync's background service, while its window is not open.
               It starts again when game mode ends.
             · the shell hides desktop widgets and freezes a video wallpaper
 
@@ -898,7 +898,7 @@ def cap_text(cap):
     return "\n".join([
         "# ewe-game: the frame cap for games Steam starts ([desktop.game] fps_cap in ewe.conf).",
         "# MangoHud reads this file and draws nothing (Shift_R+F12 shows its overlay).",
-        "# ewe rewrites it: change the cap in ewe Settings, not here.",
+        "# ewe rewrites it: change the cap in Settings, not here.",
         "no_display",
         "fps_limit=%d" % (cap or 0),
         "fps_limit_method=early",
@@ -1045,14 +1045,14 @@ def turn_on(level, by, close_apps):
 
         if close_apps:
             closed = []
-            # ewe Sync only while it runs in the background: an open window
+            # Sync only while it runs in the background: an open window
             # is someone using it
             sync_shown = any(str(c.get("class") or "").lower().startswith("ewe-sync") for c in clients() or [])
             _, v = run(["systemctl", "--user", "is-active", SYNC_UNIT], timeout=5)
             if v == "active" and not sync_shown \
                     and run(["systemctl", "--user", "stop", SYNC_UNIT], timeout=10)[0]:
                 undo["unit"] = SYNC_UNIT
-                closed.append("ewe Sync")
+                closed.append("Sync")
             step("apps", True, ("Closed until game mode ends: " + ", ".join(dict.fromkeys(closed)))
                  if closed else "No background apps to close")
         step("shell", True, "Desktop widgets hidden, video wallpaper still")

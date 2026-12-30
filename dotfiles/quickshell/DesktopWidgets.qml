@@ -122,7 +122,7 @@ Scope {
     }
 
     // ── the desktop's right-click menu (ContextMenu, 0.43): Change
-    //    wallpaper… and Display settings (ewe Settings pages), Open terminal
+    //    wallpaper… and Display settings (Settings pages), Open terminal
     //    here (kitty in $HOME), Arrange widgets (checked while arranging) ──
     ContextMenu { id: deskMenu; name: "desktop-menu" }
     function desktopMenu() {

@@ -108,7 +108,7 @@ check "on: Ultra with quiet, effects, boost, power, apps, shell" "[ \"\$(echo '$
 check "on: animations, blur, shadows off in one eval; Ultra leaves direct scanout alone" "grep -q 'hyprctl eval .*animations = { enabled = false }.*shadow = { enabled = false }' '$LOG' && ! grep -q 'direct_scanout' '$LOG'"
 check "on: the power profile is Performance, the old one remembered" "[ \"\$(cat '$SB/profile')\" = performance ] && grep -q '\"power\": \"balanced\"' '$EWE_GAME_STATE'"
 check "on: GameMode is held" "grep -q 'gamemoded -r' '$LOG' && pgrep -f '$SB/bin/gamemoded' >/dev/null"
-check "on: ewe Sync stopped" "[ \"\$(cat '$SB/sync')\" = inactive ]"
+check "on: Sync stopped" "[ \"\$(cat '$SB/sync')\" = inactive ]"
 check "on: the reason is manual" "[ \"\$(echo '$r' | j '\",\".join(d[\"reasons\"])')\" = manual ]"
 
 # 3. a game window and GameMode's hook add reasons; neither ends a manual on
@@ -122,13 +122,13 @@ check "a game's GameMode end does not end a game mode you turned on" "[ \"\$($G 
 r="$($G off)"
 check "off: Hyprland reloads its config" "grep -q 'hyprctl reload config-only' '$LOG'"
 check "off: the power profile goes back to Balanced" "[ \"\$(cat '$SB/profile')\" = balanced ]"
-check "off: ewe Sync starts again, GameMode released" "[ \"\$(cat '$SB/sync')\" = active ] && ! pgrep -f '$SB/bin/gamemoded' >/dev/null"
+check "off: Sync starts again, GameMode released" "[ \"\$(cat '$SB/sync')\" = active ] && ! pgrep -f '$SB/bin/gamemoded' >/dev/null"
 check "off: game mode is off" "[ \"\$(echo '$r' | j 'd[\"on\"]')\" = False ]"
 
-# 4b. ewe Sync with its window open is in use: Ultra leaves it running
+# 4b. Sync with its window open is in use: Ultra leaves it running
 echo '[{"class": "ewe-sync", "pid": 1}]' > "$SB/clients.json"
 $G on >/dev/null
-check "on: ewe Sync's open window keeps it running" "[ \"\$(cat '$SB/sync')\" = active ]"
+check "on: Sync's open window keeps it running" "[ \"\$(cat '$SB/sync')\" = active ]"
 $G off >/dev/null
 echo '[]' > "$SB/clients.json"
 

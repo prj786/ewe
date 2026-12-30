@@ -26,8 +26,8 @@ phase_postcheck() {
         _note "greeter: not installed (coexist — your login manager lists 'Ewe')"
     fi
     _check "fully Wayland: no xorg-server"         sh -c '! pacman -Qq xorg-server 2>/dev/null'
-    _check "apps: ewe Files"                       sh -c 'command -v ewe-files-app'
-    _check "apps: ewe Player + ewe Viewer"         sh -c 'command -v ewe-player && command -v ewe-viewer'
+    _check "apps: Files"                       sh -c 'command -v ewe-files-app'
+    _check "apps: Player + Viewer"         sh -c 'command -v ewe-player && command -v ewe-viewer'
     # apps live in /Applications (ewe 0.53): eep 0.5 or newer, whose package
     # makes the folder (an older eep keeps its cards in ~/Applications)
     _check "apps: eep 0.5+ and /Applications"      sh -c '[ "$(vercmp "$(pacman -Q eep 2>/dev/null | awk "{print \$2}")" 0.5.0beta)" -ge 0 ] && test -d /Applications'

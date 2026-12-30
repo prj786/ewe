@@ -16,10 +16,14 @@ There is **no application source to compile and no test suite.** "Building" mean
 running the installer; "testing" means the verification commands below.
 
 **Branding vs. plumbing:** the user-facing name is **ewe** (README, session
-entry "Ewe", plymouth theme `ewe`, the sheep line-art logos in
-`system/branding/ewe-logo-{dark,light}.png` + `dotfiles/quickshell/assets/logo.png`
-+ `system/plymouth/ewe/watermark.png` — all transparent-background, regenerate
-from source art with an ink-extraction script, alpha = darkness). The deep
+entry "Ewe", plymouth theme `ewe`, the logo: a sheep made of five tiled windows
+with an earring (2026-12-30; the line-art sheep in a circle before)). The logo's
+source is `design/system/assets/Logos/` (its README has the meaning of the parts,
+the colours and which file goes where); `system/branding/ewe-logo-{dark,light}.png`
+and `dotfiles/fastfetch/ewe-logo.png` are rendered from it. **Apps go by plain
+names** (Settings, Sync, Files, Player, Viewer, Web, Safe, Mail, Mobile, Komble;
+no "ewe" in front, owner 2026-12-30); ids, binaries, packages and repos keep
+`ewe-…`. The deep
 rename landed 2026-08-19: the user unit is `ewe.service`, state lives in
 `~/.local/state/ewe`, and every system file is `*ewe*`-named. The old-name
 references that remain in phases 20/30/32/35 and the deploy/startup scripts
@@ -174,7 +178,7 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   **An app's icon (0.55):** `Globals.appIconPath(name, fallback)` (plugins:
   `Shell.appIconPath`; `iconForClass` uses it) is the ONE Icon= → image
   source. Qt reads an icon theme's `icon-theme.cache` once per process and
-  never sees an icon installed later (ewe Web after the 0.54 upgrade showed
+  never sees an icon installed later (Web after the 0.54 upgrade showed
   a generic icon until the next sign-in); `scripts/desktop-entries.py`
   (re-run on every app-list change) maps each entry's Icon name to its
   hicolor/pixmaps file, used when `Quickshell.iconPath(name, true)` is
@@ -296,12 +300,12 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   reader; a name with no dictionary on a machine is skipped there, the file
   syncs) and `check_spelling` (bool, default true; `ewe-conf get` answers it
   unset). Both have their own `_domain` ("language"): a set applies nothing
-  else (no theme rebuild, no `hyprctl reload`). ewe Settings → Language writes
-  them; their reader was the Electron ewe Browser (retired 0.57.1) — ewe Web
+  else (no theme rebuild, no `hyprctl reload`). Settings → Language writes
+  them; their reader was the Electron ewe Browser (retired 0.57.1) — Web
   checks with every installed hunspell dictionary and does not follow them
   yet (an open question for the owner); hunspell
   + `hunspell-en_us` ship (common.list), other dictionaries are on demand
-  (ewe Settings' `install_packages`, one polkit prompt). The display language
+  (Settings' `install_packages`, one polkit prompt). The display language
   (LANG) and the regional formats (LC_TIME, LC_NUMERIC, LC_MONETARY,
   LC_MEASUREMENT, LC_PAPER — Settings → Time and place → Formats) are the
   machine's locale (`localectl`), never ewe.conf. The session runs
@@ -356,7 +360,7 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   the owner two reboots. Tests: `tests/ewe-netstate-test.sh`,
   `tests/ewe-tailscale-test.sh` (fakes only — never touch the live network).
 - **`QuickSettings.qml`** (the control centre, revamped 0.39) — no icon rail:
-  home is the account row (avatar + name + date → ewe Sync; Screenshot ·
+  home is the account row (avatar + name + date → Sync; Screenshot ·
   Settings · Lock · Power), the tiles, a row of small shortcut tiles
   (Calendar + every plugin quickPage whose plugin has no tile on home that
   opens it from its chevron — read off the grid by `readTiles()`, since a
@@ -386,11 +390,11 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   keeps it off the user manager).
 - **`GameMode.qml`** (0.42) — the shell's half of game mode; `bin/ewe-game`
   (JSON, exit 0) owns the rest and its state file
-  `$XDG_RUNTIME_DIR/ewe/game.json`, which this watches (the tile, ewe
+  `$XDG_RUNTIME_DIR/ewe/game.json`, which this watches (the tile,
   Settings, Shaun and GameMode's `[custom]` hooks all change it). Levels
   `balanced` (banners held — never by flipping `Globals.dnd` —, Hyprland
   animations/blur/shadows off, `gamemoded -r` held) and `ultra` (+ the
-  Performance power profile, ewe Sync's service
+  Performance power profile, Sync's service
   closed and reopened — the Electron ewe Browser's windowless process too,
   until 0.57.1 retired that browser —
   desktop widgets hidden, video wallpaper frozen); `level = auto` (the
@@ -443,12 +447,12 @@ since Dock 1.1.0 (`desktop.dock.*` is only their `legacy` fallback,
   integrated-only machine. Test: `tests/ewe-game-test.sh`; in the nest set
   `EWE_GAME_TOOL` to a wrapper with fake busctl/systemctl/gamemoded,
   `EWE_GAME_NO_SCOPE=1` and its own `EWE_GAME_STATE`/HOME/XDG dirs — a real
-  toggle there changes the LIVE power profile and closes the LIVE ewe Sync
+  toggle there changes the LIVE power profile and closes the LIVE Sync
   and browser, and the default state file is the LIVE game.json; the nest
   does not load hyprland.lua, so pass its game blocks with `HS_EXTRA_LUA`.
   A second display is `hyprctl output create headless DP-9`.
 - **Typing in other languages (0.46, `ImeState.qml` + `bin/ewe-ime`)** —
-  fcitx5 ON DEMAND (never a dependency): ewe Settings → Keyboard and mouse
+  fcitx5 ON DEMAND (never a dependency): Settings → Keyboard and mouse
   adds a language through its `install_packages` (one pkexec) then
   `ewe-ime add <im>`; `[desktop.ime]` {enabled, engines} goes through
   ewe-conf (its own table — `[desktop.input]` is written whole), and
@@ -548,7 +552,7 @@ drops anything inside a `*.eep/` folder and — a MIGRATION, drop it once no
 eep older than 0.5 is left — the cards in `~/Applications`, the apps folder
 until eep 0.5 (eep moves them over by itself). A card elsewhere opens
 through `application/x-eep` → `eep open --ask`: an installed app starts,
-any other card goes to ewe Files' small Install window (`ewe-files-app
+any other card goes to Files' small Install window (`ewe-files-app
 --install=<card>` — icon and name over an Install button, which hands the
 card to `eep add`: it moves into `/Applications`, eep asks for the
 password and says how far the install is). hyprland.lua's `eep-install`
@@ -637,7 +641,7 @@ Sans SC** (adobe-source-han-sans-otc-fonts, 0.42 — CJK drew as boxes before)
 with `lang` rules for the JP (`Source Han Sans`), `K`, `TC` and `HC` cuts — Geist has no
 Georgian glyphs, and Georgian is NEVER uppercased (small headers are the
 `overline` style, which spaces letters and never changes case). GTK, kitty (with the Nerd PUA mapped to Symbols Nerd
-Font Mono), Zed, mpv, the groupbar, ewe Web (theme-tokens.json) and Helium (when installed) follow; the greeter (another user, reads no dotfiles) gets them system-wide: phase 30 copies
+Font Mono), Zed, mpv, the groupbar, Web (theme-tokens.json) and Helium (when installed) follow; the greeter (another user, reads no dotfiles) gets them system-wide: phase 30 copies
 the geist/ files + OFL to `/usr/share/fonts/ewe/` and
 `system/fontconfig/60-ewe-geist.conf` (Noto Sans Georgian next) to
 `/etc/fonts/conf.d/`; `uninstall.sh --purge` removes both. `Theme.qml` is now one
@@ -689,9 +693,12 @@ written. Called live by Settings → Theme, at shell startup, and by phase 60.
 (`papirus-icon-theme`, a deliberate dependency) in the active scheme: each hue
 goes to the scheme's nearest of base08…0E in OKLCH, greys to its neutral ramp,
 folders (Papirus's blue set: `#5294e2` / `#4877b1` / `#1d344f`) to the accent;
-the lightness steps inside a drawing stay. ewe's own apps and the dock's
-buttons are drawn in `icons/apps/<Icon name or plugin id>.svg` with the same
-three blues for the accent parts, and win over Papirus. Output:
+the lightness steps inside a drawing stay. ewe's own apps wear
+Papirus's drawings too (`APPS` in the tool: Settings → `preferences-system` …;
+owner, 2026-12-30: "remove ewe icons and use original icons"). The one drawing in
+`icons/apps/` is `ewe.apps.svg`, the logo on the dock's Apps button: its ink takes
+the scheme's text colour, its head the accent (`accent-pressed` on a light
+scheme). Output:
 `~/.local/share/icons/Ewe-<hash>/` — folders, file types, devices and only the
 apps THIS computer has, everything else inherited — ~0.4 s for a new scheme,
 ~0.1 s when it is there. The hash covers palette, accent, Papirus's version,
@@ -719,7 +726,7 @@ installed. Test: `tests/ewe-icons-test.sh`.
   so the new shell is not chasing a moving target. `[desktop.place]` in
   ewe.conf is ewe-shell's module placement (store-only).
 
-- **The browser is ewe Web (0.54, RFC-013's cut-over)** — `prj786/ewe-web`
+- **The browser is Web (0.54, RFC-013's cut-over)** — `prj786/ewe-web`
   (Firefox's engine + ewe's chrome + a Rust sidecar), pacman package
   `ewe-web` in `[ewe]`, a dependency of `ewe` in place of the Electron
   `ewe-browser`. **That browser is retired (0.57.1, owner: "i want ewe
@@ -729,7 +736,7 @@ installed. Test: `tests/ewe-icons-test.sh`.
   removes it on the get.sh path, and start-hyprland.sh drops what its
   profile left pointing at it (its `ewe-browser-folders.desktop` folder
   handler, a pre-0.5 `ewe-browser.desktop` copy, defaults naming either —
-  folders back to ewe Files, links to ewe Web; `tests/ewe-browser-retired-test.sh`).
+  folders back to Files, links to Web; `tests/ewe-browser-retired-test.sh`).
   The profile itself (`~/.config/ewe-browser`) stays. Desktop id,
   binary, WM class `ewe-web`; profile `~/.mozilla/ewe-web`. Seeded as the
   default browser and moved over ONCE from `ewe-browser.desktop`
@@ -739,8 +746,8 @@ installed. Test: `tests/ewe-icons-test.sh`.
   Ctrl+Alt+→/← (`hl.dsp.send_shortcut`);
   RemoteState's "Browse from" runs `ewe-web --ewe-remote-workspace <id>`.
 
-- **Folders, media and documents are ewe's own apps (0.44, decision 56)** — ewe
-  Files (`ewe-files-app`), ewe Player (`ewe-player`), ewe Viewer (`ewe-viewer`),
+- **Folders, media and documents are ewe's own apps (0.44, decision 56)** —
+  Files (`ewe-files-app`), Player (`ewe-player`), Viewer (`ewe-viewer`),
   repo `prj786/ewe-apps` (Tauri + Solid, ewe Browser's UI), package `ewe-apps`, a
   dependency of `ewe`. They replaced the traditional-GTK set (Nemo, Engrampa,
   imv, Zathura, mpv); what still stands from that decision: one
@@ -766,9 +773,9 @@ installed. Test: `tests/ewe-icons-test.sh`.
   Quick settings *Mobile* page are the `ewe.phone` plugin (layer surfaces stay
   in the shell); the window with everything else — messages with the
   contacts' names, the address book, the phone's player, files, a remote,
-  pairing — is **ewe Mobile** (`prj786/ewe-mobile`, private for now; Tauri +
+  pairing — is **Mobile** (`prj786/ewe-mobile`, private for now; Tauri +
   Svelte over `kdeconnectd`, package `ewe-mobile`, NOT a dependency and not
-  in `[ewe]` yet). The plugin's page shows an "Open ewe Mobile" button only
+  in `[ewe]` yet). The plugin's page shows an "Open Mobile" button only
   where `Shell.entryForClass("ewe-mobile")` finds the app, and runs
   `ewe-mobile --page messages|phone` (public page ids). ewe.phone 1.1.0 also
   fixed the bridge: KDE Connect's conversations interface is on the DEVICE
@@ -780,10 +787,10 @@ installed. Test: `tests/ewe-icons-test.sh`.
   **0.50 (ewe.phone 1.2.0, the "one ecosystem" wave, RFC-012 +
   `ewe-mobile/docs/ECOSYSTEM.md`):** the plugin adds a `dock-item` (the
   phone's apps with their icons — open here as a window or on the phone —
-  and its folders into ewe Files), reads the apps list ewe Mobile for Android
+  and its folders into Files), reads the apps list ewe Mobile for Android
   publishes through `remotecommands` into the shared cache
   `~/.cache/ewe-mobile/<device>/`, and hides every KDE Connect launcher entry
-  (`hide_kdeconnect`, default on, reversible). ewe Mobile 0.2.0-beta opens a
+  (`hide_kdeconnect`, default on, reversible). Mobile 0.2.0-beta opens a
   phone app as a window (scrcpy, class `ewe-mobile-app-<package>`) and the
   mirrored screen (`ewe-mobile-screen`, floated by hyprland.lua).
 - **Toolkit theming env is exported in `dotfiles/hypr/start-hyprland.sh` before
@@ -888,10 +895,10 @@ installed. Test: `tests/ewe-icons-test.sh`.
   **Phone notifications** (KDE Connect, contract C5 of ewe-mobile's
   ECOSYSTEM.md): `Globals.phoneNote(n)` says whether one is the phone's
   (`x-kdeconnect-source-device` / `x-kde-origin-name` hints, or the daemon's
-  desktop entry / app name "KDE Connect") and gives app ("ewe Mobile" when
+  desktop entry / app name "KDE Connect") and gives app ("Mobile" when
   none, never "KDE Connect"), phone name, group key. The card (banners and
   Quick settings alike) gets an accent outline, the app icon as header tile
-  and a `PhoneChip` (no picture of its own → ewe Mobile's entry icon, else the
+  and a `PhoneChip` (no picture of its own → Mobile's entry icon, else the
   phone glyph, never `appIcon`: Quickshell's `image` falls back to
   `image://icon/<appIcon>`, so `Globals.hasPicture` tells them apart); a click runs `ewe-mobile --page notifications`, else the
   Mobile page, else dismisses. The server advertises `x-kde-display-appname`
@@ -918,11 +925,20 @@ installed. Test: `tests/ewe-icons-test.sh`.
   workspace of that display (`moveToNew`: last number in use + 1, lowest
   free once 10 is taken, a toast when all ten are in use). Hit-test the drop
   BEFORE flipping `dragActive` — the strip starts closing on it.
-- **One brand mark (2026-09-21):** the line-art logo everywhere; the cartoon
-  `sheep.svg` is gone. `dotfiles/quickshell/assets/ewe-mark.svg` is the bold
-  cut (white, tinted by a `MultiEffect`); the vectors live in
-  `design/system/assets/Logos/ewe-mark{,-bold}.svg`. The three apps' launcher
-  icons stay per-app.
+- **One logo (2026-12-30):** the sheep of five tiled windows everywhere: the
+  windows are the desktop, the head is ewe and its own apps (it wears the accent),
+  the earring is plugins. In QML it is `EweMark { size: … }` (drawn, so it follows
+  the scheme live), never an image tinted by an effect; one drawing for every size,
+  no bold cut. It stands for the system: an app's header shows the app's own icon.
+  Under ~40 real pixels the coloured head stops reading as a sheep; use one ink
+  (`mono: true`, `ewe-mark.svg`) or draw it larger (the dock does: 1.25 ×).
+- **The boot screen (2026-12-30):** one square splits into the logo and folds back,
+  looping until the system is up: `system/plymouth/loader.js` (the frames' maths) +
+  `render.py` (writes `ewe/throbber-NNNN.png`, run it after a change; `--sheet`
+  for a contact sheet). Plymouth's `two-step` module plays the frames at 30 fps.
+  `refresh.sh` copies the theme and rebuilds the initramfs only when a frame
+  changed (a pacman hook runs it on upgrades, phase 35 and the ISO use
+  `--files-only`). Its head is always gold: the initramfs cannot read the scheme.
 
 ### Versioning
 

@@ -1,0 +1,39 @@
+import QtQuick
+import QtQuick.Shapes
+import qs
+
+// ewe's logo: five tiled windows (the body), the head, an earring. The windows
+// and the ring are the text colour, the head is the accent, so it follows the
+// scheme live (its darker step on a light scheme: plain gold is too pale there). The paths are design/system/assets/Logos/ewe-mark.svg's; one
+// drawing for every size. Give it a `size`; `mono: true` is one ink.
+Item {
+    id: mark
+    property real size: Theme.iconXl
+    property bool mono: false
+    property color ink: Theme.textPrimary
+    property color head: mark.mono ? mark.ink : (Theme.surfaceBase.hslLightness > 0.5 ? Theme.accentPressed : Theme.accent)
+    implicitWidth: size; implicitHeight: size
+    Accessible.ignored: true
+
+    Shape {
+        width: 512; height: 512
+        scale: mark.size / 512; transformOrigin: Item.TopLeft
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {   // the windows
+            strokeWidth: -1; fillColor: mark.ink
+            PathSvg { path: "M164 76L264 76A8 8 0 0 1 272 84L272 428A8 8 0 0 1 264 436L164 436A36 36 0 0 1 128 400L128 384.7A6 6 0 0 1 133.5 378.8A61 61 0 0 0 188.4 326.8L194.1 287.2A6 6 0 0 1 201.1 282.2A64.1 64.1 0 0 0 230.4 280.6A36 36 0 0 0 256.2 244.2A79.3 79.3 0 0 0 199.7 172.2A6 6 0 0 1 196.4 169.8A82 82 0 0 0 133.6 133.2A6 6 0 0 1 128 127.2L128 112A36 36 0 0 1 164 76ZM296 76H372A8 8 0 0 1 380 84V256A8 8 0 0 1 372 264H296A8 8 0 0 1 288 256V84A8 8 0 0 1 296 76ZM296 280H372A8 8 0 0 1 380 288V428A8 8 0 0 1 372 436H296A8 8 0 0 1 288 428V288A8 8 0 0 1 296 280ZM404 76H452A36 36 0 0 1 488 112V224A8 8 0 0 1 480 232H404A8 8 0 0 1 396 224V84A8 8 0 0 1 404 76ZM404 248H480A8 8 0 0 1 488 256V400A36 36 0 0 1 452 436H404A8 8 0 0 1 396 428V256A8 8 0 0 1 404 248Z" }
+        }
+        ShapePath {   // the earring behind the ear
+            strokeWidth: -1; fillColor: mark.mono ? mark.ink : Qt.alpha(mark.ink, 0.65)
+            PathSvg { path: "M41.8 281.9A16 23 5 0 1 29.4 248.7L34.7 251.5A10 17 5 0 0 42.1 275.9Z" }
+        }
+        ShapePath {   // the head, with the slot the ring goes through
+            strokeWidth: -1; fillColor: mark.head
+            PathSvg { path: "M79.6 183A58 58 0 0 1 176.4 183A30 30 0 0 0 192.8 195.2A55.3 55.3 0 0 1 232.2 245.4A12 12 0 0 1 223.6 257.5A40.1 40.1 0 0 1 187.4 250.4A8 8 0 0 0 174.5 255.5L164.6 323.3A37 37 0 0 1 91.4 323.3L81.5 255.5A8 8 0 0 0 68.6 250.4A40.1 40.1 0 0 1 65 252.9Q63.2 254 62.9 251.8A20 27 5 0 0 45.6 232A7 7 0 0 0 44.4 246A6 13 5 0 1 49.3 256.5Q49.3 258.7 47.1 259A40.1 40.1 0 0 1 32.4 257.5A12 12 0 0 1 23.8 245.4A55.3 55.3 0 0 1 63.2 195.2A30 30 0 0 0 79.6 183Z" }
+        }
+        ShapePath {   // the earring in front
+            strokeWidth: -1; fillColor: mark.ink
+            PathSvg { path: "M45.3 236A16 23 5 0 1 41.3 281.8A16 23 5 0 1 27.5 264.7A16.6 16.6 0 0 0 41.8 275.9A10 17 5 0 0 44.7 242A3 3 0 0 1 45.3 236Z" }
+        }
+    }
+}

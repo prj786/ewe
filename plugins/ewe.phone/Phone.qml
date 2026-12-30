@@ -261,7 +261,7 @@ QtObject {
     function shareUrl(u) { if (kc.device) kc.send({ cmd: "shareUrl", deviceId: kc.device.id, url: u }) }
 
     // ── apps and files (the dock popup) ─────────────────────────────────────
-    // where: "auto" (here when adb is connected, else the phone — ewe Mobile
+    // where: "auto" (here when adb is connected, else the phone — Mobile
     // decides), "here" (its own window on this computer) or "phone"
     function openApp(pkg, where) {
         if (!kc.device) return
@@ -272,7 +272,7 @@ QtObject {
     function mirror() { if (kc.device) { kc.openNote = ""; kc.send({ cmd: "mirror", deviceId: kc.device.id }) } }
     function mountStorage() { if (kc.device) kc.send({ cmd: "mount", deviceId: kc.device.id }) }
     function queryStorage() { if (kc.device) kc.send({ cmd: "storage", deviceId: kc.device.id }) }
-    // a folder of the phone, in ewe Files (xdg-open where ewe Files is not installed)
+    // a folder of the phone, in Files (xdg-open where Files is not installed)
     function openFolder(path) {
         Quickshell.execDetached(["sh", "-c",
             'if command -v ewe-files-app >/dev/null 2>&1; then exec ewe-files-app "$1"; else exec xdg-open "$1"; fi',

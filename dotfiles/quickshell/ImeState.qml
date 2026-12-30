@@ -12,7 +12,7 @@ import Quickshell.Services.SystemTray
 //
 // No polling. fcitx5's tray item (StatusNotifierItem id "Fcitx", which the
 // bar's tray host receives anyway) changes its icon whenever the input
-// method changes — Ctrl+Space, a click here, ewe Settings — so its
+// method changes — Ctrl+Space, a click here, Settings — so its
 // appearance and every icon change ask `ewe-ime current` once. No item = no
 // fcitx5 running = nothing to show.
 QtObject {

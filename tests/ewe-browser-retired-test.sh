@@ -3,7 +3,7 @@
 # profile stays in the home folder, and start-hyprland.sh drops what in it
 # points at a browser that no longer exists: its "open folders" handler
 # (ewe-browser-folders.desktop), a pre-0.5 copy of its own entry, and the
-# defaults naming either — folders back to ewe Files, links to ewe Web.
+# defaults naming either — folders back to Files, links to Web.
 # Runs the block exactly as start-hyprland.sh has it, in a throwaway HOME /
 # XDG_CONFIG_HOME / XDG_DATA_HOME with a fake xdg-mime (never the live
 # mimeapps.list) and a no-op update-desktop-database.
@@ -17,7 +17,7 @@ fail=0
 ok() { echo "ok    $*"; }
 no() { echo "FAIL  $*"; fail=1; }
 [ -r /usr/share/applications/ewe-web.desktop ] && [ -r /usr/share/applications/ewe-files-app.desktop ] \
-    || { echo "skip  ewe Web or ewe Files is not installed here (the cleanup's gates)"; exit 0; }
+    || { echo "skip  Web or Files is not installed here (the cleanup's gates)"; exit 0; }
 command -v ewe-browser >/dev/null 2>&1 \
     && { echo "skip  ewe-browser is installed on this machine (the cleanup only runs without it)"; exit 0; }
 
@@ -90,8 +90,8 @@ run || no "the block failed"
 [ ! -e "$APPS/ewe-browser-folders.desktop" ] && ok "the folder handler entry is gone" || no "ewe-browser-folders.desktop is still there"
 [ ! -e "$APPS/ewe-browser.desktop" ] && ok "the pre-0.5 copy of the browser's entry is gone" || no "ewe-browser.desktop is still there"
 [ -e "$APPS/mine.desktop" ] && ok "other entries stay" || no "mine.desktop was removed"
-[ "$(def inode/directory)" = "ewe-files-app.desktop;" ] && ok "folders open in ewe Files" || no "inode/directory = $(def inode/directory)"
-[ "$(def x-scheme-handler/https)" = "ewe-web.desktop;" ] && ok "links open in ewe Web" || no "https = $(def x-scheme-handler/https)"
+[ "$(def inode/directory)" = "ewe-files-app.desktop;" ] && ok "folders open in Files" || no "inode/directory = $(def inode/directory)"
+[ "$(def x-scheme-handler/https)" = "ewe-web.desktop;" ] && ok "links open in Web" || no "https = $(def x-scheme-handler/https)"
 [ "$(def x-scheme-handler/http)" = "firefox.desktop;" ] && ok "a browser you picked stays" || no "http = $(def x-scheme-handler/http)"
 [ "$(def application/pdf)" = "ewe-viewer.desktop;" ] && ok "other defaults stay" || no "pdf = $(def application/pdf)"
 [ "$(def image/png)" = "ewe-viewer.desktop;" ] && ok "the old browser leaves a list, the rest stays" || no "png = $(def image/png)"

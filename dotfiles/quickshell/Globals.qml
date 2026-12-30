@@ -30,7 +30,7 @@ QtObject {
     // Project version — the shell's runtime copy. Keep in sync with the repo-root
     // VERSION file (the canonical source used for git tags / releases). Semver, with
     // an -alpha/-beta pre-release suffix until the first stable cut.
-    readonly property string version: "0.58.0-beta"
+    readonly property string version: "0.59.0-beta"
 
     // ── event sounds (GNOME-style; the freedesktop sound theme, one toggle) ──
     // playSound("message-new-instant") etc — names are theme event ids from
@@ -221,17 +221,17 @@ QtObject {
         if (!best) return false
         return g.focusToplevel(best)
     }
-    // ── Phone notifications (KDE Connect → ewe Mobile) ────────────────────
+    // ── Phone notifications (KDE Connect → Mobile) ────────────────────
     // kdeconnectd posts each phone notification through the ordinary server
     // (contract C5). It is the phone's when it carries the phone's name
     // (`x-kdeconnect-source-device` / `x-kde-origin-name`), or comes from the
     // daemon's desktop entry / the app name "KDE Connect" (pairing, calls,
     // files). Returns null for any other notification, else
-    //   app    the phone app's name (`x-kde-display-appname`), else "ewe Mobile"
+    //   app    the phone app's name (`x-kde-display-appname`), else "Mobile"
     //          — a phone card never says "KDE Connect"
     //   phone  the phone's name for the chip ("Phone" when the daemon sent none)
     //   key    what a group is keyed by: phone + app
-    //   icon   the notification's own picture (the phone app's icon), else ewe
+    //   icon   the notification's own picture (the phone app's icon), else
     //          Mobile's icon, else "" (the tile shows the phone glyph). Never
     //          the notification's appIcon: for the daemon's own ones (pairing,
     //          calls, files) that is KDE Connect's logo. (A near-black
@@ -248,7 +248,7 @@ QtObject {
         if (!from) return null
         var app = String(h["x-kde-display-appname"] || "")
         var phone = origin !== "" ? origin : dev !== "" ? dev : "Phone"
-        return { app: app !== "" ? app : "ewe Mobile", phone: phone, key: phone + "\u001f" + (app !== "" ? app : "ewe Mobile"),
+        return { app: app !== "" ? app : "Mobile", phone: phone, key: phone + "\u001f" + (app !== "" ? app : "Mobile"),
                  icon: g.hasPicture(n) ? String(n.image) : g.phoneAppIcon() }
     }
     // Quickshell hands the app's THEME icon back as `image` ("image://icon/kdeconnect")
@@ -266,7 +266,7 @@ QtObject {
     // What a group of notifications is called, and what it is keyed by
     function noteAppName(n) { var p = g.phoneNote(n); return p ? p.app : String(n.appName || "Notification") }
     function noteGroupKey(n) { var p = g.phoneNote(n); return p ? p.key : String(n.appName || "Notification") }
-    // A click on a phone card: ewe Mobile's notifications page when that app is
+    // A click on a phone card: Mobile's notifications page when that app is
     // installed, else the Mobile page of Quick settings when the ewe.phone
     // add-on is, else nothing (the caller dismisses). Returns "app", "page" or "".
     function openPhoneNotification() {
@@ -369,7 +369,7 @@ QtObject {
     property var appEnglishNames: ({})
     // The icon for an app's Icon= value (a theme name or a path). Qt reads the
     // icon theme's cache once and never again, so an app installed while the
-    // shell runs (ewe Web by the 0.54 upgrade, anything Komble or eep adds)
+    // shell runs (Web by the 0.54 upgrade, anything Komble or eep adds)
     // had no icon here until the next sign-in — `fallback` stood in for it
     // in the dock, the launcher and the Overview. desktop-entries.py finds
     // the file itself (hicolor, pixmaps) on every app-list change; the theme
@@ -796,10 +796,10 @@ QtObject {
     // Helium the browser until 0.26) names an entry that is gone, so the
     // dock's apps box showed no browser at all while `ewe-browser` ran fine
     // from a terminal. Once the pins and the desktop entries are both in, a
-    // dead browser pin becomes ewe's browser in its place — ewe Web (the
+    // dead browser pin becomes ewe's browser in its place — Web (the
     // Electron ewe Browser's pin too, since 0.57.1 removed that browser) —
-    // once, and only while ewe Web is installed and not pinned already. (A
-    // LIVE ewe Browser pin moved to ewe Web once in ewe-setup / phase 60,
+    // once, and only while Web is installed and not pinned already. (A
+    // LIVE ewe Browser pin moved to Web once in ewe-setup / phase 60,
     // marker pin-ewe-web.done.)
     readonly property var _oldBrowserPins: ["helium.desktop", "firefox.desktop", "firefox-esr.desktop", "org.mozilla.firefox.desktop", "ewe-browser.desktop"]
     property bool _pinsLoaded: false

@@ -14,7 +14,7 @@ QEMU/KVM VM and on Intel Lunar Lake hardware.
 Versioning is **semver** (`MAJOR.MINOR.PATCH`) with an `-alpha`/`-beta`
 pre-release suffix until the first stable cut. The canonical version lives in
 the repo-root **`VERSION`** file; the shell mirrors it in
-`dotfiles/quickshell/Globals.qml` (`Globals.version`, shown in the ewe Settings
+`dotfiles/quickshell/Globals.qml` (`Globals.version`, shown in the Settings
 sidebar). Releases are git tags (`vX.Y.Z`) built by `release.sh`, which produces
 the `ewe-<version>.tar.zst` artefact that `get.sh` installs.
 
@@ -106,11 +106,11 @@ still offer that exact version, so it retires itself.
 ## ewe's own apps (0.44)
 
 Folders, media and documents open in **ewe's own apps** (repo `prj786/ewe-apps`,
-package `ewe-apps`): **ewe Files** (`ewe-files-app` — tabs, split view, copy and
+package `ewe-apps`): **Files** (`ewe-files-app` — tabs, split view, copy and
 move with progress and Undo, Trash with Restore, drives, phones and network
-shares, Open with, archives: Extract here / Compress), **ewe Player**
+shares, Open with, archives: Extract here / Compress), **Player**
 (`ewe-player` — video with subtitles and audio tracks, the music library,
-media keys) and **ewe Viewer** (`ewe-viewer` — PDFs, books, comics, Markdown
+media keys) and **Viewer** (`ewe-viewer` — PDFs, books, comics, Markdown
 and code, Word and spreadsheet files, pictures). They share ewe's look
 and the design-system tokens, follow the live theme, and nothing of them stays
 running after the window closes. They replaced Nemo, Engrampa, imv, Zathura and
@@ -120,40 +120,40 @@ mpv-uosc-git` removes the old ones.
 
 Default apps stay **one `~/.config/mimeapps.list`**, read natively by **GIO** —
 "Open With" sees every installed app, with no KDE `ksycoca` cache. Manage it from
-**ewe Settings → Default apps**. On the first login after 0.44, a type still set
+**Settings → Default apps**. On the first login after 0.44, a type still set
 to one of the old apps moves to the new one once (marker
 `~/.local/state/ewe/default-apps-0.44.done`); any other choice stays yours. Stray
 GTK apps are still themed through adw-gtk3; Nemo's actions and the dconf
 defaults (`system/nemo-actions/`, `system/dconf/ewe.d/`) remain for anyone who
 keeps Nemo installed.
 
-## ewe Mail (0.51)
+## Mail (0.51)
 
-**ewe Mail** (repo `prj786/ewe-mail`, package `ewe-mail`, binary
+**Mail** (repo `prj786/ewe-mail`, package `ewe-mail`, binary
 `ewe-mail-app` — `/usr/bin/ewe-mail` is the account tool below it) is your
 mail: **Gmail** and **any other mailbox**, as many as you like, in one inbox.
 Read conversations, reply, reply all, forward, write with attachments and a
 signature, archive, delete, star, search; new mail shows while the window is
 open, a sent message waits five seconds for Undo. It is a dependency of `ewe`
-and the default **mailto:** handler (seeded once; ewe Settings → Default apps
+and the default **mailto:** handler (seeded once; Settings → Default apps
 → Mail changes it). Pictures in HTML mail stay blocked until you allow them,
 per message or per sender.
 
-Accounts are **ewe Sync's**: **Google** for Gmail (your own client file, see
-below — ewe Mail needs the `gmail.modify` permission: after upgrading from
+Accounts are **Sync's**: **Google** for Gmail (your own client file, see
+below — Mail needs the `gmail.modify` permission: after upgrading from
 0.50, Disconnect and Connect once there, or Gmail stays read-only), **Mail**
 for any other mailbox (the address and the password; the servers are found
 for you, and both incoming and outgoing are tested before anything is kept).
-The **Mail plugin** (`ewe.mail`, an add-on) shows what ewe Mail sees — the
+The **Mail plugin** (`ewe.mail`, an add-on) shows what Mail sees — the
 envelope and count in the bar, the Inbox page, a notification per new
-message that opens it in ewe Mail — through `ewe-mail-app --inbox`. Nothing
-of ewe Mail stays running after its window closes. Its cache is
+message that opens it in Mail — through `ewe-mail-app --inbox`. Nothing
+of Mail stays running after its window closes. Its cache is
 `~/.cache/ewe-mail/mail.sqlite`; its settings are `[mail]` in ewe.conf.
 
 **Appearance** (a scheme + an accent: Ewe Dark by default; light mode is the
 built-in Ewe Light, an imported light scheme or *From wallpaper (light)*) is
 applied by `dotfiles/quickshell/scripts/colorscheme.sh` and changed live in
-**ewe Settings → Appearance**:
+**Settings → Appearance**:
 
 - **GTK** (primary) — gsettings + `gtk-3.0/4.0/settings.ini` (adw-gtk3[-dark]);
   accent changes recolour GTK apps live.
@@ -165,8 +165,8 @@ applied by `dotfiles/quickshell/scripts/colorscheme.sh` and changed live in
   wear the accent. ewe's own apps and the dock's buttons are drawn in the same
   style (`icons/`). An app Papirus does not know keeps its own icon. The top
   bar keeps its line glyphs.
-- **Apps** — kitty, Zed, mpv (video wallpapers), ewe Web, Helium (while installed); ewe's own apps read theme-tokens.json themselves
-  and ewe's own apps (ewe Settings, Komble, ewe Sync) take the scheme too; Zed switches to a light theme with
+- **Apps** — kitty, Zed, mpv (video wallpapers), Web, Helium (while installed); ewe's own apps read theme-tokens.json themselves
+  and ewe's own apps (Settings, Komble, Sync) take the scheme too; Zed switches to a light theme with
   the scheme's own syntax colours. The lock screen stays Ewe Dark over the
   wallpaper.
 - **Cursor** — **Mocu** (`mocu-xcursor`), forced via `XCURSOR_THEME`,
@@ -219,19 +219,19 @@ ewe's account is **your own Nextcloud** — a server you run, or a hosted
 account from a provider such as Murena, Disroot or Infomaniak
 ([RFC-005](RFC-005-nextcloud-account.md)). Nothing about it is baked into
 ewe: no project client, no vendor console, nobody's verification. One
-sign-in (Welcome on the first login, or ewe Sync afterwards) and the desktop
+sign-in (Welcome on the first login, or Sync afterwards) and the desktop
 lights up around it:
 
 | what | how |
 |---|---|
-| **the one file** | `ewe.conf` syncs to `ewe/` in the account; every change — ewe Settings, Komble, the terminal — pushes ~20 s later once this machine has made its first backup ([EWE-CONF](EWE-CONF.md)) |
+| **the one file** | `ewe.conf` syncs to `ewe/` in the account; every change — Settings, Komble, the terminal — pushes ~20 s later once this machine has made its first backup ([EWE-CONF](EWE-CONF.md)) |
 | **restore** | a machine that signs in and finds a backup is offered it, out loud; your apps line up in Komble → For you |
-| **files** | the account mounted at `~/Nextcloud` (Files → sidebar); full folder sync, your machines and a tray are the account app, ewe Sync (below) |
+| **files** | the account mounted at `~/Nextcloud` (Files → sidebar); full folder sync, your machines and a tray are the account app, Sync (below) |
 | **calendar** | CalDAV — the Control Center's calendar and reminders |
-| **mail** | any IMAP account (ewe Sync → Mail adds it): the **Mail plugin** (`ewe.mail`, Komble → Plugins) shows the unread badge, the latest mail and new-mail notifications (its *Notifications for new mail* option) |
+| **mail** | any IMAP account (Sync → Mail adds it): the **Mail plugin** (`ewe.mail`, Komble → Plugins) shows the unread badge, the latest mail and new-mail notifications (its *Notifications for new mail* option) |
 
 Signing in asks for the server, your username or email and your password,
-right in ewe Sync (or the installer) — no Nextcloud page: the password goes
+right in Sync (or the installer) — no Nextcloud page: the password goes
 to your server once and comes back as an **app password** for *ewe (<your
 computer>)*, which lives only in the keyring; the password itself is never
 kept. Accounts with two-step verification or single sign-on use **Sign in
@@ -240,18 +240,18 @@ page, then grant access). Revoke it any time in
 Nextcloud → Settings → Security. Details, the terminal tools and the
 troubleshooting: [NEXTCLOUD.md](NEXTCLOUD.md).
 
-**ewe Sync** ([RFC-006](RFC-006-flock.md)) is the account app that comes
+**Sync** ([RFC-006](RFC-006-flock.md)) is the account app that comes
 with the account: a tray icon that shows the sync state, and a window with
 your account, this machine's backup, **your machines** (every machine that
 backed up to the account, which one saved last) and **folder sync** — pairs
 of a local folder and a folder in the account, two-way through the Nextcloud
 sync engine or one-way copies, on change, on a timer or at login, with
 conflicts resolved in place. It starts with the session (`ewe-sync.service`,
-enabled by `ewe-setup`); Welcome and ewe Settings → User open it with
-**Open ewe Sync** / **Manage in ewe Sync**. Komble and ewe Settings keep
-no sync buttons — they only write the one file, ewe Sync moves it.
+enabled by `ewe-setup`); Welcome and Settings → User open it with
+**Open Sync** / **Manage in Sync**. Komble and Settings keep
+no sync buttons — they only write the one file, Sync moves it.
 
-If the browser never opened, Welcome and ewe Sync offer **Open the sign-in
+If the browser never opened, Welcome and Sync offer **Open the sign-in
 page / Copy the link**. The keyring should never prompt at all — PAM creates
 and unlocks it with your login password — but a machine carrying an older
 "Default keyring" needs one `ewe-auth keyring-reset` and a re-login first
@@ -260,15 +260,15 @@ and unlocks it with your login password — but a machine carrying an older
 ## Google (optional)
 
 Google is an extra, not the account: Google **Calendar** in the Control
-Center, **Google Drive** as `~/Google Drive`, and **Gmail** in ewe Mail (and
+Center, **Google Drive** as `~/Google Drive`, and **Gmail** in Mail (and
 so in the Mail plugin). ewe ships **no Google client** — to use
 it, create your own OAuth client of type *Desktop app* (Gmail + Drive APIs)
 and save it as `~/.config/ewe/oauth-client.json`
-([GOOGLE-CLIENT.md](GOOGLE-CLIENT.md)); **ewe Sync → Google** says whether
+([GOOGLE-CLIENT.md](GOOGLE-CLIENT.md)); **Sync → Google** says whether
 the file parses and connects the account. A personal client needs no Google verification — the
 consent screen shows a warning you click through once. A personal client asks
 for `gmail.modify` (read, label, archive, send — never a permanent delete) so
-ewe Mail can answer and organise; `ewe-auth status` says `mail: read` until
+Mail can answer and organise; `ewe-auth status` says `mail: read` until
 you connect again. Settings sync never uses Google.
 
 ## VPN
@@ -281,11 +281,11 @@ L2TP/IPsec *is* IKEv1, and strongSwan 6.1 as Arch ships it no longer speaks
 it — on such a box every L2TP profile fails with "The VPN service failed to
 start" and `journalctl -u NetworkManager` shows "Could not establish IPsec
 connection". Re-running `install.sh` (or `install.sh --check-only` to just
-look) swaps the backend and flips the policy. Add a VPN in **ewe Settings → Network → Add VPN** — an
+look) swaps the backend and flips the policy. Add a VPN in **Settings → Network → Add VPN** — an
 L2TP one from its four facts, an OpenVPN or WireGuard one from its file —
 or import from a terminal (`nmcli connection import type openvpn file
 x.ovpn`). Then toggle it in the **Control Center → VPN** card — the **VPN
-plugin** (`ewe.vpn`, Komble → Plugins; ewe Settings → Network works without it).
+plugin** (`ewe.vpn`, Komble → Plugins; Settings → Network works without it).
 The first connect asks for the credentials once, inline, and keeps them in the
 profile (root-only, under `/etc/NetworkManager`); the one file records the
 definition, never the secrets, so a restored machine asks once again.
@@ -293,7 +293,7 @@ definition, never the secrets, so a restored machine asks once again.
 ## Remote: your other computers, over SSH
 
 Share a computer, then reach it from your other ewe computers: a terminal
-on it, its files (SFTP), and an ewe Web workspace whose web traffic
+on it, its files (SFTP), and a Web workspace whose web traffic
 leaves from it (RFC-009). Not screen sharing: a full SSH login as you.
 
 1. On the computer to share: **Control Centre → Sharing** (the tile's
@@ -302,11 +302,11 @@ leaves from it (RFC-009). Not screen sharing: a full SSH login as you.
    the shared one → **Pair** → type the code. Nobody needs to be at the
    shared computer when you do this; it can be locked, across town.
 3. From then on: the row's terminal icon opens kitty on it, the globe opens
-   ewe Web's remote workspace for it. In a terminal:
+   Web's remote workspace for it. In a terminal:
    `ssh -F ~/.local/share/ewe/remote/ssh_config <name>`.
 
 Nothing on the shared computer asks you anything. `git` and `ssh` in a remote
-session use ewe Safe there without a question on its screen. If that computer
+session use Safe there without a question on its screen. If that computer
 restarted and its Safe is locked, the terminal asks for the master password
 right there, once. A short Wi-Fi drop only freezes the terminal; it carries on
 when the network is back (up to about 15 minutes), and after a longer one the
@@ -460,7 +460,7 @@ accent '#…'`), and `export` writes your current palette as Base24 for
 another machine or a friend. Schemes sync with `ewe.conf`.
 
 ewe is dark by default; a scheme that declares itself light is honoured
-end to end — GTK, Qt, kitty, icons and the shell. ewe Settings'
+end to end — GTK, Qt, kitty, icons and the shell. Settings'
 Appearance pane has the same controls: Accent · Scheme · Wallpaper, an
 Import… button and a small editor for the palette.
 
@@ -476,7 +476,7 @@ Arabic, Hebrew and Armenian come from Noto Sans (Arabic UI, Hebrew,
 Armenian), right after Georgian.
 
 **Typing** Chinese, Japanese, Korean, Vietnamese, Hindi and other scripts:
-ewe Settings → Keyboard and mouse → **Typing in other languages** → Add a
+Settings → Keyboard and mouse → **Typing in other languages** → Add a
 language. The first one installs fcitx5 and the language's engine (one
 password prompt; nothing of it is on a computer until someone adds a
 language). **Ctrl+Space** switches between your keyboard layout and the
@@ -491,24 +491,24 @@ in Language options if you want them.
 `ewe-ime status` shows what is on.
 
 The pointer's **size** (24, 36, 48 or 72 px) and **colour** (automatic —
-white on a dark scheme, black on a light one —, white or black) are in ewe
+white on a dark scheme, black on a light one —, white or black) are in
 Settings → Keyboard and mouse → Cursor, or `ewe-conf set desktop.cursor.size
 48`. Apps that were already open keep the old pointer until they restart.
 
 ### Spelling, formats and your apps' language
 
-ewe Settings → **Language** holds the display language, **Spell checking**
+Settings → **Language** holds the display language, **Spell checking**
 and **Also for your apps**. Spelling languages are kept in your ewe.conf
 (`[desktop.language] spellcheck`, synced; `check_spelling` turns it off).
 US English ships with ewe; "Add a language…" downloads another dictionary
 (one password prompt), or opens Komble when only the AUR has it (Georgian,
-Ukrainian, Portuguese…). ewe Web checks with every dictionary on the
+Ukrainian, Portuguese…). Web checks with every dictionary on the
 computer (right-click a text field → Languages); it does not follow the
 list or the switch yet.
 "Also for your apps" offers the language packs of Firefox, Thunderbird and
 LibreOffice for the display language — only for the ones you have.
 
-ewe Settings → Time and place → **Formats** picks how dates, times,
+Settings → Time and place → **Formats** picks how dates, times,
 numbers, money, measurements and paper are written, separately from the
 language (an English desktop with German formats: 24-hour clock, weeks
 from Monday, 1.234,5). The bar, the calendar and the lock screen follow it
@@ -516,7 +516,7 @@ after you sign out and back in.
 
 ## Game mode
 
-The **Game mode** tile in Quick settings (also ewe Settings → Power → Gaming,
+The **Game mode** tile in Quick settings (also Settings → Power → Gaming,
 "game mode on" to Shaun, `ewe-game on`, or `qs ipc call game toggle` for a
 keybind of your own) clears the way for a game, and puts everything back when
 it ends. Two levels:
@@ -526,7 +526,7 @@ it ends. Two levels:
   gaming stack is installed).
 - **Ultra** — all of that, and the **Performance** power profile (on a
   laptop this raises the processor's power limit: the one knob that feeds an
-  integrated GPU — and the fans get loud), ewe Sync's background service
+  integrated GPU — and the fans get loud), Sync's background service
   closes until the game ends, desktop widgets hide and a
   video wallpaper stands still.
 
@@ -542,7 +542,7 @@ costs the game frames.
 
 **Games open like games**, with game mode on or off. A game opens on the
 game display — the biggest screen you have plugged in, or the one you pick
-in ewe Settings → Power → Gaming — and fullscreen. Its launcher, splash and
+in Settings → Power → Gaming — and fullscreen. Its launcher, splash and
 settings windows are left as they are, and so is a browser or helper the
 game opens. Take a game out of fullscreen (Super+F) and ewe remembers: that
 game opens in a window from then on, until you make it fullscreen again. A fullscreen game goes straight to the display
@@ -573,7 +573,7 @@ error. If Komble is missing, a notification says so instead.
 ## Network: saved networks, the wired switch, X11 apps, JetBrains
 
 **A saved Wi-Fi network never asks for its password again.** The shell and
-ewe Settings match networks to saved profiles by SSID (a profile need not
+Settings match networks to saved profiles by SSID (a profile need not
 be named after its network — one on this box is called `786  `, trailing
 spaces included) and join through the profile. You are asked only for a
 network NetworkManager has no profile for, or whose key sits in a secret
@@ -582,7 +582,7 @@ in a duplicate "SSID 1" one. The row keeps its spinner until NetworkManager
 confirms the join, and the panel re-reads on every NetworkManager event, so a
 cable plug or a VPN coming up shows at once.
 
-**Wired has a switch.** Quick settings → Wi-Fi and ewe Settings → Networking show
+**Wired has a switch.** Quick settings → Wi-Fi and Settings → Networking show
 the ethernet port with its own toggle: off keeps you on Wi-Fi with the cable
 still in (`nmcli device disconnect`, autoconnect resumes on re-plug or when
 you switch it back on). With both links up the tile says so, the link that
@@ -594,7 +594,7 @@ link your traffic actually takes — a cable that is the default route wins
 over Wi-Fi. It is **muted** while there is no internet yet (a cable still
 getting an address, Wi-Fi still joining) and muted **with a warning dot**
 when the link is up but NetworkManager finds no internet behind it. Quick
-ewe Settings → Wi-Fi puts it in words:
+Settings → Wi-Fi puts it in words:
 
 | The wired row says | It means |
 |---|---|

@@ -17,10 +17,10 @@ local scripts  = home .. "/.config/hypr/scripts"
 
 -- Core programs (mirror the old settings.py defaults) ------------------------
 local terminal    = "kitty"
-local fileManager = "ewe-files-app"   -- ewe Files (ewe-apps, 0.44; Nemo before)
+local fileManager = "ewe-files-app"   -- Files (ewe-apps, 0.44; Nemo before)
 -- Open whatever the user set as the default web browser (Settings → Default Apps
 -- writes it via `xdg-settings set default-web-browser`). We resolve the .desktop
--- and launch it with `gio launch` (glib2, always present); fall back to ewe Web
+-- and launch it with `gio launch` (glib2, always present); fall back to Web
 -- (ewe's browser since 0.54, the only one since 0.57.1).
 local browser     = 'b="$(xdg-settings get default-web-browser 2>/dev/null)"; '
                  .. 'f="$HOME/.local/share/applications/$b"; [ -f "$f" ] || f="/usr/share/applications/$b"; '
@@ -437,9 +437,9 @@ hl.gesture({
     action    = ws.new_workspace,
 })
 
--- Four-finger horizontal swipe → the browser's own workspaces, only while ewe
+-- Four-finger horizontal swipe → the browser's own workspaces, only while
 -- Web is the focused window; anywhere else four fingers do nothing. Same
--- sense as the desktop swipe: fingers left → the next one. ewe Web gets its
+-- sense as the desktop swipe: fingers left → the next one. Web gets its
 -- own keys for it (Ctrl+Alt+→ / ←, no process per swipe).
 local function browser_workspace(step)
     return function()
@@ -852,19 +852,20 @@ hl.window_rule({
 })
 
 -- The shell's Settings app is a real toplevel (so portals/DnD work) — float and
--- centre it so it still opens like the old overlay. The title is "ewe Settings"
--- since 0.39 (app names "ewe + Word"); "ewe settings" is an older ewe-settings
--- or shell still running, so both spellings match.
+-- centre it so it still opens like the old overlay. The title is "Settings" since
+-- the apps go by their plain names (2026-12-30), "ewe Settings" / "ewe settings" in
+-- an older ewe-settings or shell still running. Only ewe's own two windows: many
+-- apps call a window of theirs "Settings".
 hl.window_rule({
     name   = "settings-window",
-    match  = { title = "^ewe [Ss]ettings$" },
+    match  = { class = "^(ewe-settings|org\\.quickshell)$", title = "^(ewe )?[Ss]ettings$" },
     float  = true,
     center = true,
     size   = { 880, 620 },
 })
 
 -- Installing an app from its card (eep): a click on a card that is not
--- installed yet opens ewe Files' small Install window (`ewe-files-app
+-- installed yet opens Files' small Install window (`ewe-files-app
 -- --install=<card>`, sent by `eep open --ask`) — the app's icon and name over
 -- an Install button. A card over what you were doing, not a tile. The title
 -- is the one the window OPENS with (ewe-apps: INSTALL_TITLE; it names the app
@@ -900,7 +901,7 @@ hl.window_rule({
     size   = { 560, 200 },
 })
 
--- ewe Mobile's mirrored phone screen (scrcpy, SDL_APP_ID=ewe-mobile-screen):
+-- Mobile's mirrored phone screen (scrcpy, SDL_APP_ID=ewe-mobile-screen):
 -- a floating, centred window at a phone's shape (about 9:20), 80% of the
 -- screen's height. The phone's apps (class ewe-mobile-app-<package>) are
 -- ordinary windows and tile like any app, so there is no rule for them.

@@ -24,13 +24,13 @@ _hs_old_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-shell"
 mkdir -p "$_hs_log_dir" 2>/dev/null && exec >"$_hs_log_dir/session.log" 2>&1
 
 # migrate: the Electron ewe Browser is gone (0.57.1 — the ewe package
-# replaces it; ewe Web is the browser). Its profile stays in the home folder,
+# replaces it; Web is the browser). Its profile stays in the home folder,
 # and with it what pointed at a browser that no longer exists: its "open
 # folders" handler, ~/.local/share/applications/ewe-browser-folders.desktop
 # (when it was the default for folders, a folder opened nothing), a copy of
 # its own entry there from before its 0.5, and defaults naming either. The
-# entries go (only ours: their Exec runs ewe-browser); folders go back to ewe
-# Files and links to ewe Web; any other line naming only the old browser
+# entries go (only ours: their Exec runs ewe-browser); folders go back to
+# Files and links to Web; any other line naming only the old browser
 # goes, so GIO falls back to what is installed. This runs before the
 # payload refresh below, so ewe-setup's seeds find no dead entry to keep. A
 # login with nothing of it left costs a `command -v`, two file tests, a grep.
@@ -158,7 +158,7 @@ unset _x11scale
 # default (8×cores). 4 is the sweet spot measured for desktop workloads —
 # every session process inherits this.
 export MALLOC_ARENA_MAX=4
-# Stray GTK apps are themed via GTK below; ewe's own apps (ewe Files / Player / Viewer,
+# Stray GTK apps are themed via GTK below; ewe's own apps (Files / Player / Viewer,
 # 0.44) follow theme-tokens.json themselves.
 # qt6ct is just a fallback so any stray Qt app you install gets a dark Fusion
 # palette instead of blinding white — there are no KDE apps, so no plasma-integration

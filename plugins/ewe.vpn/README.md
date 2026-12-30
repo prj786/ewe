@@ -32,14 +32,14 @@ Komble → Plugins, or:
 Needs `nmcli` (networkmanager, an ewe dependency). The VPN types come from
 their NetworkManager plugins — `networkmanager-openvpn`,
 `networkmanager-l2tp` (+ `libreswan` for IPsec) — which ewe installs;
-profiles are created in ewe Settings → Network → VPN (`ewe-conf`'s
+profiles are created in Settings → Network → VPN (`ewe-conf`'s
 `[network.vpn]`), by import, or with `nmcli`. This plugin lists and toggles
 them; it never creates one.
 
 ## How it stays fresh
 
 The shell's own `nmcli monitor` (it bumps `Globals.netEpoch` on every
-NetworkManager event) re-reads the state, so a VPN brought up from ewe
+NetworkManager event) re-reads the state, so a VPN brought up from
 Settings or a script shows at once (since 1.0.3 the plugin no longer runs
 a second monitor of its own); plus one read at start, after wake, and
 whenever the tile or the page appears.

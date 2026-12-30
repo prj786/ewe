@@ -20,7 +20,7 @@ import qs
 // After them: the minimized windows (1.2.1) — one tile per window Super+Z
 // sent to special:minimized, its picture with the app's icon on the corner,
 // the newest at the right end; a click brings it back (macOS's dock) — and
-// Downloads (1.2.0) — ewe Web's downloads, with a progress ring while
+// Downloads (1.2.0) — Web's downloads, with a progress ring while
 // one runs and the day's list on a click (Downloads.qml). Both show only
 // when there is something in them. The Pen (special:pen) is gone: what was
 // left in it counts as minimized.
@@ -778,7 +778,7 @@ Scope {
             component DockBtn: Rectangle {
                 id: db
                 property string glyph: ""
-                property string image: ""          // an SVG instead of a glyph (the ewe mark: the line-art logo, bold cut), tinted like one
+                property string image: ""          // an SVG instead of a glyph (ewe's logo in one ink), tinted like one
                 // the button's icon in the scheme's colours (Shell.themedIcon,
                 // ewe 0.58) — the glyph or the mark stands in when the shell
                 // has none (an older one, or no papirus-icon-theme)
@@ -810,8 +810,8 @@ Scope {
                     id: dbImg
                     visible: false
                     source: db.image
-                    // the mark carries inner detail (a ringed line drawing), so it is drawn a
-                    // step larger than the plain glyphs beside it, inside the same cell
+                    // the logo has parts (windows, head, earring), so it is drawn a step
+                    // larger than the plain glyphs beside it, inside the same cell
                     width: Math.round(win.glyphPx * 1.35); height: width
                     sourceSize: Qt.size(width * 2, height * 2)
                     fillMode: Image.PreserveAspectFit
@@ -820,7 +820,7 @@ Scope {
                     visible: db.picture !== ""
                     anchors.centerIn: parent
                     width: db.picturePx; height: db.picturePx
-                    sourceSize.width: 2 * win.iconPx; sourceSize.height: 2 * win.iconPx; mipmap: true
+                    sourceSize.width: 2 * db.picturePx; sourceSize.height: 2 * db.picturePx; mipmap: true
                     source: db.picture
                     Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
                 }
@@ -884,8 +884,9 @@ Scope {
                 spacing: Theme.spaceS
 
                 // the full dock's own buttons — a reduced dock (another
-                // display, `display` all) has none of them
-                DockBtn { id: launchBtn; visible: !win.reduced; a11yName: "Apps"; iconName: "ewe.apps"; image: Qt.resolvedUrl("assets/ewe-mark.svg"); activeState: root.launcherOpen; anchors.verticalCenter: parent.verticalCenter; onGo: root.toggleLauncher(launchBtn) }
+                // display, `display` all) has none of them. ewe's logo is drawn a
+                // step larger than an app's icon: at 32px its head is no sheep yet
+                DockBtn { id: launchBtn; visible: !win.reduced; a11yName: "Apps"; iconName: "ewe.apps"; picturePx: Math.round(win.iconPx * 1.25); image: Qt.resolvedUrl("assets/ewe-mark.svg"); activeState: root.launcherOpen; anchors.verticalCenter: parent.verticalCenter; onGo: root.toggleLauncher(launchBtn) }
                 DockBtn { visible: !win.reduced; a11yName: "Overview"; iconName: "ewe.overview"; glyph: Theme.icStack; activeState: Shell.overviewOpen; anchors.verticalCenter: parent.verticalCenter; onGo: root.toggleOverview() }
                 DockBtn { id: storeBtn; visible: !win.reduced; a11yName: "Komble"; iconName: "ewe.store"; glyph: Theme.icStore; activeState: root.storeOpenState; anchors.verticalCenter: parent.verticalCenter; onGo: root.storeGo(storeBtn) }
                 // ── plugin dock items (API 3 dock-item): after the built-in
@@ -1186,7 +1187,7 @@ Scope {
                     }
                 }
 
-                // ── Downloads — ewe Web's: a progress ring round the
+                // ── Downloads — Web's: a progress ring round the
                 //    glyph while one runs, the day's list on a click. The
                 //    full dock only ──
                 DockBtn {

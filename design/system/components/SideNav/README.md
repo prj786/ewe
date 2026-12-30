@@ -1,10 +1,10 @@
 # Side navigation
 
-Side navigation is the rail on the left of ewe Settings, Komble and ewe Sync. It lists the app's main sections.
+Side navigation is the rail on the left of Settings, Komble and Sync. It lists the app's main sections.
 
 ## Anatomy
 1. Rail: 196px wide, on the window's `surface-base`, 12px × 8px padding, 16px between groups.
-2. Brand: the sheep mark (24px) and the app name, 15px weight 600.
+2. Brand: the app's own icon (24px) and its plain name ("Settings", not "ewe Settings"), 15px weight 600.
 3. Group heading (optional): the `overline` style in `text-muted`.
 4. Item: 28px tall, 8px side padding, `secondary` radius, 16px icon, 13px label truncated with an ellipsis, and an optional count Badge.
 5. Footer: Help and the version in Geist Mono `caption`.

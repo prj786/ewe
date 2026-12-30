@@ -74,13 +74,13 @@ USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 # and test-listed accounts can grant; the shell already degrades cleanly
 # when the token lacks it (mailState "scope").
 # Personal clients (ewe, legacy, env) ask for gmail.modify instead (read,
-# label, archive, trash, send — no permanent delete): ewe Mail needs it.
+# label, archive, trash, send — no permanent delete): Mail needs it.
 BASE_SCOPES = ("openid email profile "
                "https://www.googleapis.com/auth/calendar.readonly "
                "https://www.googleapis.com/auth/drive.appdata")
 MAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 MAIL_SCOPE_FULL = "https://www.googleapis.com/auth/gmail.modify"
-# scopes that let ewe Mail send and organise (status: mail = "full")
+# scopes that let Mail send and organise (status: mail = "full")
 MAIL_FULL_SCOPES = (MAIL_SCOPE_FULL, "https://mail.google.com/")
 # full Drive is ALSO restricted-tier: needed only for the ~/Google Drive
 # mount (ewe-drive setup passes --with-drive); appdata alone stays the
@@ -88,7 +88,7 @@ MAIL_FULL_SCOPES = (MAIL_SCOPE_FULL, "https://mail.google.com/")
 DRIVE_SCOPE = "https://www.googleapis.com/auth/drive"
 # Drive is set up on this machine when ewe-drive wrote its remote. A sign-in
 # then keeps asking for Drive and hands the new token to ewe-drive (0.51.1):
-# signing in again from ewe Sync used to drop the Drive scope and leave the
+# signing in again from Sync used to drop the Drive scope and leave the
 # mount on the previous token — "Google Drive does not work after I
 # reconnected".
 DRIVE_CONF = os.path.join(CFG_DIR, "ewe", "rclone-drive.conf")

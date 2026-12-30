@@ -2,7 +2,7 @@
 """ewe-ime — typing in other languages (fcitx5, on demand).
 
 Prints ONE JSON object per call and exits 0 (errors are {"ok": false,
-"error": "<plain words>", "code": "<machine word>"}). ewe Settings →
+"error": "<plain words>", "code": "<machine word>"}). Settings →
 Keyboard and mouse → "Typing in other languages", the bar's layout
 indicator and (later) Shaun all come through here, so there is one input
 method with one state.
@@ -37,7 +37,7 @@ THE PREFS ([desktop.ime] in ewe.conf, written through ewe-conf — rule 1):
 
 They sync with ewe.conf. On a computer where fcitx5 (or an engine) is not
 installed nothing breaks: no environment is set, fcitx5 is not started, and
-`status` lists what to install (`missing`) for ewe Settings' Install button.
+`status` lists what to install (`missing`) for Settings' Install button.
 
 HOW IT FITS HYPRLAND (docs/SETTINGS-BACKEND.md "Typing in other languages"):
 
@@ -406,7 +406,7 @@ def stop():
 
 # ── generated files ─────────────────────────────────────────────────────────
 
-HEAD = ("# Written by ewe (ewe-ime) from ewe.conf [desktop.ime] — ewe Settings →\n"
+HEAD = ("# Written by ewe (ewe-ime) from ewe.conf [desktop.ime] — Settings →\n"
         "# Keyboard and mouse → Typing in other languages. Changes here are\n"
         "# replaced the next time that setting changes.\n")
 

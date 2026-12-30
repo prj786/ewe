@@ -29,7 +29,7 @@ screen instead. It is one size whatever it says:
   - what needs a look (a disk past 85 %, waiting updates, a low battery);
   - what is playing;
   - one-click actions (the **Assistant** switch, **What you can do**, Do not
-    disturb, game mode, screenshot, ewe Settings, Komble, lock);
+    disturb, game mode, screenshot, Settings, Komble, lock);
   - the **Assistant** (0.8.0, with ewe-companion's Assistant): what it is
     doing (**Stop**), today's brief, the latest check-in, what it suggests
     (**Do it** · dismiss), the answers of your tasks and routines, your
@@ -38,29 +38,29 @@ screen instead. It is one size whatever it says:
     *The Assistant* below;
   - a chat line for questions and commands. It knows ewe (the daemon's
     knowledge pack), and an answer about a place comes with a button that
-    opens it. It opens apps the way the launcher does ("open ewe files", "open
+    opens it. It opens apps the way the launcher does ("open files", "open
     kitty in documents"), and it shows a shell command it proposes exactly as
     it will run, with **Run** and **In terminal**: nothing runs without that
     click. An answer from a model appears as it is written (*Claude Code is
     writing*), and the first letter you type gets the model ready, so the
     answer starts sooner (0.6.0, with ewe-companion 0.3).
-  - what a command found, as a list under its answer: ewe Safe's logins ("copy
+  - what a command found, as a list under its answer: Safe's logins ("copy
     my GitHub password" when several fit: a click copies that one), files
     and folders ("find my resume": **Open**, and small buttons for **Show in
     folder**, **Copy path**, **Open terminal here**), ewe Browser's history
     and tabs (**Open**, **Go to**), its bookmarks, downloads (**Open**,
     **Show in folder**) and workspaces (**Switch**), paired Bluetooth
-    devices (**Connect**), and timers (**Cancel**). A locked ewe Safe gets
-    an **Unlock ewe Safe** button that opens ewe Safe's own window for the
+    devices (**Connect**), and timers (**Cancel**). A locked Safe gets
+    an **Unlock Safe** button that opens Safe's own window for the
     master password. From 0.7.0 (with ewe-companion 0.3's knowledge 2.0):
     songs from your library (**Play**, **Show in folder**), your own notes
     (**Open**), ArchWiki pages (**Read**), earlier releases' notes, and the
-    file a "why won't this play" is about (**Open with another app**); ewe
-    Player and ewe Files start from the shell with what to play or show.
+    file a "why won't this play" is about (**Open with another app**);
+    Player and Files start from the shell with what to play or show.
 
 | kind | file | what |
 |---|---|---|
-| service | `Service.qml` | the daemon's socket (reconnects, starts the daemon on demand), `env`, `settings`, `do` (what only the shell can do: also ewe Browser's command line and ewe Safe's unlock prompt), the blur rule, IPC `ewe.companion` |
+| service | `Service.qml` | the daemon's socket (reconnects, starts the daemon on demand), `env`, `settings`, `do` (what only the shell can do: also ewe Browser's command line and Safe's unlock prompt), the blur rule, IPC `ewe.companion` |
 | overlay | `Drop.qml`, `Indicator.qml`, `cards/`, `sections/` | the notch on each screen and everything in it |
 | — | `CompanionState.qml` | the plugin's singleton: what they share |
 
@@ -114,7 +114,7 @@ What it promises, in plain words:
   **Deny** (a command that needs your password: **Open in terminal**, which
   you type into), never "always". In briefs and check-ins nothing but those
   looks runs: other commands become suggestions with **Run…**. It never
-  touches your keys, passwords or browser data, and it never sees ewe Safe.
+  touches your keys, passwords or browser data, and it never sees Safe.
 - **After an ewe update it may look at your setup** and say Shaun's ideas
   better, or add its own, without changing anything.
 - **Mail, chats and pages are other people's words.** They are shown as
@@ -159,7 +159,7 @@ search the web, and reading a page asks first).
   bar in the right margin, while the line you type in stays pinned at the
   bottom. A new answer scrolls itself into view; a new card scrolls to the
   top.
-- **It never sees a password.** ewe Safe copies it and clears the clipboard
+- **It never sees a password.** Safe copies it and clears the clipboard
   itself; the notch shows a login's title and username only, and *Copy
   path* is the one thing it puts on the clipboard itself (`wl-copy`).
 - **ewe Browser's acts run here** (search, open, play, a tab, a

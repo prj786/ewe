@@ -1,31 +1,30 @@
 [Plymouth Theme]
 Name=ewe
-Description=ewe boot splash — the sheep mark + spinner on a dark background
+Description=ewe boot splash — one square splits into the logo, round and round
 ModuleName=two-step
 
 [two-step]
-# The throbber/animation frames are copied from the stock "spinner" theme at
-# install time (phase 35); only the watermark (the ewe sheep) and the colours
-# below are ours. ImageDir is the installed theme dir.
+# The whole picture is the throbber: system/plymouth/render.py draws its frames
+# (throbber-*.png, 30 a second) from system/plymouth/loader.js, and Plymouth
+# plays them until the system is up. The password box for an encrypted disk
+# (lock, entry, bullet …) is the stock "spinner" theme's, copied beside them at
+# install time. ImageDir is the installed theme dir.
 ImageDir=/usr/share/plymouth/themes/ewe
-Font=Cantarell 12
-TitleFont=Cantarell Light 28
-# Spinner (throbber) just above centre; the sheep watermark sits above it.
+Font=Geist 12
+TitleFont=Geist Light 28
 HorizontalAlignment=.5
-VerticalAlignment=.62
-WatermarkHorizontalAlignment=.5
-WatermarkVerticalAlignment=.40
+VerticalAlignment=.5
 DialogHorizontalAlignment=.5
 DialogVerticalAlignment=.5
 TitleHorizontalAlignment=.5
 TitleVerticalAlignment=.5
 Transition=none
 TransitionDuration=0.0
-# Dark background to match the shell (near-black, no jarring flash to the greeter).
-BackgroundStartColor=0x121212
-BackgroundEndColor=0x121212
-ProgressBarBackgroundColor=0x404040
-ProgressBarForegroundColor=0xffffff
+# Ewe Dark's surface-base: no jump to the greeter.
+BackgroundStartColor=0x0b0a08
+BackgroundEndColor=0x0b0a08
+ProgressBarBackgroundColor=0x2c2a26
+ProgressBarForegroundColor=0xfaf9f6
 MessageBelowAnimation=true
 
 [boot-up]

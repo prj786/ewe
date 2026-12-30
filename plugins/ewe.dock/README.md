@@ -49,10 +49,10 @@ half of one full-width taskbar (see *In the merged bar*):
   the shell down), hyprland.lua moves it itself. The tile menu's Minimize
   takes the same path. No picture within a quarter second → the window
   goes anyway and its tile keeps the app's icon.
-- **Downloads** (1.2.0) — ewe Web's downloads: a progress ring round
+- **Downloads** (1.2.0) — Web's downloads: a progress ring round
   the glyph while one runs; a click lists the running ones and the day's
   finished ones (open the file, show it in its folder, Clear; a running one
-  brings ewe Web forward). Shown only while there is something to list. It
+  brings Web forward). Shown only while there is something to list. It
   reads the browser's own record through a file watch — no polling, no
   process: `$XDG_CONFIG_HOME/ewe-web/downloads.json` (1.7.0). Until 1.7.2 it
   read the Electron ewe Browser's `$XDG_CONFIG_HOME/ewe-browser/downloads.json`
@@ -113,7 +113,7 @@ edge, while any dock popup is open, and for a moment after the pointer leaves.
 
 ## In the merged bar (1.6.0, ewe 0.52)
 
-ewe Settings → Layout → Top bar → **Bar and dock: Merged**
+Settings → Layout → Top bar → **Bar and dock: Merged**
 (`[desktop.bar] layout = "merged"`) makes the shell's bar ONE full-width bar
 at the bottom of every screen, like a Windows taskbar. The dock then lives
 inside it: the same buttons, in the same order, on the bar's left — the bar's
@@ -155,7 +155,7 @@ stored in ewe.conf `[plugins.settings]."ewe.dock"`. Until one is set, the old
 `[desktop.dock]` value stands (the settings' `legacy` keys), so an upgrade
 changes nobody's dock; `display` is new in 1.5.0 and starts at `primary`,
 which is the old behaviour. Turning the dock off is the plugin's own switch in
-Komble (`ewe-plugin disable ewe.dock`); ewe Settings no longer has a Dock section.
+Komble (`ewe-plugin disable ewe.dock`); Settings no longer has a Dock section.
 
 ## What it tells the shell
 

@@ -23,13 +23,21 @@ fi
 alias ..='cd ..'
 alias ...='cd ../..'
 
-# fastfetch (system info) — see the configs in dotfiles/fastfetch/. Use the
-# kitty-image logo inside kitty, the ASCII fallback anywhere else (kitty-direct
-# and any other image protocol degrade badly without a graphics-capable terminal).
-if command -v fastfetch >/dev/null 2>&1; then
+# fastfetch (system info) — see the configs in dotfiles/fastfetch/. The picture logo
+# inside kitty (dark windows on a light scheme, looked up at each run, so a scheme
+# change needs no new shell), the text one anywhere else: kitty-direct and any other
+# image protocol degrade badly without a graphics-capable terminal.
+_ewe_fastfetch() {
     if [ "${TERM:-}" != "xterm-kitty" ] || [ -z "${KITTY_WINDOW_ID:-}" ]; then
-        alias fastfetch='fastfetch --config "$HOME/.config/fastfetch/config-ascii.jsonc"'
+        command fastfetch --config "$HOME/.config/fastfetch/config-ascii.jsonc" "$@"
+    elif grep -q '"variant": *"light"' "$HOME/.config/quickshell/theme-tokens.json" 2>/dev/null; then
+        command fastfetch --logo-type kitty --logo "$HOME/.config/fastfetch/ewe-logo-light.png" "$@"
+    else
+        command fastfetch "$@"
     fi
+}
+if command -v fastfetch >/dev/null 2>&1; then
+    alias fastfetch='_ewe_fastfetch'
 fi
 # neofetch is gone from the Arch repos — point the muscle-memory name at fastfetch.
 if command -v fastfetch >/dev/null 2>&1 && ! command -v neofetch >/dev/null 2>&1; then

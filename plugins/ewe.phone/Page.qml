@@ -27,7 +27,7 @@ Column {
 
     spacing: Theme.spaceS
 
-    // ewe Mobile, the window: this page is the short version — contacts, the
+    // Mobile, the window: this page is the short version — contacts, the
     // phone's player, files and a keyboard to type with are there. Offered
     // only where the app is installed (asked each time the page opens: the
     // shell's answer follows the installed apps). `page` is one of the app's
@@ -57,7 +57,7 @@ Column {
 
     QsPageHead {
         title: Phone.connected ? Phone.device.name : "Mobile"
-        note: Phone.connected ? "" : "ewe Mobile"
+        note: Phone.connected ? "" : "Mobile"
         // the connected phone's battery
         Row {
             visible: Phone.connected && Phone.device.batteryCharge >= 0
@@ -76,7 +76,7 @@ Column {
         QsIconButton {
             visible: root.appThere
             anchors.verticalCenter: parent.verticalCenter
-            ic: Theme.icExternal; tip: "Open ewe Mobile"
+            ic: Theme.icExternal; tip: "Open Mobile"
             onGo: root.openApp(root.mobileView === "msgs" ? "messages" : "phone")
         }
     }
@@ -134,7 +134,7 @@ Column {
         QsEmpty {
             visible: Phone.devices.length === 0
             ic: Theme.icPhone; title: "No phones found"
-            desc: "Open ewe Mobile on your phone. Both devices need the same network."
+            desc: "Open Mobile on your phone. Both devices need the same network."
         }
         ListWell {
             flush: true
@@ -163,7 +163,7 @@ Column {
     // — paired but out of reach —
     QsNote {
         visible: Phone.device !== null && Phone.device.isPaired && !Phone.device.isReachable
-        text: "“" + (Phone.device ? Phone.device.name : "") + "” is offline. Put it on the same network with ewe Mobile open, then refresh."
+        text: "“" + (Phone.device ? Phone.device.name : "") + "” is offline. Put it on the same network with Mobile open, then refresh."
     }
 
     // — connected: notifications ⇄ messages, and ring —

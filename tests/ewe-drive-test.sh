@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ewe-drive (0.51.1): the Drive remote follows the CURRENT Google sign-in.
 # Until 0.51.1 `setup` copied the client + refresh token once and nothing
-# ever updated the copy: a new OAuth client, or signing in again from ewe
+# ever updated the copy: a new OAuth client, or signing in again from
 # Sync, left ~/Google Drive on a deleted client (`deleted_client`) and a dead
 # token. No Google, no rclone, no real keyring, no real HOME: a fake
 # secret-tool on PATH, the test refresh token, and --offline everywhere.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# phase 35 — Plymouth boot splash: the ewe sheep mark + spinner from early boot
+# phase 35 — Plymouth boot splash: the logo building itself from early boot
 # to the greeter, hiding the kernel/systemd [OK] text. Three parts, all idempotent
 # and best-effort (a missing piece warns, never aborts):
-#   1. install our theme (stock spinner frames + the ewe watermark + colours)
+#   1. install our theme (the loader's frames + the stock password box)
 #   2. add the `plymouth` mkinitcpio hook + regenerate the initramfs
 #   3. add `quiet splash …` to the kernel cmdline (systemd-boot AND/OR GRUB)
 # The after-LOGIN "Welcome <user>" splash is the Quickshell Splash.qml component,
@@ -28,15 +28,10 @@ phase_bootsplash() {
     # ── 1. install the theme ────────────────────────────────────────────────
     local src="$DOTREPO/system/plymouth/ewe" dst=/usr/share/plymouth/themes/ewe
     sudo_run install -d "$dst"
-    # Reuse the stock "spinner" theme's throbber/animation frames so we don't ship
-    # ~60 PNGs; we only override the watermark (the ewe sheep) and the .plymouth.
-    if [ -d /usr/share/plymouth/themes/spinner ]; then
-        sudo_run sh -c "cp -f /usr/share/plymouth/themes/spinner/*.png '$dst'/"
-    else
-        warn "stock 'spinner' theme missing — splash will show the logo without a spinner."
-    fi
-    sudo_run install -m 644 "$src/watermark.png" "$dst/watermark.png"
-    sudo_run install -m 644 "$src/ewe.plymouth"  "$dst/ewe.plymouth"
+    # refresh.sh is the one place that knows the theme's files: the loader's
+    # frames are ours, the password box comes from the stock "spinner" theme.
+    # The package's pacman hook runs the same script on every upgrade.
+    sudo_run bash "$DOTREPO/system/plymouth/refresh.sh" --files-only "$src" "$dst"
     # migrate: drop the pre-rename theme so it doesn't linger in the picker
     [ -d /usr/share/plymouth/themes/hypr-shell ] && sudo_run rm -rf /usr/share/plymouth/themes/hypr-shell
     ok "installed plymouth theme: ewe"

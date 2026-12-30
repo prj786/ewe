@@ -14,7 +14,7 @@ decides it — on for a new install, off for an existing one that updated).
 Prints ONE JSON object per call and exits 0 (errors are {"ok": false,
 "error": "<plain words>", "code": "<machine word>"}).
 
-  status          the shape below — ewe Settings (Power) and Shaun's setup
+  status          the shape below — Settings (Power) and Shaun's setup
                   advisor read it; keep it exactly
   set auto|off    saves the choice through ewe-conf, then the system side
                   follows (it starts ewe-power-set@auto|off.service, the one

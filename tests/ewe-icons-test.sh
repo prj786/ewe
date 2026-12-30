@@ -35,6 +35,7 @@ for s in 16 22 24 32 48 64; do
     svg '#8e8e8e' '#ff7043' > "$d/apps/blender.svg"
     svg '#123456' '#4877b1' > "$d/apps/komble.svg"
     svg '#8e8e8e' '#2196f3' > "$d/apps/late.svg"
+    svg '#8e8e8e' '#2196f3' > "$d/apps/system-software-install.svg"; svg '#3f3f3f' '#8e8e8e' > "$d/devices/smartphone.svg"
     svg '#e4e4e4' '#f44336' > "$d/mimetypes/application-pdf.svg"
     for n in application-zip package-x-generic; do ln -s ../apps/blender.svg "$d/mimetypes/$n.svg"; done
 done
@@ -87,9 +88,11 @@ check "the app of an entry is there under its Icon= name; an unknown app is not"
 S="$SB/cfg/quickshell/icon-theme.json"
 check "the shell's map: Icon= value → file, eep's own path included, somebody's picture not" "python3 -c 'import json; a=json.load(open(\"$S\"))[\"apps\"]; assert a[\"org.acme.Rocket\"]==\"org.acme.Rocket\" and a[\"/home/x/.local/share/eep/icons/blender.svg\"]==\"blender\" and \"acme-own\" not in a and \"/opt/pics/rocket.png\" not in a and \"nope\" not in a'"
 check "every file the map names exists" "python3 -c 'import json,os; j=json.load(open(\"$S\")); d=j[\"dir\"]+\"/64x64/\"; assert all(os.path.isfile(d+\"apps/\"+f+\".svg\") for f in j[\"apps\"].values()); assert all(os.path.isfile(d+c+\"/\"+n+\".svg\") for c in (\"places\",\"mimetypes\",\"status\") for n in j[c]); assert \"folder\" in j[\"places\"] and \"dialog-information\" in j[\"status\"]'"
-check "ewe's own drawing wins over Papirus's, its blue is the accent" "grep -q 'Drawn for ewe' '$D/64x64/apps/komble.svg' && grep -q '#7aa2f7' '$D/64x64/apps/komble.svg'"
-check "the dock's buttons: Places and Downloads are folders, the phone is ewe Mobile" "grep -q '#7aa2f7' '$D/64x64/apps/ewe.places.svg' && [ -f '$D/64x64/apps/ewe.downloads.svg' ] && cmp -s '$D/64x64/apps/ewe.phone.svg' '$D/64x64/apps/io.github.prj786.ewe-mobile.svg'"
-check "every drawing in icons/apps is well-formed, 64x64 and named by a colour the paint knows" "python3 -c 'import glob; from xml.etree import ElementTree as E; fs=glob.glob(\"icons/apps/*.svg\"); assert len(fs)>=12; assert all(E.parse(f).getroot().get(\"width\")==\"64\" for f in fs)'"
+check "ewe's own apps wear Papirus's drawings (APPS), not one of that name" "cmp -s '$D/64x64/apps/komble.svg' '$D/64x64/apps/system-software-install.svg' && cmp -s '$D/64x64/apps/ewe.store.svg' '$D/64x64/apps/komble.svg'"
+check "Mobile is a plain phone, from Papirus's devices" "cmp -s '$D/64x64/apps/io.github.prj786.ewe-mobile.svg' '$D/64x64/devices/smartphone.svg'"
+check "the logo: windows in the scheme's text colour, the head in the accent" "grep -q '#a9b1d6' '$D/64x64/apps/ewe.apps.svg' && grep -q '#7aa2f7' '$D/64x64/apps/ewe.apps.svg' && ! grep -qiE 'faf9f6|eeb407' '$D/64x64/apps/ewe.apps.svg'"
+check "the dock's buttons: Places and Downloads are folders, the phone is Mobile" "grep -q '#7aa2f7' '$D/64x64/apps/ewe.places.svg' && [ -f '$D/64x64/apps/ewe.downloads.svg' ] && cmp -s '$D/64x64/apps/ewe.phone.svg' '$D/64x64/apps/io.github.prj786.ewe-mobile.svg'"
+check "the only drawing of ewe's own is the logo, in the two colours the paint knows" "python3 -c 'import glob,re; from xml.etree import ElementTree as E; fs=glob.glob(\"icons/apps/*.svg\"); assert fs==[\"icons/apps/ewe.apps.svg\"]; E.parse(fs[0]); assert set(re.findall(\"#[0-9a-f]{6}\", open(fs[0]).read()))=={\"#faf9f6\",\"#eeb407\"}'"
 
 r="$($T build)"
 check "a second build changes nothing" "[ \"\$(echo '$r' | key built)\" = false ] && [ \"\$(echo '$r' | key added)\" = 0 ] && [ \"\$(echo '$r' | key theme)\" = '$one' ]"
@@ -101,6 +104,14 @@ check "an app installed later joins the same theme" "[ \"\$(echo '$r' | key buil
 scheme light '#eeb407' $LIGHT
 two="$($T build | key theme)"
 check "a light scheme: a new name, Papirus-Light under it, the last theme kept" "[ '$two' != '$one' ] && grep -q '^Inherits=Papirus-Light,' '$SB/data/icons/$two/index.theme' && [ -d '$D' ] && grep -q '#eeb407' '$SB/data/icons/$two/64x64/places/folder.svg'"
+python3 - "$SB/cfg/quickshell/theme-tokens.json" <<'EOF'
+import json, sys
+j = json.load(open(sys.argv[1])); j["color"]["accent-pressed"] = "#a77607"; json.dump(j, open(sys.argv[1], "w"))
+EOF
+lit="$($T build | key dir)"
+check "on a light scheme the logo's head is the accent's darker step, its windows the dark ink" "grep -q '#a77607' '$lit/64x64/apps/ewe.apps.svg' && grep -q '#0b0a08' '$lit/64x64/apps/ewe.apps.svg'"
+# shellcheck disable=SC2086
+scheme light '#eeb407' $LIGHT; two="$($T build | key theme)"
 mkdir -p "$SB/data/icons/Ewe-00000000" "$SB/data/icons/Somebody"
 # shellcheck disable=SC2086
 scheme dark '#ff0000' $TOKYO
