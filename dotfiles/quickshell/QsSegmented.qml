@@ -60,6 +60,7 @@ Rectangle {
                 Behavior on color { ColorAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
                 readonly property color _ink: sgItem.dis ? Theme.textDisabled : (sgItem.sel || sgMa.containsMouse) ? Theme.textPrimary : Theme.textSecondary
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     visible: !sgItem.iconic
                     width: Math.min(implicitWidth, parent.width - 2 * Theme.spaceXs)

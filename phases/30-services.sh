@@ -482,7 +482,7 @@ phase_services() {
         # when the file already names our db and is therefore already ours.
         if [ ! -e /etc/dconf/profile/user ] || grep -q '^system-db:ewe$' /etc/dconf/profile/user 2>/dev/null; then
             sudo_run install -m 644 "$DOTREPO/system/dconf/profile-user" /etc/dconf/profile/user
-            sudo_run dconf update && ok "installed GSettings system defaults (nemo opens kitty)"
+            sudo_run dconf update && ok "installed GSettings system defaults (what "Open in Terminal" opens, for GTK file managers)"
         else
             warn "/etc/dconf/profile/user belongs to something else — left alone."
             info "  add 'system-db:ewe' to it by hand to pick up ewe's GSettings defaults."

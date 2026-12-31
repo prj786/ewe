@@ -188,6 +188,7 @@ Scope {
                         anchors.margins: Theme.spaceS
                         spacing: Theme.spaceXxs
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             visible: text !== ""
                             text: root.flow ? (root.flow.message || "") : ""
@@ -197,6 +198,7 @@ Scope {
                             wrapMode: Text.Wrap
                         }
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             visible: text !== ""
                             text: root.flow ? (root.flow.actionId || "") : ""
@@ -255,6 +257,7 @@ Scope {
                             onAccepted: { root.submit(text); text = "" }
                             Keys.onEscapePressed: if (root.flow) root.flow.cancelAuthenticationRequest()
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: pwField.text.length === 0
                                 text: (root.flow && root.flow.inputPrompt) ? root.flow.inputPrompt : "Password"

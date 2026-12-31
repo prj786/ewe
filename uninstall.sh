@@ -43,6 +43,18 @@ done
 [ -L "$HOME/.local/bin/ewe-portal" ] && run rm -f "$HOME/.local/bin/ewe-portal"
 run systemctl --user try-restart xdg-desktop-portal.service 2>/dev/null || true
 
+# "Show in folder" goes back to whoever else answers it
+for f in "$HOME/.config/systemd/user/ewe-show-in-files.service" \
+         "$HOME/.local/share/dbus-1/services/org.freedesktop.FileManager1.service"; do
+    [ -e "$f" ] && grep -q ewe-show-in-files "$f" && { run rm -f "$f"; ok "removed $(basename "$f")"; }
+done
+[ -L "$HOME/.local/bin/ewe-show-in-files" ] && run rm -f "$HOME/.local/bin/ewe-show-in-files"
+
+# launcher entries ewe hid (hidden.list): the packages' own show again
+for f in "$HOME/.local/share/applications"/*.desktop; do
+    [ -f "$f" ] && grep -q '^X-Ewe-Hides=' "$f" && run rm -f "$f"
+done
+
 # the frame cap's way into Steam (ewe-game, written only while fps_cap is
 # on): a `steam` in ~/.local/bin and a copy of Steam's entry — only ewe's,
 # never the copy eep keeps to hide Steam's card (NoDisplay, X-Eep-Hides)

@@ -1,0 +1,8 @@
+# D-Bus activation for "Show in folder" while Files is closed, deployed per user
+# to ~/.local/share/dbus-1/services/ — the user's file wins over the system's,
+# so a Nemo left from before 0.44 never answers for ewe. Exec is a placeholder
+# for a bus without systemd activation.
+[D-BUS Service]
+Name=org.freedesktop.FileManager1
+Exec=/bin/false
+SystemdService=ewe-show-in-files.service

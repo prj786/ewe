@@ -133,6 +133,7 @@ Rectangle {
                 width: parent.width - circle.width - parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: tile.label
                     color: tile._ink
@@ -146,6 +147,7 @@ Rectangle {
                     elide: Text.ElideRight
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: tile.sub !== ""
                     text: tile.sub

@@ -1,0 +1,28 @@
+# hidden.list — launcher entries that came along with a package ewe needs for
+# something else, and that would put a second app for the same job (or a test
+# tool nobody asked for) among the real ones. One desktop id per line.
+#
+# lib/deploy.sh (hide_extra_entries) writes a NoDisplay copy of each to
+# ~/.local/share/applications, ONLY while its package is installed as a
+# dependency: an app you installed yourself is always shown, and an entry of
+# your own is never touched. The program stays where it is. KDE Connect's
+# entries are not here: the Mobile plugin hides those (hide_kdeconnect).
+
+# a second app for a job one of ewe's does
+nemo.desktop                    # Files (0.44); left on computers older than that
+engrampa.desktop                # Files
+imv.desktop                     # Viewer
+imv-dir.desktop
+org.pwmt.zathura.desktop        # Viewer
+org.pwmt.zathura-pdf-mupdf.desktop
+mpv.desktop                     # Player; mpv is here for video wallpapers (mpvpaper)
+blueman-manager.desktop         # Settings → Bluetooth
+blueman-adapters.desktop
+qt6ct.desktop                   # Settings → Appearance writes its colours
+
+# test tools of a library
+lstopo.desktop
+qv4l2.desktop
+qvidcap.desktop
+vkcube.desktop
+vkcubepp.desktop

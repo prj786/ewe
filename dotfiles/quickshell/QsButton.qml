@@ -44,6 +44,7 @@ Rectangle {
             font.pixelSize: qb._sm ? Theme.iconSm : Theme.iconMd
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: qb.label; color: qb._ink
             font.family: Theme.type.label.family

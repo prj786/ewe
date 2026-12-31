@@ -101,6 +101,7 @@ Scope {
         Repeater {
             model: sizer.entries
             delegate: Text {
+                textFormat: Text.PlainText
                 required property var modelData
                 text: (modelData && !modelData.isSeparator) ? modelData.text : ""
                 font.family: Theme.type.body.family
@@ -171,6 +172,7 @@ Scope {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.leftMargin: Theme.spaceS + Theme.iconMd + Theme.spaceS
                 anchors.right: parent.right

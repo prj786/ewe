@@ -2,11 +2,11 @@
 # warmup.sh — kill the first-launch lag. Started once per session by
 # autostart.sh, ~20s after login, at idle priority.
 #
-# Why the FIRST open of Firefox/Nemo/Settings is slow and every later one is
+# Why the FIRST open of Web/Files/Settings is slow and every later one is
 # instant: the first launch faults the binary + its libraries in from disk;
 # after that they sit in the page cache. This script simply takes that hit
 # EARLY, while the session is idle — so the user's first click feels like
-# their second. Two extra tricks: the daemons Nemo lazily D-Bus-spawns on
+# their second. Two extra tricks: the daemons Files lazily D-Bus-spawns on
 # first contact (gvfs, volume monitor) and the portal stack start now instead
 # of inside the user's first file dialog.
 #

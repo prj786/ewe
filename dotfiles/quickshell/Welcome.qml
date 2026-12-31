@@ -298,6 +298,7 @@ Scope {
 
             // ── shared bits ──
             component Title: Text {
+                textFormat: Text.PlainText
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 color: Theme.textPrimary
                 font.family: Theme.type.h2.family
@@ -306,12 +307,14 @@ Scope {
                 font.letterSpacing: Theme.type.h2.letterSpacing
             }
             component Body: Text {
+                textFormat: Text.PlainText
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 color: Theme.textSecondary
                 font.family: Theme.type.bodyLg.family
                 font.pixelSize: Theme.type.bodyLg.size
             }
             component Note: Text {
+                textFormat: Text.PlainText
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 color: Theme.textMuted
                 font.family: Theme.type.label.family
@@ -337,6 +340,7 @@ Scope {
                 border.width: Theme.borderWidth1
                 Behavior on color { ColorAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
                 Text {
+                    textFormat: Text.PlainText
                     id: bt
                     anchors.centerIn: parent; text: b.label
                     color: !b.enabled ? Theme.textDisabled : b.primary ? Theme.onAccent : Theme.textPrimary
@@ -347,6 +351,7 @@ Scope {
                 MouseArea { id: bMa; anchors.fill: parent; hoverEnabled: true; enabled: b.enabled; cursorShape: Qt.PointingHandCursor; onClicked: b.go() }
             }
             component LinkBtn: Text {
+                textFormat: Text.PlainText
                 property string label: ""
                 signal go()
                 text: label; color: Theme.accentText
@@ -387,6 +392,7 @@ Scope {
                     spacing: Theme.spaceXxs
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width; text: parent.parent.head
                         color: Theme.textPrimary
                         font.family: Theme.type.bodyStrong.family
@@ -394,6 +400,7 @@ Scope {
                         font.weight: Theme.fontWeightSemibold
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width; text: parent.parent.text
                         color: Theme.textSecondary
                         font.family: Theme.type.label.family
@@ -488,6 +495,7 @@ Scope {
                         border.color: root.updState === "failed" ? Theme.danger : Theme.borderSubtle
                         border.width: Theme.borderWidth1
                         Text {
+                            textFormat: Text.PlainText
                             id: updLog
                             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                             anchors.margins: Theme.spaceS
@@ -545,12 +553,14 @@ Scope {
                         Column {
                             anchors.verticalCenter: parent.verticalCenter; spacing: Theme.spaceXxs
                             Text {
+                                textFormat: Text.PlainText
                                 text: Cloud.displayName; color: Theme.textPrimary
                                 font.family: Theme.type.bodyStrong.family
                                 font.pixelSize: Theme.type.bodyStrong.size
                                 font.weight: Theme.fontWeightSemibold
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: (Cloud.email !== "" ? Cloud.email + " · " : "") + Cloud.serverHost
                                 color: Theme.textMuted
                                 font.family: Theme.type.label.family; font.pixelSize: Theme.fontSizeS
@@ -618,6 +628,7 @@ Scope {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: Cloud.error !== ""
                         width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                         text: Cloud.error; color: Theme.danger
@@ -664,6 +675,7 @@ Scope {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: Cloud.syncError !== "" && !root._restoring
                         width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                         text: Cloud.syncError; color: Theme.danger
@@ -750,6 +762,7 @@ Scope {
                                         width: parent.width - Theme.controlLg - aRight.width - 2 * parent.spacing
                                         spacing: Theme.spaceXxs
                                         Text {
+                                            textFormat: Text.PlainText
                                             width: parent.width; elide: Text.ElideRight
                                             text: aRow.modelData.name || aRow.aid
                                             color: aRow.installed ? Theme.textSecondary : Theme.textPrimary
@@ -758,6 +771,7 @@ Scope {
                                             font.weight: Theme.fontWeightSemibold
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             width: parent.width; elide: Text.ElideRight; maximumLineCount: 1
                                             text: aRow.failed ? root.addonsResult[aRow.aid] : (aRow.modelData.description || "")
                                             color: aRow.failed ? Theme.danger : Theme.textSecondary

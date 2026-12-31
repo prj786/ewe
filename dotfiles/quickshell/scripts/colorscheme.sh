@@ -24,19 +24,6 @@ set -u
 # ewe-setup — keeps working unchanged. Light or dark comes from the active
 # scheme's "variant" in theme-tokens.json (below), never from $1.
 
-# accent → 6 lowercase hex + decimal R,G,B. No accent given: ewellow, the
-# design system v3 default (bin/ewe-theme DEFAULTS) — the old blue fallback
-# themed every GTK app, kitty and Zathura blue on a first boot until the
-# shell re-applied its own accent (2026-09-20).
-ACC="$(printf '%s' "${2:-}" | tr -dc 'a-fA-F0-9' | tr 'A-F' 'a-f')"
-if [ "${#ACC}" -ge 6 ]; then ACC="${ACC: -6}"; else ACC="eeb407"; fi
-AR=$((16#${ACC:0:2})); AG=$((16#${ACC:2:2})); AB=$((16#${ACC:4:2}))
-
-# Mocu theme names are Mocu-{White,Black}-{Right,Left}; white reads best on dark.
-CURSOR="Mocu-White-Right"; CURSOR_SIZE=24
-
-GTK_THEME="adw-gtk3-dark"; PREFER_DARK=1; CS="prefer-dark"; ICONS="Papirus-Dark"
-
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 # The neutral surfaces come from the token file ewe-theme builds from
@@ -52,6 +39,24 @@ tok() {  # tok <role> <fallback-6hex> → 6 hex chars, no '#'
     case "${#v}" in 8) v="${v:2}";; 6) ;; *) v="$2";; esac
     printf '%s' "$v"
 }
+# the accent → 6 lowercase hex + decimal R,G,B. The token file's own comes
+# first: it is the one the shell, the apps and the window borders wear, and a
+# scheme can carry its own. $2 — what the caller believes the accent is — is
+# only for a machine without a token file: the shell asks for this script at
+# start-up, before it has read the tokens, and handed over the last picked
+# accent instead of the scheme's, so kitty, Zed and GTK wore a colour that is
+# nowhere in the scheme (2026-12-31). Neither: ewellow, the design system's
+# default (bin/ewe-theme DEFAULTS).
+ACC="$(tok accent "" | tr 'A-F' 'a-f')"
+[ -n "$ACC" ] || ACC="$(printf '%s' "${2:-}" | tr -dc 'a-fA-F0-9' | tr 'A-F' 'a-f')"
+if [ "${#ACC}" -ge 6 ]; then ACC="${ACC: -6}"; else ACC="eeb407"; fi
+AR=$((16#${ACC:0:2})); AG=$((16#${ACC:2:2})); AB=$((16#${ACC:4:2}))
+
+# Mocu theme names are Mocu-{White,Black}-{Right,Left}; white reads best on dark.
+CURSOR="Mocu-White-Right"; CURSOR_SIZE=24
+
+GTK_THEME="adw-gtk3-dark"; PREFER_DARK=1; CS="prefer-dark"; ICONS="Papirus-Dark"
+
 S_BG="$(tok surface-base 0b0a08)"; S_PANEL="$(tok surface-raised 151411)"; S_ELEV="$(tok surface-raised 151411)"
 S_STROKE="$(tok border-subtle 2c2a26)"; S_HOVER="$(tok surface-hover 2c2a26)"; S_FRAME="$(tok surface-overlay 201e1a)"
 S_FG="$(tok text-primary faf9f6)"; S_FG_DIM="$(tok text-muted a8a49d)"; S_FG_INV="$(tok on-accent 020202)"
@@ -64,17 +69,41 @@ tokrgb() {  # tok as "r,g,b" (kdeglobals' spelling)
 # light) flips the toolkit-level switches. Everything else already follows
 # the tokens, which are the scheme's own colours either way.
 VARIANT="$(sed -n 's/.*"variant": *"\([a-z]*\)".*/\1/p' "$TOK" 2>/dev/null | head -n1)"
-# Zed's own appearance and the few roles below that a dark palette
-# hard-coded: on light they come from the scheme's tokens, or grey-on-cream
-# and pastel syntax would be unreadable.
-ZED_APPEARANCE="dark"; Z_DIM="636366"
-S_FG2="aeaeb2"; S_DANGER="ff453a"; S_WARN="ff9f0a"; S_OK="30d158"
+# the roles every toolkit below shares, straight from the tokens in the dark
+# and in the light: no colour in this file is anybody's but the scheme's. The
+# hex beside each is Ewe Dark's own value, for a machine without a token file.
+S_FG2="$(tok text-secondary d5d2cb)"; S_DIS="$(tok text-disabled 5d5a55)"
+S_PRESS="$(tok surface-pressed 423f3a)"; S_SEL="$(tok accent-subtle 352206)"
+S_ACT="$(tok accent-text f8c23a)"; S_FOCUS="$(tok focus-ring f8c23a)"
+S_DANGER="$(tok danger ffa196)"; S_WARN="$(tok warning f9a870)"
+S_OK="$(tok success 69d6aa)"; S_INFO="$(tok info 76c7ff)"
+ZED_APPEARANCE="dark"
 if [ "$VARIANT" = "light" ]; then
     GTK_THEME="adw-gtk3"; PREFER_DARK=0; CS="prefer-light"; ICONS="Papirus-Light"
     CURSOR="Mocu-Black-Right"
-    ZED_APPEARANCE="light"; Z_DIM="$(tok text-disabled a8a49d)"
-    S_FG2="$(tok text-secondary 423f3a)"; S_DANGER="$(tok danger a04038)"
-    S_WARN="$(tok warning 964d09)"; S_OK="$(tok success 047554)"
+    ZED_APPEARANCE="light"
+fi
+# ── the scheme's palette for text on a ground: the terminal's sixteen colours
+# (Tinted Theming's Base24 mapping) and the code colours. kitty and Zed read
+# the SAME variables, so a command looks alike in both. A scheme without the
+# bright half (Base16) repeats the normal one.
+base() { tok "base$1" "$2"; }
+A0="$(base 00 "$S_BG")";   A8="$(base 03 5d5a55)"
+A1="$(base 08 ffa196)";    A9="$(base 12 "$A1")"
+A2="$(base 0B 69d6aa)";    A10="$(base 14 "$A2")"
+A3="$(base 0A eeb407)";    A11="$(base 13 "$A3")"
+A4="$(base 0D 76c7ff)";    A12="$(base 16 "$A4")"
+A5="$(base 0E e0a4ee)";    A13="$(base 17 "$A5")"
+A6="$(base 0C 64d1d7)";    A14="$(base 15 "$A6")"
+A7="$(base 05 faf9f6)";    A15="$(base 07 fefdfc)"
+B_DIM="$(base 04 a8a49d)"; B_NUM="$(base 09 f9a870)"
+if [ "$VARIANT" = "light" ]; then
+    # on a light ground the plain yellow is too pale to read (1.7:1 on Ewe
+    # Light); its darker half is the same hue. And "bright white" is the
+    # ground itself in Ewe Light's palette, so it is the ink there — a scheme
+    # whose base07 is dark (Solarized Light) keeps its own.
+    A3="$A11"
+    [ $(( (16#${A15:0:2} * 299 + 16#${A15:2:2} * 587 + 16#${A15:4:2} * 114) / 1000 )) -gt 140 ] && A15="$A7"
 fi
 # ── the icons: Papirus in the scheme's own colours, folders in the accent.
 # ewe-icons writes them once per scheme + accent as the icon theme Ewe-<hash>
@@ -101,9 +130,6 @@ case "$_cc" in
     white) CURSOR="Mocu-White-Right" ;;
     black) CURSOR="Mocu-Black-Right" ;;
 esac
-# the active scheme's palette (base00…base0F), for the terminal's sixteen
-# colours — absent in accent mode, where kitty keeps its defaults
-SCH_BASE00="$(tok base00 "")"
 S_PN_R=$((16#${S_PANEL:0:2})); S_PN_G=$((16#${S_PANEL:2:2})); S_PN_B=$((16#${S_PANEL:4:2}))
 S_EL_R=$((16#${S_ELEV:0:2}));  S_EL_G=$((16#${S_ELEV:2:2}));  S_EL_B=$((16#${S_ELEV:4:2}))
 S_ST_R=$((16#${S_STROKE:0:2}));S_ST_G=$((16#${S_STROKE:2:2}));S_ST_B=$((16#${S_STROKE:4:2}))
@@ -134,13 +160,10 @@ EOF
 done
 
 # ── GTK accent — adw-gtk3 and libadwaita both read these named colors from
-#    gtk.css, so Nemo/Engrampa selections follow the shell accent instead of
+#    gtk.css, so GTK apps' selections follow the shell accent instead of
 #    staying stock blue. Managed file: rewritten on every scheme apply. ──
-# accent_fg follows luminance like the shell's Theme.onAccent — white text
-# on a yellow selection is unreadable. Threshold 140 (~0.55), matching the
-# shell: mid-luminance accents (system green) already need ink, not white.
-# The ink is on-accent (Ewe's one black) or neutral-0 (its one white).
-if [ $(( (AR * 299 + AG * 587 + AB * 114) / 1000 )) -gt 140 ]; then ACC_FG="$S_FG_INV"; else ACC_FG="$(tok neutral-0 fefdfc)"; fi
+# The ink on it is the token on-accent: black or white, whichever reads.
+ACC_FG="$S_FG_INV"
 # GTK surfaces on the derived ramp: the window is the app ground
 # (surface-base), the sidebar the frame step (surface-overlay), views and
 # cards one step up (surface-raised), popovers and dialogs the panel level
@@ -169,54 +192,57 @@ for v in 3.0 4.0; do
 EOF
 done
 
-# ── kitty — the style + accent chrome lives in flock.conf (included at the
-#    end of kitty.conf, so it overrides the committed fallbacks). The terminal
-#    is DE chrome: it follows the shell style (flock greys / blacksheep black)
-#    and the accent. SIGUSR1 makes every running
-#    kitty re-read its config live. ──
+# ── kitty — every colour it can draw, in flock.conf (included at the end of
+#    kitty.conf, so it wins over the fallbacks there): the scheme's sixteen,
+#    the chrome from the tokens. SIGUSR1 makes every running kitty re-read
+#    its config live; the prompt and the shell's own colours are ANSI names
+#    (oh-my-posh, fzf, bat), so they follow without a word. ──
 mkdir -p "$CFG/kitty"
-# selection: accent blended 35 % into the terminal background
-SR=$(( (AR * 35 + S_BG_R * 65) / 100 )); SG=$(( (AG * 35 + S_BG_G * 65) / 100 )); SB=$(( (AB * 35 + S_BG_B * 65) / 100 ))
-SEL="$(printf '%02x%02x%02x' "$SR" "$SG" "$SB")"
 cat > "$CFG/kitty/flock.conf" <<EOF
-# GENERATED by colorscheme.sh — style + accent colours (edits are overwritten)
+# GENERATED by colorscheme.sh — the active scheme's colours (edits are overwritten)
 background            #${S_BG}
+foreground            #${A7}
 cursor                #${ACC}
-cursor_text_color     #${S_BG}
-url_color             #${ACC}
-selection_background  #${SEL}
+cursor_text_color     #${ACC_FG}
+url_color             #${S_ACT}
+selection_background  #${S_SEL}
+selection_foreground  #${S_FG}
+tab_bar_background      #${S_BG}
 active_tab_background   #${ACC}
 active_tab_foreground   #${ACC_FG}
 inactive_tab_background #${S_PANEL}
+inactive_tab_foreground #${S_FG_DIM}
 active_border_color     #${ACC}
+inactive_border_color   #${S_STROKE}
+bell_border_color       #${S_WARN}
+mark1_background #${A4}
+mark1_foreground #${S_BG}
+mark2_background #${A5}
+mark2_foreground #${S_BG}
+mark3_background #${A6}
+mark3_foreground #${S_BG}
+color0  #${A0}
+color1  #${A1}
+color2  #${A2}
+color3  #${A3}
+color4  #${A4}
+color5  #${A5}
+color6  #${A6}
+color7  #${A7}
+color8  #${A8}
+color9  #${A9}
+color10 #${A10}
+color11 #${A11}
+color12 #${A12}
+color13 #${A13}
+color14 #${A14}
+color15 #${A15}
 EOF
-if [ -n "$SCH_BASE00" ]; then
-    # Tinted Theming's kitty mapping: normal = the eight hues, bright = the
-    # same hues (base24's brights when the scheme has them), 7/15 = text
-    _b() { tok "$1" "$2"; }
-    cat >> "$CFG/kitty/flock.conf" <<EOF
-foreground            #$(_b base05 "${S_FG}")
-color0  #$(_b base00 "$S_BG")
-color1  #$(_b base08 f1707b)
-color2  #$(_b base0B 54b054)
-color3  #$(_b base0A fdea3d)
-color4  #$(_b base0D "$ACC")
-color5  #$(_b base0E b38aff)
-color6  #$(_b base0C 9ea2a6)
-color7  #$(_b base05 d6d6d6)
-color8  #$(_b base03 5b5c5f)
-color9  #$(_b base12 "$(_b base08 f1707b)")
-color10 #$(_b base14 "$(_b base0B 54b054)")
-color11 #$(_b base13 "$(_b base0A fdea3d)")
-color12 #$(_b base16 "$(_b base0D "$ACC")")
-color13 #$(_b base17 "$(_b base0E b38aff)")
-color14 #$(_b base15 "$(_b base0C 9ea2a6)")
-color15 #$(_b base07 fefdfc)
-EOF
-fi
 pkill -USR1 -x kitty 2>/dev/null || true
 
-# ── zathura — style palette + accent; zathurarc includes this file ──
+# ── zathura — only where it is still installed (Viewer replaced it in 0.44);
+#    zathurarc includes this file ──
+if command -v zathura >/dev/null 2>&1; then
 mkdir -p "$CFG/zathura"
 cat > "$CFG/zathura/flock-colors" <<EOF
 # GENERATED by colorscheme.sh — style palette (edits are overwritten)
@@ -247,24 +273,18 @@ set notification-warning-fg "#${S_WARN}"
 set recolor-lightcolor      "#${S_BG}"
 set recolor-darkcolor       "#${S_FG}"
 EOF
-
-# ── Zed (the editor) — generated theme following style + accent.
-#    settings.json (committed, dotfiles/zed) points at "ewe"; this file is
-#    gitignored like kitty's flock.conf. Zed watches its themes dir, so a
-#    running window recolours on the next write. Syntax colours stay Gruvbox
-#    (same ANSI family as kitty); only the chrome + accent follow the shell. ──
-# Syntax: Gruvbox on dark (as it always was); on light the scheme's own
-# Base24 hues, whose "bright" half (base12…base17) is the darker, readable
-# one on a light ground. Status colours follow the same split.
-Z_KW="fb4934"; Z_STR="b8bb26"; Z_FN="83a598"; Z_TYPE="fabd2f"; Z_NUM="d3869b"
-Z_CONST="fe8019"; Z_OP="d5c4a1"; Z_PROP="8ec07c"
-Z_ERR="fb4934"; Z_WARN="fabd2f"; Z_INFO="83a598"
-if [ "$VARIANT" = "light" ]; then
-    Z_KW="$(tok base0E 814a8d)"; Z_STR="$(tok base0B 047554)"; Z_FN="$(tok base0D 026a9d)"
-    Z_TYPE="$(tok base13 7f3f02)"; Z_NUM="$(tok base09 964d09)"; Z_CONST="$(tok base09 964d09)"
-    Z_OP="$S_FG_DIM"; Z_PROP="$(tok base0C 057176)"
-    Z_ERR="$S_DANGER"; Z_WARN="$S_WARN"; Z_INFO="$(tok info 026a9d)"
 fi
+
+# ── Zed (the editor) — the theme "ewe" that dotfiles/zed/settings.json names.
+#    EVERY key Zed knows is written: a key left out is filled in from Zed's own
+#    One Dark, a colour from nobody's scheme. Until 0.61 the syntax was
+#    Gruvbox on every dark scheme (owner, 2026-12-31: "we shouldn't be
+#    creating new colors"). The code wears the scheme's palette by Base24's
+#    own rule (0E keywords, 0B strings, 0D functions, 0A types, 09 numbers and
+#    constants, 0C operators and escapes, 08 tags), the chrome the tokens, the
+#    terminal the same sixteen as kitty. An 8-digit value is one of those
+#    colours with an opacity, never another colour. Zed watches its themes
+#    folder, so an open window changes with the next write. ──
 mkdir -p "$CFG/zed/themes"
 cat > "$CFG/zed/themes/ewe.json" <<EOF
 {
@@ -276,63 +296,228 @@ cat > "$CFG/zed/themes/ewe.json" <<EOF
       "name": "ewe",
       "appearance": "${ZED_APPEARANCE}",
       "style": {
+        "accents": ["#${A4}", "#${A5}", "#${A6}", "#${A2}", "#${A3}", "#${B_NUM}", "#${A1}"],
         "background": "#${S_PANEL}",
         "surface.background": "#${S_PANEL}",
-        "elevated_surface.background": "#${S_ELEV}",
-        "editor.background": "#${S_BG}",
-        "editor.foreground": "#${S_FG}",
-        "editor.gutter.background": "#${S_BG}",
-        "editor.line_number": "#${Z_DIM}",
-        "editor.active_line_number": "#${S_FG}",
-        "editor.active_line.background": "#${S_ELEV}",
+        "elevated_surface.background": "#${S_FRAME}",
         "border": "#${S_STROKE}",
         "border.variant": "#${S_STROKE}",
-        "panel.background": "#${S_PANEL}",
-        "status_bar.background": "#${S_ELEV}",
-        "title_bar.background": "#${S_PANEL}",
-        "toolbar.background": "#${S_BG}",
-        "tab_bar.background": "#${S_PANEL}",
-        "tab.active_background": "#${S_ELEV}",
-        "tab.inactive_background": "#${S_PANEL}",
+        "border.focused": "#${S_FOCUS}",
+        "border.selected": "#${ACC}",
+        "border.transparent": "#${S_BG}00",
+        "border.disabled": "#${S_STROKE}",
         "element.background": "#${S_ELEV}",
-        "element.hover": "#${S_STROKE}",
-        "element.selected": "#${ACC}40",
-        "ghost_element.hover": "#${S_ELEV}",
-        "ghost_element.selected": "#${ACC}40",
-        "drop_target.background": "#${ACC}30",
+        "element.hover": "#${S_HOVER}",
+        "element.active": "#${S_PRESS}",
+        "element.selected": "#${S_SEL}",
+        "element.disabled": "#${S_ELEV}",
+        "element.selection_background": "#${S_SEL}",
+        "ghost_element.background": "#${S_BG}00",
+        "ghost_element.hover": "#${S_HOVER}",
+        "ghost_element.active": "#${S_PRESS}",
+        "ghost_element.selected": "#${S_SEL}",
+        "ghost_element.disabled": "#${S_BG}00",
+        "drop_target.background": "#${ACC}33",
+        "drop_target.border": "#${ACC}",
         "text": "#${S_FG}",
         "text.muted": "#${S_FG_DIM}",
-        "text.placeholder": "#${Z_DIM}",
-        "text.accent": "#${ACC}",
-        "icon.accent": "#${ACC}",
-        "link_text.hover": "#${ACC}",
+        "text.placeholder": "#${S_DIS}",
+        "text.disabled": "#${S_DIS}",
+        "text.accent": "#${S_ACT}",
+        "icon": "#${S_FG}",
+        "icon.muted": "#${S_FG_DIM}",
+        "icon.disabled": "#${S_DIS}",
+        "icon.placeholder": "#${S_DIS}",
+        "icon.accent": "#${S_ACT}",
+        "debugger.accent": "#${S_DANGER}",
+        "status_bar.background": "#${S_PANEL}",
+        "title_bar.background": "#${S_PANEL}",
+        "title_bar.inactive_background": "#${S_PANEL}",
+        "toolbar.background": "#${S_BG}",
+        "tab_bar.background": "#${S_PANEL}",
+        "tab.active_background": "#${S_BG}",
+        "tab.inactive_background": "#${S_PANEL}",
+        "panel.background": "#${S_PANEL}",
+        "panel.focused_border": "#${S_FOCUS}",
+        "panel.indent_guide": "#${S_STROKE}",
+        "panel.indent_guide_hover": "#${S_FG_DIM}",
+        "panel.indent_guide_active": "#${S_FG_DIM}",
+        "panel.overlay_background": "#${S_PANEL}",
+        "panel.overlay_hover": "#${S_HOVER}",
+        "pane.focused_border": "#${S_FOCUS}",
+        "pane_group.border": "#${S_STROKE}",
         "scrollbar.thumb.background": "#${S_FG_DIM}40",
+        "scrollbar.thumb.hover_background": "#${S_FG_DIM}73",
+        "scrollbar.thumb.active_background": "#${S_FG_DIM}99",
+        "scrollbar.thumb.border": "#${S_BG}00",
         "scrollbar.track.background": "#${S_BG}",
+        "scrollbar.track.border": "#${S_BG}00",
+        "minimap.thumb.background": "#${S_FG_DIM}26",
+        "minimap.thumb.hover_background": "#${S_FG_DIM}40",
+        "minimap.thumb.active_background": "#${S_FG_DIM}59",
+        "minimap.thumb.border": "#${S_BG}00",
+        "editor.background": "#${S_BG}",
+        "editor.foreground": "#${A7}",
+        "editor.gutter.background": "#${S_BG}",
+        "editor.subheader.background": "#${S_PANEL}",
+        "editor.active_line.background": "#${S_ELEV}",
+        "editor.highlighted_line.background": "#${S_SEL}",
+        "editor.debugger_active_line.background": "#${S_WARN}26",
+        "editor.line_number": "#${S_DIS}",
+        "editor.active_line_number": "#${S_FG}",
+        "editor.hover_line_number": "#${S_FG_DIM}",
+        "editor.invisible": "#${S_DIS}",
+        "editor.wrap_guide": "#${S_STROKE}",
+        "editor.active_wrap_guide": "#${S_FG_DIM}",
+        "editor.indent_guide": "#${S_STROKE}",
+        "editor.indent_guide_active": "#${S_FG_DIM}",
+        "editor.document_highlight.read_background": "#${A4}26",
+        "editor.document_highlight.write_background": "#${A3}26",
+        "editor.document_highlight.bracket_background": "#${A4}40",
+        "search.match_background": "#${S_ACT}40",
+        "search.active_match_background": "#${S_ACT}73",
+        "link_text.hover": "#${S_ACT}",
         "terminal.background": "#${S_BG}",
-        "terminal.foreground": "#${S_FG}",
-        "error": "#${Z_ERR}",
-        "warning": "#${Z_WARN}",
-        "info": "#${Z_INFO}",
-        "hint": "#${S_FG_DIM}",
+        "terminal.foreground": "#${A7}",
+        "terminal.ansi.background": "#${S_BG}",
+        "terminal.bright_foreground": "#${A15}",
+        "terminal.dim_foreground": "#${B_DIM}",
+        "terminal.ansi.black": "#${A0}",
+        "terminal.ansi.bright_black": "#${A8}",
+        "terminal.ansi.dim_black": "#${A0}b3",
+        "terminal.ansi.red": "#${A1}",
+        "terminal.ansi.bright_red": "#${A9}",
+        "terminal.ansi.dim_red": "#${A1}b3",
+        "terminal.ansi.green": "#${A2}",
+        "terminal.ansi.bright_green": "#${A10}",
+        "terminal.ansi.dim_green": "#${A2}b3",
+        "terminal.ansi.yellow": "#${A3}",
+        "terminal.ansi.bright_yellow": "#${A11}",
+        "terminal.ansi.dim_yellow": "#${A3}b3",
+        "terminal.ansi.blue": "#${A4}",
+        "terminal.ansi.bright_blue": "#${A12}",
+        "terminal.ansi.dim_blue": "#${A4}b3",
+        "terminal.ansi.magenta": "#${A5}",
+        "terminal.ansi.bright_magenta": "#${A13}",
+        "terminal.ansi.dim_magenta": "#${A5}b3",
+        "terminal.ansi.cyan": "#${A6}",
+        "terminal.ansi.bright_cyan": "#${A14}",
+        "terminal.ansi.dim_cyan": "#${A6}b3",
+        "terminal.ansi.white": "#${A7}",
+        "terminal.ansi.bright_white": "#${A15}",
+        "terminal.ansi.dim_white": "#${A7}b3",
+        "version_control.added": "#${S_OK}",
+        "version_control.modified": "#${S_WARN}",
+        "version_control.deleted": "#${S_DANGER}",
+        "version_control.renamed": "#${S_INFO}",
+        "version_control.conflict": "#${A5}",
+        "version_control.ignored": "#${S_DIS}",
+        "version_control.word_added": "#${S_OK}40",
+        "version_control.word_deleted": "#${S_DANGER}40",
+        "version_control.conflict_marker.ours": "#${S_OK}26",
+        "version_control.conflict_marker.theirs": "#${S_INFO}26",
+        "conflict": "#${A5}",
+        "conflict.background": "#${A5}26",
+        "conflict.border": "#${A5}59",
+        "created": "#${S_OK}",
+        "created.background": "#${S_OK}26",
+        "created.border": "#${S_OK}59",
+        "deleted": "#${S_DANGER}",
+        "deleted.background": "#${S_DANGER}26",
+        "deleted.border": "#${S_DANGER}59",
+        "error": "#${S_DANGER}",
+        "error.background": "#${S_DANGER}26",
+        "error.border": "#${S_DANGER}59",
+        "hidden": "#${S_DIS}",
+        "hidden.background": "#${S_DIS}26",
+        "hidden.border": "#${S_DIS}59",
+        "hint": "#${S_INFO}",
+        "hint.background": "#${S_INFO}26",
+        "hint.border": "#${S_INFO}59",
+        "ignored": "#${S_DIS}",
+        "ignored.background": "#${S_DIS}26",
+        "ignored.border": "#${S_DIS}59",
+        "info": "#${S_INFO}",
+        "info.background": "#${S_INFO}26",
+        "info.border": "#${S_INFO}59",
+        "modified": "#${S_WARN}",
+        "modified.background": "#${S_WARN}26",
+        "modified.border": "#${S_WARN}59",
+        "predictive": "#${S_DIS}",
+        "predictive.background": "#${S_DIS}26",
+        "predictive.border": "#${S_DIS}59",
+        "renamed": "#${S_INFO}",
+        "renamed.background": "#${S_INFO}26",
+        "renamed.border": "#${S_INFO}59",
+        "success": "#${S_OK}",
+        "success.background": "#${S_OK}26",
+        "success.border": "#${S_OK}59",
+        "unreachable": "#${S_DIS}",
+        "unreachable.background": "#${S_DIS}26",
+        "unreachable.border": "#${S_DIS}59",
+        "warning": "#${S_WARN}",
+        "warning.background": "#${S_WARN}26",
+        "warning.border": "#${S_WARN}59",
         "players": [
-          { "cursor": "#${ACC}", "selection": "#${ACC}59", "background": "#${ACC}" }
+          { "cursor": "#${ACC}", "selection": "#${S_SEL}", "background": "#${ACC}" },
+          { "cursor": "#${A4}", "selection": "#${A4}40", "background": "#${A4}" },
+          { "cursor": "#${A5}", "selection": "#${A5}40", "background": "#${A5}" },
+          { "cursor": "#${A6}", "selection": "#${A6}40", "background": "#${A6}" },
+          { "cursor": "#${A2}", "selection": "#${A2}40", "background": "#${A2}" },
+          { "cursor": "#${B_NUM}", "selection": "#${B_NUM}40", "background": "#${B_NUM}" },
+          { "cursor": "#${A3}", "selection": "#${A3}40", "background": "#${A3}" },
+          { "cursor": "#${A1}", "selection": "#${A1}40", "background": "#${A1}" }
         ],
         "syntax": {
-          "keyword":     { "color": "#${Z_KW}" },
-          "string":      { "color": "#${Z_STR}" },
-          "comment":     { "color": "#${S_FG_DIM}" },
-          "comment.doc": { "color": "#${S_FG_DIM}" },
-          "function":    { "color": "#${Z_FN}" },
-          "type":        { "color": "#${Z_TYPE}" },
-          "number":      { "color": "#${Z_NUM}" },
-          "constant":    { "color": "#${Z_CONST}" },
-          "boolean":     { "color": "#${Z_CONST}" },
-          "operator":    { "color": "#${Z_OP}" },
-          "variable":    { "color": "#${S_FG}" },
-          "property":    { "color": "#${Z_PROP}" },
-          "tag":         { "color": "#${Z_KW}" },
-          "attribute":   { "color": "#${Z_TYPE}" },
-          "punctuation": { "color": "#${S_FG_DIM}" }
+          "attribute": { "color": "#${B_NUM}" },
+          "boolean": { "color": "#${B_NUM}" },
+          "comment": { "color": "#${B_DIM}", "font_style": "italic" },
+          "comment.doc": { "color": "#${B_DIM}", "font_style": "italic" },
+          "constant": { "color": "#${B_NUM}" },
+          "constant.builtin": { "color": "#${B_NUM}" },
+          "constructor": { "color": "#${A3}" },
+          "embedded": { "color": "#${A7}" },
+          "emphasis": { "color": "#${A7}", "font_style": "italic" },
+          "emphasis.strong": { "color": "#${A7}", "font_weight": 700 },
+          "enum": { "color": "#${A3}" },
+          "function": { "color": "#${A4}" },
+          "function.builtin": { "color": "#${A6}" },
+          "hint": { "color": "#${B_DIM}" },
+          "keyword": { "color": "#${A5}" },
+          "label": { "color": "#${A4}" },
+          "link_text": { "color": "#${A4}" },
+          "link_uri": { "color": "#${A6}" },
+          "namespace": { "color": "#${A3}" },
+          "number": { "color": "#${B_NUM}" },
+          "operator": { "color": "#${A6}" },
+          "predictive": { "color": "#${S_DIS}", "font_style": "italic" },
+          "preproc": { "color": "#${A5}" },
+          "primary": { "color": "#${A7}" },
+          "property": { "color": "#${A6}" },
+          "punctuation": { "color": "#${B_DIM}" },
+          "punctuation.bracket": { "color": "#${B_DIM}" },
+          "punctuation.delimiter": { "color": "#${B_DIM}" },
+          "punctuation.list_marker": { "color": "#${A1}" },
+          "punctuation.markup": { "color": "#${A1}" },
+          "punctuation.special": { "color": "#${A6}" },
+          "selector": { "color": "#${A3}" },
+          "selector.pseudo": { "color": "#${A6}" },
+          "string": { "color": "#${A2}" },
+          "string.escape": { "color": "#${A6}" },
+          "string.regex": { "color": "#${A6}" },
+          "string.special": { "color": "#${A6}" },
+          "string.special.symbol": { "color": "#${A6}" },
+          "tag": { "color": "#${A1}" },
+          "text.literal": { "color": "#${A2}" },
+          "title": { "color": "#${A4}", "font_weight": 700 },
+          "type": { "color": "#${A3}" },
+          "type.builtin": { "color": "#${A3}" },
+          "variable": { "color": "#${A7}" },
+          "variable.parameter": { "color": "#${A7}" },
+          "variable.special": { "color": "#${A1}" },
+          "variant": { "color": "#${B_NUM}" },
+          "diff.plus": { "color": "#${S_OK}" },
+          "diff.minus": { "color": "#${S_DANGER}" }
         }
       }
     }
@@ -492,6 +677,8 @@ C_VIEW="$(tokrgb surface-base 0b0a08)";  C_VIEWA="$(tokrgb surface-base 0b0a08)"
 C_BTN="$(tokrgb surface-raised 151411)";   C_FG="$(tokrgb text-primary faf9f6)"
 C_FGI="$(tokrgb text-muted a8a49d)";   C_TIP="$(tokrgb surface-raised 151411)"
 C_VIS="$(tokrgb accent-text f8c23a)"
+C_NEG="$(tokrgb danger ffa196)"; C_NEU="$(tokrgb warning f9a870)"; C_POS="$(tokrgb success 69d6aa)"
+C_INK="$(tokrgb on-accent 020202)"   # on the accent fill
 A="$AR,$AG,$AB"
 _cgroup() {  # $1 bg  $2 bgAlt
     cat <<EOF
@@ -502,9 +689,9 @@ ForegroundInactive=$C_FGI
 ForegroundActive=$A
 ForegroundLink=$A
 ForegroundVisited=$C_VIS
-ForegroundNegative=218,68,83
-ForegroundNeutral=246,116,0
-ForegroundPositive=39,174,96
+ForegroundNegative=$C_NEG
+ForegroundNeutral=$C_NEU
+ForegroundPositive=$C_POS
 DecorationFocus=$A
 DecorationHover=$A
 EOF
@@ -520,10 +707,7 @@ EOF
     echo "[Colors:Complementary]"; _cgroup "$C_VIEW" "$C_VIEWA"; echo
     echo "[Colors:Selection]"
     echo "BackgroundNormal=$A"; echo "BackgroundAlternate=$A"
-    echo "ForegroundNormal=255,255,255"; echo "ForegroundInactive=220,220,220"
-    echo "ForegroundActive=255,255,255"; echo "ForegroundLink=255,255,255"
-    echo "ForegroundVisited=235,235,235"; echo "ForegroundNegative=255,255,255"
-    echo "ForegroundNeutral=255,255,255"; echo "ForegroundPositive=255,255,255"
+    for _k in Normal Inactive Active Link Visited Negative Neutral Positive; do echo "Foreground$_k=$C_INK"; done
     echo "DecorationFocus=$A"; echo "DecorationHover=$A"
 } > "$CFG/kdeglobals"
 

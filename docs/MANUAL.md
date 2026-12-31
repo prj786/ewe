@@ -114,18 +114,20 @@ media keys) and **Viewer** (`ewe-viewer` — PDFs, books, comics, Markdown
 and code, Word and spreadsheet files, pictures). They share ewe's look
 and the design-system tokens, follow the live theme, and nothing of them stays
 running after the window closes. They replaced Nemo, Engrampa, imv, Zathura and
-mpv (still installed for video wallpapers) as the defaults; after an upgrade
-`sudo pacman -Rns nemo engrampa imv zathura zathura-pdf-mupdf mpv-mpris
-mpv-uosc-git` removes the old ones.
+mpv (still installed for video wallpapers) as the defaults.
+
+pacman keeps the old ones after an upgrade. ewe hides them from the launcher,
+answers "Show in folder" with Files, and offers once to remove what it does not
+use any more: `ewe-tidy list` shows it, `ewe-tidy review` opens pacman's own
+question in a terminal. Anything you installed yourself is left alone.
 
 Default apps stay **one `~/.config/mimeapps.list`**, read natively by **GIO** —
 "Open With" sees every installed app, with no KDE `ksycoca` cache. Manage it from
 **Settings → Default apps**. On the first login after 0.44, a type still set
 to one of the old apps moves to the new one once (marker
 `~/.local/state/ewe/default-apps-0.44.done`); any other choice stays yours. Stray
-GTK apps are still themed through adw-gtk3; Nemo's actions and the dconf
-defaults (`system/nemo-actions/`, `system/dconf/ewe.d/`) remain for anyone who
-keeps Nemo installed.
+GTK apps are still themed through adw-gtk3; the dconf defaults
+(`system/dconf/ewe.d/`) remain for anyone who keeps Nemo installed.
 
 ## Mail (0.51)
 
@@ -214,6 +216,12 @@ open.
   edits are never committed or clobbered.
 
 ## Your account (Nextcloud)
+
+**Commands from another computer wait for you.** Your settings follow you, but an
+app or a shortcut that runs a command does not start on a computer until you say so
+there: a notification names it, and Settings → Startup apps shows it switched off
+with "Added on another computer". `ewe-conf held` lists what waits, `ewe-conf allow
+--all` lets all of it in. Apps you have installed on both start as before.
 
 ewe's account is **your own Nextcloud** — a server you run, or a hosted
 account from a provider such as Murena, Disroot or Infomaniak

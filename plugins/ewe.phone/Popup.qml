@@ -320,6 +320,7 @@ Scope {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             text: cell.modelData.name
                             horizontalAlignment: Text.AlignHCenter

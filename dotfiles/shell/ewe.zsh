@@ -84,6 +84,14 @@ if [[ -f /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substri
     [[ -n "${terminfo[kcud1]:-}" ]] && bindkey "${terminfo[kcud1]}" history-substring-search-down
 fi
 
+# ── the tools' colours are the terminal's, which are the scheme's: without
+# these fzf and bat paint their own 256-colour themes, readable on black only ──
+export BAT_THEME="${BAT_THEME:-ansi}"
+case " ${FZF_DEFAULT_OPTS:-} " in
+    *" --color"*) ;;
+    *) export FZF_DEFAULT_OPTS="--color=16${FZF_DEFAULT_OPTS:+ $FZF_DEFAULT_OPTS}" ;;
+esac
+
 # ── fzf: Ctrl-R history, Ctrl-T files, Alt-C cd ─────────────────────────────
 if command -v fzf >/dev/null 2>&1; then
     if fzf --zsh >/dev/null 2>&1; then

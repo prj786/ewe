@@ -429,6 +429,7 @@ Scope {
                             mipmap: true
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             // a long entry name ("GNU Image Manipulation
                             // Program") elides at half a panel, Text size included

@@ -51,12 +51,36 @@ configuration is restored automatically.
 | `~/.config/quickshell/input-devices.json` | Keyboard & Mouse | per-device pointer overrides (mirrors the `hl.device{}` lines) |
 | `~/.config/quickshell/google-*` | User (Google) | OAuth client config + non-secret caches (profile, events, sync meta, restore bundle/package lists) — all gitignored; the refresh token is in the keyring only. `google-mail.json` (the Gmail cursor/list) is the **Mail plugin's** |
 | `~/.config/quickshell/kdeconnect-state.json` | Phone plugin | seen phone-notification ids (unread badge) + chosen device — pairing keys stay in kdeconnectd. Written by `ewe.phone`, not the shell |
-| `~/.config/quickshell/startup-apps.json` | Startup | user startup applications; `autostart.sh` launches the enabled entries via `jq` at login |
+| `~/.config/quickshell/startup-apps.json` | Startup | user startup applications; `autostart.sh` launches the enabled entries via `jq` at login. An entry another computer added carries `held: true` and `enabled: false` until it is allowed here (below) |
 
 `hyprland.lua` sources `user.lua`, then `input.lua`, then `monitors.lua`, then
 `windowrules.lua`, then `animations.lua` (missing files are a no-op), so the
 dedicated files win over any stale lines an older `user.lua` may still carry. All of these are
 gitignored user state.
+
+## What comes from the account is data, never code
+
+`ewe.conf` syncs, so whoever can write the account's copy writes yours. The rule:
+that must never be enough to run something on this computer.
+
+- **Every generator escapes and checks.** Numbers are finite numbers, colours are
+  six hex digits, curves and styles come from a list, a string cannot leave its
+  quotes or its line. A new generator does the same, and `tests/ewe-conf-untrusted-test.sh`
+  gets a case for it.
+- **Commands wait for a yes here.** A start-up command or a custom shortcut that
+  another computer added is *held*: it stays in the document, is off on this
+  computer, and one notification says so. Switching it on in Settings → Startup
+  apps allows it, as does `ewe-conf allow "<command>"` (or `--all`);
+  `ewe-conf held` lists what waits. Not held: what was here before, what you
+  added here, and the plain start of an app that is installed here. The record is
+  this computer's own, `~/.local/state/ewe/commands-allowed.json`, and never syncs.
+  **A page that writes the list back passes `held` along untouched**: an entry
+  still marked and still off is no answer, marked and on is the yes.
+- **Some keys never come from the account:** secrets (keyring only), the ssh options
+  that weaken the host check or run a command, Shaun's server address (your
+  questions and the API key go there).
+- **The account's password goes to the account's server only:** a redirect or a
+  calendar address on another server is refused.
 
 ## Wallpaper backends (per file type)
 

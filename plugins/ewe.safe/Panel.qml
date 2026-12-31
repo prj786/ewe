@@ -310,10 +310,10 @@ Scope {
                             anchors.left: kindGlyph.right; anchors.leftMargin: Theme.spaceS + Theme.spaceXs
                             anchors.right: side.left; anchors.rightMargin: Theme.spaceS
                             anchors.verticalCenter: parent.verticalCenter
-                            Text { width: parent.width; text: modelData.title; color: Theme.textPrimary
+                            Text { textFormat: Text.PlainText; width: parent.width; text: modelData.title; color: Theme.textPrimary
                                    font.family: Theme.type.body.family; font.pixelSize: Theme.type.body.size
                                    font.weight: row.sel ? Theme.fontWeightMedium : Theme.fontWeightRegular; elide: Text.ElideRight }
-                            Text { width: parent.width; text: modelData.kind === "note" ? "Note" : modelData.username
+                            Text { textFormat: Text.PlainText; width: parent.width; text: modelData.kind === "note" ? "Note" : modelData.username
                                    visible: text !== ""; color: Theme.textMuted
                                    font.family: Theme.type.caption.family; font.pixelSize: Theme.type.caption.size; elide: Text.ElideRight }
                         }

@@ -129,6 +129,7 @@ Scope {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
+                        textFormat: Text.PlainText
                         text: host.label
                         color: Theme.textPrimary
                         font.family: Theme.type.label.family
@@ -139,6 +140,7 @@ Scope {
                         width: Math.min(implicitWidth, box.maxW - 2 * Theme.spaceS - (host.shortcut !== "" ? kbd.implicitWidth + Theme.spaceS : 0))
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: box.twoLine
                         text: host.description
                         color: Theme.textSecondary

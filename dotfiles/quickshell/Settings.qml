@@ -163,7 +163,10 @@ Scope {
     // still rebuilds theme-tokens.json — re-read it, or every role derived
     // from a freshly picked accent (hover, subtle, focus ring…) stayed on the
     // old ramp until a restart (2026-09-20)
-    Process { id: jsonWriter; onExited: Globals.reloadThemeTokens() }
+    // the apps are re-tinted once the write is in: colorscheme.sh reads the
+    // accent from the token file, which this very write rebuilds
+    property bool _tintApps: false
+    Process { id: jsonWriter; onExited: { Globals.reloadThemeTokens(); if (root._tintApps) { root._tintApps = false; root.applyAppColors() } } }
     // Shape & density writer. Hooks stay ON here (unlike the panes that write
     // their own artifacts): `ewe-conf set desktop.theme.*` has to re-run
     // `ewe-theme build` and poke the shell, or the change sits in the file
@@ -396,9 +399,9 @@ Scope {
     Process { id: saverToolProbe; command: ["sh", "-c", "command -v hypridle >/dev/null && echo yes || echo no"]; stdout: StdioCollector { onStreamFinished: root.hypridleOk = this.text.trim() === "yes" } }
     function setAccent(hex) {
         Globals.accentColor = hex
+        root._tintApps = true      // re-tint kitty, Zed, GTK and Qt apps (jsonWriter, when it is done)
         root.writePrefs()
         if (Globals.tintBorders) root.applyBorder()
-        root.applyAppColors()      // re-tint Qt/KDE apps to the new accent
     }
     // re-apply the GTK/Qt/KDE appearance (scheme + accent) to external apps
     function applyAppColors() {
@@ -1285,6 +1288,7 @@ Scope {
             // TCaption the caption style in textMuted, TMono values that change
             // in place (tabular figures).
             component TBody: Text {
+                textFormat: Text.PlainText
                 color: Theme.textPrimary
                 font.family: Theme.type.body.family
                 font.pixelSize: Theme.type.body.size
@@ -1292,12 +1296,14 @@ Scope {
             }
             component TStrong: TBody { font.weight: Theme.type.bodyStrong.weight }
             component TCaption: Text {
+                textFormat: Text.PlainText
                 color: Theme.textMuted
                 font.family: Theme.type.caption.family
                 font.pixelSize: Theme.type.caption.size
                 font.weight: Theme.type.caption.weight
             }
             component TMono: Text {
+                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font.family: Theme.type.mono.family
                 font.pixelSize: Theme.type.mono.size
@@ -1419,6 +1425,7 @@ Scope {
                         color: pl.color
                     }
                     Text {
+                        textFormat: Text.PlainText
                         id: pl
                         anchors.verticalCenter: parent.verticalCenter
                         text: pb.label
@@ -1501,6 +1508,7 @@ Scope {
                             Keys.onSpacePressed: if (!seg.dim && !sgi.sel) seg.picked(sgi.modelData.value)
                             Keys.onReturnPressed: if (!seg.dim && !sgi.sel) seg.picked(sgi.modelData.value)
                             Text {
+                                textFormat: Text.PlainText
                                 id: sgl
                                 anchors.centerIn: parent
                                 text: sgi.modelData.label
@@ -3004,6 +3012,8 @@ Scope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     TBody { width: parent.width; text: saRow.modelData.name || saRow.modelData.exec; color: saRow.off ? Theme.textDisabled : Theme.textPrimary; font.weight: Theme.fontWeightMedium; elide: Text.ElideRight }
                                     TMono { width: parent.width; text: saRow.modelData.exec; color: saRow.off ? Theme.textDisabled : Theme.textMuted; font.pixelSize: Theme.fontSizeXs; elide: Text.ElideRight }
+                                    // ewe-conf holds a command that came with the account until it is allowed here
+                                    TCaption { width: parent.width; visible: saRow.modelData.held === true && saRow.off; text: "Added on another computer. Turn it on to let it start here."; wrapMode: Text.WordWrap }
                                 }
                                 Row {
                                     id: saCtl

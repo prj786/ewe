@@ -211,8 +211,7 @@ Scope {
                    : a.what === "overview" ? ((Shell.overviewOpen || Shell.toggleOverview()), true)
                    : a.what === "sync" ? Shell.launch("io.github.prj786.ewe-sync")
                    : a.what === "terminal" ? Shell.launch("kitty")
-                   // Files since ewe 0.44 (Super+E), Nemo before
-                   : a.what === "files" ? (Shell.launch("ewe-files-app") || Shell.launch("nemo")) : false
+                   : a.what === "files" ? Shell.launch("ewe-files-app") : false
             CompanionState.dropOpen = false
             root.done(id, ok !== false, ok === false ? "That app is not installed." : "")
             break

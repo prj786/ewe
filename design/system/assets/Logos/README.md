@@ -1,10 +1,13 @@
 # Logos
 
-ewe's logo is a ewe made of tiled windows. Three parts, each with a meaning:
+ewe's logo is a ewe made of tiled windows. It is a character, and each part is one of its traits:
 
-- **The windows** — five tiles make the body: the desktop you work in.
-- **The head** — ewe itself and its own apps. It wears the accent, so it changes with the theme.
-- **The earring** — plugins and add-ons: they hook into ewe, and you put them on or take them off.
+- **The windows: calm.** Five tiles make the body. Open one more and the others make room; nothing hides, nothing needs arranging.
+- **The head: a mind of its own.** ewe decides things and makes its own apps, so that they match. The head wears the accent, so it changes with the theme.
+- **The earring: open to more.** A farm tags a sheep's ear to say whose it is; ewe wears a ring it chose. It is complete as it is and made to be added to.
+- **The lines underneath: nothing to hide.** The construction grid, which the logo itself does not show: every part stands on one readable file.
+
+Write about the parts as traits, never as features. "The earring is plugins" is a legend on a diagram; "ewe is open to more" is who it is, and plugins are one way it shows.
 
 It was decided on 2026-12-30 and replaced the line-art sheep in a circle. Use these files as they are: never redraw, stretch or add effects to them.
 

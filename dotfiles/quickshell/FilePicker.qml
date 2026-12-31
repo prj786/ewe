@@ -819,6 +819,7 @@ Scope {
                             anchors.rightMargin: Theme.spaceS
                             anchors.verticalCenter: parent.verticalCenter
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width; elide: Text.ElideRight
                                 text: root.titleText
                                 color: Theme.textPrimary
@@ -1038,6 +1039,7 @@ Scope {
                                                         radius: Theme.radiusSlight
                                                         color: crumbMa.containsMouse && !crumb.last ? Theme.surfaceHover : "transparent"
                                                         Text {
+                                                            textFormat: Text.PlainText
                                                             id: crumbTxt
                                                             anchors.centerIn: parent
                                                             text: crumb.modelData.label
@@ -1247,6 +1249,7 @@ Scope {
                                             }
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors { top: thumbBox.bottom; topMargin: Theme.spaceXs; left: parent.left; right: parent.right
                                                       leftMargin: Theme.spaceXs; rightMargin: Theme.spaceXs }
                                             horizontalAlignment: Text.AlignHCenter

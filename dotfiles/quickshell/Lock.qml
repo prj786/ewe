@@ -283,6 +283,7 @@ Scope {
                             inkColor: Theme.accent
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: root.userName
                             color: root.inkPrimary
@@ -393,6 +394,7 @@ Scope {
                                 color: Theme.danger
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.err !== "" ? root.err
                                     : root.busy ? "Unlocking…"

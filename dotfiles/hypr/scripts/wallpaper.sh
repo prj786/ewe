@@ -175,7 +175,9 @@ if [ "${#IMG[@]}" -eq 0 ] && [ "${#VID[@]}" -eq 0 ]; then
     if have swaybg; then
         if [ "$REAPPLY" -eq 1 ] || ! pgrep -x swaybg >/dev/null 2>&1; then
             pkill -x swaybg 2>/dev/null
-            swaybg -c "#282828" >/dev/null 2>&1 &
+            # the desktop's own ground (surface-base), Ewe Dark's without a token file
+            bg="$(sed -n 's/.*"surface-base": *"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/theme-tokens.json" 2>/dev/null | head -n1)"
+            swaybg -c "${bg:-#0b0a08}" >/dev/null 2>&1 &
         fi
     fi
     exit "$st"

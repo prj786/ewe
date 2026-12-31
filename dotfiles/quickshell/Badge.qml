@@ -83,6 +83,7 @@ Rectangle {
             width: num.implicitWidth; height: b.height
             FontMetrics { id: fm; font: num.font }
             Text {
+                textFormat: Text.PlainText
                 id: num
                 text: b.shownText
                 font.family: Theme.type.caption.family

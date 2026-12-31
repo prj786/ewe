@@ -272,6 +272,34 @@ class HttpFailed(Exception):
         self.code, self.message = code, message
 
 
+class _SameServer(urllib.request.HTTPRedirectHandler):
+    """The app password, or the sign-in's token, rides on these requests: a
+    redirect may change the path (or http to https), never the server."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        a, b = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+        if a.hostname != b.hostname or not ((a.scheme, a.port) == (b.scheme, b.port)
+                                            or (a.scheme, b.scheme) == ("http", "https")):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def on_server(url, server):
+    """an address from the server's reply, when it leads to that very server
+    ("" otherwise). http:// on an https server is a proxy that did not tell
+    Nextcloud about https: raised, never followed as it is."""
+    try:
+        u, s = urllib.parse.urlsplit(str(url)), urllib.parse.urlsplit(server)
+        if not u.hostname or u.hostname != s.hostname:
+            return ""
+        if (u.scheme, u.port) == (s.scheme, s.port):
+            return str(url)
+        if (u.scheme, s.scheme) == ("http", "https") and u.port in (None, 80, s.port):
+            return urllib.parse.urlunsplit(("https", s.netloc, u.path, u.query, ""))
+    except ValueError:
+        pass
+    return ""
+
+
 def http(method, url, headers=None, data=None, auth=None, timeout=HTTP_TIMEOUT):
     """-> (status, headers, body bytes). HTTP errors come back as a status,
     not an exception; only transport failures raise HttpFailed('network')."""
@@ -280,7 +308,7 @@ def http(method, url, headers=None, data=None, auth=None, timeout=HTTP_TIMEOUT):
         h["Authorization"] = "Basic " + base64.b64encode(("%s:%s" % auth).encode()).decode()
     req = urllib.request.Request(url, method=method, data=data, headers=h)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.build_opener(_SameServer).open(req, timeout=timeout) as resp:
             return resp.status, dict(resp.headers), resp.read()
     except urllib.error.HTTPError as e:
         return e.code, dict(e.headers), e.read()
@@ -483,6 +511,14 @@ def cmd_login(argv):
         token, endpoint = poll["token"], poll["endpoint"]
     except (ValueError, KeyError, TypeError):
         fail("bad-reply", "The login flow reply was not what Nextcloud sends.", server=server)
+    # both came from the server's reply: the page you type your password into,
+    # and where the token that fetches the app password is sent
+    for got in (login_url, endpoint):
+        if not on_server(got, server):
+            fail("other-server", "This server sends its sign-in to another address (%s). If that one is "
+                 "your Nextcloud, sign in with it." % (urllib.parse.urlsplit(str(got)).hostname or "unknown"),
+                 server=server)
+    login_url, endpoint = on_server(login_url, server), on_server(endpoint, server)
     # the URL rides on stderr and in the runtime dir the moment it exists,
     # so a UI can offer "open the sign-in page" / "copy the link"
     print("login-url: " + login_url, file=sys.stderr, flush=True)

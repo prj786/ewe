@@ -341,7 +341,7 @@ features, the `_private` plumbing) is internal and may move without notice.
 | `QsEmpty` | empty state: `ic`, `title`, `desc`, actions as children |
 | `QsNote` | a wrapping caption under a list; `tone` danger/warning |
 | `QsMsgRow` | a two-line message row: `title`, `line`, `time`, `unread`; `clicked` |
-| `TextBody`, `TextStrong`, `TextCaption`, `TextMono` | text in the system's styles |
+| `TextBody`, `TextStrong`, `TextCaption`, `TextMono` | text in the system's styles. **Plain text**: `<b>` shows as typed. Set `textFormat: Text.StyledText` only for words you wrote yourself — a window title, a song or a message can carry an `<img>` that Qt would fetch from its sender's server |
 | `Glyph` | one icon-font glyph (`text: Theme.icStar`) |
 | `BarModule`, `BarSep`, `BarStatusGlyph` | the bar's module, divider and pill glyph (`ink`, `shown`) |
 | `AnchoredPopup` | a popup card for a plugin: `openAt(anchor)`, `toggleAt(anchor)`, `close()`, `open`, `name` (layer-shell namespace suffix), `owner` (your plugin id — what `Shell.closePopups(id)` spares), `action` (reports open state), `implicitWidth/Height`, content as children. One `PanelWindow` on the anchor's screen; click outside or Esc closes; keyboard OnDemand (`exclusiveKeyboard: true`, 0.45: Exclusive while open — a card you type into first, opened by a click on the bar; never one that focuses a window while open); above the dock (`Shell.bottomInset`) for a bottom anchor, under the bar for a top one; opening closes every other plugin popup (`Shell.closePopups`) and it closes when another opens |

@@ -130,7 +130,13 @@ QtObject {
     function modeHz(mode) { var p = String(mode).split("@"); return p.length > 1 ? parseFloat(p[1]) : 60 }
 
     // ── Lua generation ────────────────────────────────────────────────────────
-    function luaEsc(s) { return String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') }
+    function luaEsc(s) { return String(s).replace(/[\x00-\x1f\x7f]/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"') }
+    // Saved layouts sync with ewe.conf, and this text is Lua that Hyprland runs:
+    // a number is written as a number and a mode only when it reads like one
+    // (a scale of `1 }) hl.dispatch(…` ran on every signed-in computer,
+    // 2026-12-31).
+    function luaNum(v, dflt) { var n = Number(v); return v !== null && v !== "" && isFinite(n) ? n : dflt }
+    function luaMode(m) { return /^(\d{1,5}x\d{1,5}(@\d{1,4}(\.\d{1,6})?(Hz)?)?|preferred|highres|highrr|maxwidth)$/.test(String(m)) ? String(m) : "preferred" }
     // the argument table for hl.monitor{} — shared by live apply and monitors.lua.
     // Hyprland 0.57's hl.monitor() MERGES into the rule it already holds for
     // that output: a key left out keeps its old value. So an enabled spec says
@@ -142,8 +148,9 @@ QtObject {
         var out = s.desc !== "" ? "desc:" + s.desc : s.name
         var L = '{ output = "' + luaEsc(out) + '"'
         if (s.disabled) return L + ", disabled = true }"
-        L += ', disabled = false, mode = "' + s.mode + '", position = "' + s.x + "x" + s.y + '", scale = ' + s.scale
-        L += ", transform = " + (s.transform || 0)
+        var scale = luaNum(s.scale, 1)
+        L += ', disabled = false, mode = "' + luaMode(s.mode) + '", position = "' + luaNum(s.x, 0) + "x" + luaNum(s.y, 0) + '", scale = ' + (scale > 0 ? scale : 1)
+        L += ", transform = " + luaNum(s.transform, 0)
         L += ", vrr = " + (s.vrr ? 1 : 0)
         // always explicit: omitting bitdepth would leave a live 10-bit output at 10
         L += ", bitdepth = " + (s.bitdepth === 10 ? 10 : 8)
@@ -411,8 +418,8 @@ QtObject {
 
     // ── plumbing ──────────────────────────────────────────────────────────────
     // The ONE atomic file writer (Settings uses it too): temp file + rename so a
-    // crash mid-write can't corrupt config. The heredoc sentinel is distinctive
-    // — no generated line (key=value, Lua code, indented JSON) can equal it.
+    // crash mid-write can't corrupt config. The content is an argument, never
+    // part of the script: a line of it can't end a heredoc and be run.
     // Persistence is refused wholesale in a nested/test session: those share the
     // real $HOME, and a throwaway compositor's state must never overwrite the
     // user's config (live apply against the nested instance still works).
@@ -423,9 +430,9 @@ QtObject {
     function atomicWrite(proc, path, content, after) {
         if (_virtualSession()) { Log.info("display", "virtual session — skipped write to", path); return }
         proc.command = ["sh", "-c",
-            'mkdir -p "$(dirname "$1")" && cat > "$1.tmp" <<\'HS_ATOMIC_EOF_7f3a\'\n' + content + '\nHS_ATOMIC_EOF_7f3a\nmv "$1.tmp" "$1"'
+            'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"'
             + (after ? " && " + after : ""),
-            "hyprmon", path]
+            "hyprmon", path, content]
         proc.running = false; proc.running = true
     }
     // a nested/headless test compositor (run-ewe driver) exposes virtual

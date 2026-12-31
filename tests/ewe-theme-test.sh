@@ -596,7 +596,41 @@ $T scheme --no-hooks apply ewe-dark >/dev/null
 $T build --css /dev/null >/dev/null
 sh dotfiles/quickshell/scripts/colorscheme.sh dark eeb407 >/dev/null 2>&1 || true
 check "ewe-dark: kitty wears Ewe Dark's palette, GTK dark again" "grep -q '^color0  #0b0a08' '$SB/cfg/kitty/flock.conf' && grep -q 'gtk-application-prefer-dark-theme=1' '$SB/cfg/gtk-3.0/settings.ini'"
-check "ewe-dark: Zed is dark again with its Gruvbox syntax; Helium's frame is dark" "python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))[\"themes\"][0]; assert t[\"appearance\"]==\"dark\" and t[\"style\"][\"syntax\"][\"keyword\"][\"color\"]==\"#fb4934\"' '$SB/cfg/zed/themes/ewe.json' && python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))[\"theme\"][\"colors\"]; assert max(c[\"frame\"])<60' '$SB/state/ewe/helium/theme/manifest.json'"
+check "ewe-dark: Zed is dark again and its code wears the scheme (keyword = base0E, string = base0B); Helium's frame is dark" "python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))[\"themes\"][0]; s=t[\"style\"][\"syntax\"]; assert t[\"appearance\"]==\"dark\" and s[\"keyword\"][\"color\"]==\"#e0a4ee\" and s[\"string\"][\"color\"]==\"#69d6aa\"' '$SB/cfg/zed/themes/ewe.json' && python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))[\"theme\"][\"colors\"]; assert max(c[\"frame\"])<60' '$SB/state/ewe/helium/theme/manifest.json'"
+# no colour of our own (owner, 2026-12-31: "we shouldn't be creating new
+# colors"): every hex in Zed's theme and kitty's flock.conf, opacity aside, is
+# one of the scheme's — a palette slot or a token. And the accent is the
+# token file's, whatever the caller believes it is.
+ours() { python3 - "$TOK" "$SB/cfg/zed/themes/ewe.json" "$SB/cfg/kitty/flock.conf" <<'PY'
+import json, re, sys
+tok = json.load(open(sys.argv[1]))
+known = {h.lower()[-6:] for h in re.findall(r'"#([0-9a-fA-F]{6,8})"', json.dumps(tok))}
+bad = {}
+for f in sys.argv[2:]:
+    text = "\n".join(l for l in open(f) if not l.startswith("#"))
+    for h in re.findall(r'#([0-9a-fA-F]{8}|[0-9a-fA-F]{6})\b', text):
+        if h[:6].lower() not in known: bad.setdefault(f.rsplit("/", 1)[1], set()).add(h)
+if bad: print("not in the scheme:", bad)
+sys.exit(bool(bad))
+PY
+}
+for s in gruvbox-dark-medium solarized-light ewe-light ewe-dark; do
+    $T scheme --no-hooks apply "$s" >/dev/null; $T build --css /dev/null >/dev/null
+    sh dotfiles/quickshell/scripts/colorscheme.sh dark 62a8f5 >/dev/null 2>&1 || true
+    check "$s: Zed and kitty use no colour outside the scheme" ours
+    check "$s: a stale accent from the caller is ignored, the scheme's is worn" "! grep -qi 62a8f5 '$SB/cfg/kitty/flock.conf' '$SB/cfg/zed/themes/ewe.json' '$SB/cfg/kdeglobals' && grep -qi \"^cursor  *\$($T show | inp accent)\" '$SB/cfg/kitty/flock.conf'"
+    check "$s: Zed's terminal and kitty show the same sixteen colours" "python3 -c '
+import json,re,sys
+st=json.load(open(sys.argv[1]))[\"themes\"][0][\"style\"]; k=dict(re.findall(r\"(?m)^(color[0-9]+) +(#[0-9a-f]+)\", open(sys.argv[2]).read().lower()))
+for i,n in enumerate(\"black red green yellow blue magenta cyan white\".split()):
+    assert st[\"terminal.ansi.\"+n].lower()==k[\"color%d\"%i] and st[\"terminal.ansi.bright_\"+n].lower()==k[\"color%d\"%(i+8)], n' '$SB/cfg/zed/themes/ewe.json' '$SB/cfg/kitty/flock.conf'"
+done
+check "kitty.conf's fallbacks are Ewe Dark's own values" "python3 -c '
+import re,sys
+rd=lambda f: dict(re.findall(r\"(?m)^([a-z_0-9]+) +(#[0-9a-fA-F]{6})\", open(f).read()))
+a,b=rd(sys.argv[1]),rd(sys.argv[2]); bad={k:(v,b.get(k)) for k,v in a.items() if v.lower()!=b.get(k,\"\").lower()}
+assert len(a)>20 and not bad, bad' dotfiles/kitty/kitty.conf '$SB/cfg/kitty/flock.conf'"
+check "the prompt names the terminal's colours, no hex of its own" "! grep -qE '#[0-9a-fA-F]{6}' dotfiles/oh-my-posh/flock.omp.json"
 # ewe-conf: the border follows the scheme's accent, user-theme.json carries the choice
 bin/ewe-conf set --no-hooks desktop.theme.scheme '"gruvbox-dark-medium"' >/dev/null
 check "ewe-conf: user-theme.json says scheme, window border = the scheme accent" "grep -q '\"scheme\": \"gruvbox-dark-medium\"' '$SB/cfg/quickshell/user-theme.json' && grep -q 'active_border = \"rgba(fe8019ff)\"' '$SB/cfg/hypr/generated/user.lua'"
@@ -628,6 +662,16 @@ bin/ewe-conf set --no-hooks desktop.theme.app_blur false >/dev/null
 bin/ewe-conf set --no-hooks desktop.theme.bar_opacity 80 >/dev/null
 bin/ewe-conf set --no-hooks desktop.theme.corner '"round"' >/dev/null
 check "ewe-conf: the pre-v3 corner value still passes and reads as large" "[ \"$($T show | inp corner)\" = large ]"
+
+# Zed reads fonts.conf's folders itself and takes no woff2: it needs the TTF
+# cuts, and nobody who asks fontconfig may see a second Geist
+FC="dotfiles/fontconfig/fonts.conf"; FD="dotfiles/quickshell/fonts/geist-ttf"
+check "Zed's fonts: the families settings.json names are there as TTF" "for f in Geist-400 Geist-600 Geist-Italic-400 GeistMono-400 GeistMono-600 GeistMono-Italic-400; do [ -s $FD/\$f.ttf ] || exit 1; done; [ -s $FD/GEIST-LICENSE ] && grep -q '<dir prefix=\"relative\">../quickshell/fonts/geist-ttf</dir>' $FC"
+if command -v fc-list >/dev/null; then
+    mkdir -p "$SB/fc/quickshell/fonts"; cp -r dotfiles/fontconfig "$SB/fc/"; cp -r dotfiles/quickshell/fonts/geist dotfiles/quickshell/fonts/geist-ttf "$SB/fc/quickshell/fonts/"
+    XDG_CONFIG_HOME="$SB/fc" XDG_CACHE_HOME="$SB/fccache" fc-list > "$SB/fc.txt" 2>/dev/null || true
+    check "Zed's fonts: fontconfig keeps the one variable Geist" "grep -q 'fc/quickshell/fonts/geist/Geist-Variable' '$SB/fc.txt' && ! grep -q geist-ttf '$SB/fc.txt'"
+fi
 
 # 15. the pointer: [desktop.cursor] → colorscheme.sh → every toolkit + the live one
 printf '#!/bin/sh\necho "$*" >> "%s/hyprctl.log"\n' "$SB" > "$SB/bin/hyprctl"; chmod +x "$SB/bin/hyprctl"

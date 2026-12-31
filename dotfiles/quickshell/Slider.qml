@@ -78,6 +78,7 @@ Item {
 
     // ── the label row (only with a label) ─────────────────────────────────
     Text {
+        textFormat: Text.PlainText
         id: lbl
         visible: sld.label !== ""
         anchors.left: parent.left; anchors.top: parent.top
@@ -88,6 +89,7 @@ Item {
         font.weight: Theme.type.label.weight
     }
     Text {
+        textFormat: Text.PlainText
         visible: sld.showValue && sld.label !== ""
         anchors.right: parent.right; anchors.top: parent.top
         width: Theme.spaceLg + Theme.spaceXs
@@ -120,6 +122,7 @@ Item {
         color: sld.disabled ? Theme.textDisabled : Theme.textSecondary
     }
     Text {
+        textFormat: Text.PlainText
         id: val
         visible: sld.showValue && sld.label === ""
         width: visible ? Theme.spaceLg + Theme.spaceXs : 0

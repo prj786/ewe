@@ -14,6 +14,13 @@ if [ -f /usr/share/bash-completion/bash_completion ]; then
     . /usr/share/bash-completion/bash_completion
 fi
 
+# ── the tools' colours are the terminal's, which are the scheme's (as in ewe.zsh)
+export BAT_THEME="${BAT_THEME:-ansi}"
+case " ${FZF_DEFAULT_OPTS:-} " in
+    *" --color"*) ;;
+    *) export FZF_DEFAULT_OPTS="--color=16${FZF_DEFAULT_OPTS:+ $FZF_DEFAULT_OPTS}" ;;
+esac
+
 # ── fzf: Ctrl-R history, Ctrl-T files, Alt-C cd ─────────────────────────────
 if command -v fzf >/dev/null 2>&1 && [ -f /usr/share/fzf/key-bindings.bash ]; then
     . /usr/share/fzf/key-bindings.bash

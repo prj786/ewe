@@ -3,7 +3,7 @@
 #
 # The account ewe signs in to (ewe-cloud) is also where your files live;
 # rclone mounts it at ~/Nextcloud over WebDAV using the SAME app password
-# the broker holds — no second login, no desktop-client daemon. Nemo sees
+# the broker holds — no second login, no desktop-client daemon. Files sees
 # a plain folder; a GTK bookmark puts it in the sidebar.
 #
 #   ewe-files setup      one-time: write the rclone remote from the signed-in
@@ -72,13 +72,14 @@ setup)
     # 1 · the signed-in account: server + login name + app password
     tok="$(ewe_cloud token --json)"
     echo "$tok" | grep -q '"ok": true' || die "not signed in to a Nextcloud — sign in first in Sync"
-    read -r url user pass < <(python3 - "$tok" <<'PY'
+    # through the pipe, never as an argument: every user of this computer can
+    # read another process's arguments
+    read -r url user pass < <(printf '%s' "$tok" | python3 -c '
 import json, sys, urllib.parse
-j = json.loads(sys.argv[1])
+j = json.load(sys.stdin)
 print("%s/remote.php/dav/files/%s/" % (j["server"].rstrip("/"), urllib.parse.quote(j["user"], safe="")),
       j["user"], j["token"])
-PY
-    )
+')
     [ -n "${pass:-}" ] || die "the app password is not readable"
     # rclone stores WebDAV passwords obscured (reversible; the file is 0600).
     # `rclone obscure` is the documented way; a test box without rclone gets
@@ -101,7 +102,7 @@ user = $user
 pass = $obscured
 EOF
     say "remote written"
-    # 2 · folder + Nemo sidebar bookmark (idempotent)
+    # 2 · folder + sidebar bookmark (idempotent)
     mkdir -p "$MOUNT"
     mkdir -p "$(dirname "$BOOKMARKS")"
     grep -q "$(basename "$MOUNT")" "$BOOKMARKS" 2>/dev/null \

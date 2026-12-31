@@ -212,6 +212,7 @@ Scope {
                 color: clMa.pressed ? Theme.surfacePressed : clMa.containsMouse ? Theme.surfaceHover : "transparent"
                 readonly property bool hot: clMa.containsMouse || delMa.containsMouse
                 Text {
+                    textFormat: Text.PlainText
                     id: clipText
                     anchors.left: parent.left; anchors.right: parent.right
                     anchors.leftMargin: Theme.spaceS
@@ -258,6 +259,7 @@ Scope {
                     font.family: Theme.fontIcons; font.pixelSize: Theme.icon2xl; color: Theme.textMuted
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                     text: root.cliphistOk ? (root.filter === "" ? "Clipboard history is empty" : "Nothing matches “" + root.filter + "”")
                                           : "cliphist isn’t installed"

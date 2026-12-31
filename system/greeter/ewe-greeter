@@ -31,7 +31,16 @@ if command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt -q 2>/d
     export WLR_RENDERER_ALLOW_SOFTWARE=1
 fi
 export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}"
-export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/ewe-greeter}"
+# /tmp is everybody's: a folder somebody else made there first, or a link, is
+# not one to write the login screen's files into
+if [ -z "${XDG_CACHE_HOME:-}" ]; then
+    XDG_CACHE_HOME=/tmp/ewe-greeter
+    mkdir -m 700 "$XDG_CACHE_HOME" 2>/dev/null
+    if [ -L "$XDG_CACHE_HOME" ] || ! [ -O "$XDG_CACHE_HOME" ]; then
+        XDG_CACHE_HOME=$(mktemp -d /tmp/ewe-greeter.XXXXXXXX) || XDG_CACHE_HOME=/nonexistent
+    fi
+fi
+export XDG_CACHE_HOME
 export QT_QPA_PLATFORM=wayland
 export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 

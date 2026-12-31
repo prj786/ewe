@@ -535,21 +535,34 @@ gsettings get org.gnome.desktop.interface cursor-theme
 cat ~/.icons/default/index.theme   # Inherits=Mocu-…
 ```
 
-## Files: "Open in Terminal" does nothing, no Compress, no Set as Wallpaper
+## Another file manager opens instead of Files
+
+"Show in folder" in a browser or a download list asks D-Bus for
+`org.freedesktop.FileManager1`, and until this version the only answer on a
+computer that once had Nemo was Nemo's (it calls itself "Files" too). ewe answers
+now, per user:
+
+```sh
+cat ~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service   # ewe-show-in-files
+systemctl --user status ewe-show-in-files
+xdg-mime query default inode/directory   # ewe-files-app.desktop
+```
+
+A file manager you chose in Settings → Default apps is used instead. `ewe-tidy
+review` removes the old one.
+
+## Nemo, if you keep it: "Open in Terminal" does nothing
 
 "Open in Terminal" runs the terminal GSettings names, and Cinnamon's default
 (`velocitty` since cinnamon-desktop 6.8) is not installed. ewe's defaults
 (`ewe-terminal-here` — kitty on the workspace you are on, whatever a Window
 Rule says; no Delete beside Move to Trash; thumbnails up to 50 MB; Compress →
 .zip; the broken "Mount archive" hidden) are a dconf system db that only
-`install.sh` installed before 0.43 — the package does now. The right-click
-actions (Compress…, Extract Here, Extract To…, Set as Wallpaper) are copied
-per account by `ewe-setup` at the next login. Check:
+`install.sh` installed before 0.43 — the package does now. Check:
 
 ```sh
 ls /etc/dconf/db/ewe.d/ && cat /etc/dconf/profile/user   # system-db:ewe
 gsettings get org.cinnamon.desktop.default-applications.terminal exec   # 'ewe-terminal-here'
-ls ~/.local/share/nemo/actions/
 ```
 
 Still `'velocitty'` on 0.43.0: that release wrote the key under

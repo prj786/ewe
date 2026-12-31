@@ -15,6 +15,7 @@ TextInput {
     font.pixelSize: Theme.type.body.size
     clip: true
     Text {
+        textFormat: Text.PlainText
         anchors.verticalCenter: parent.verticalCenter
         visible: fi.text.length === 0 && fi.preeditText.length === 0
         text: fi.placeholder

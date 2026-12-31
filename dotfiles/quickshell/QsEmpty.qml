@@ -24,6 +24,7 @@ Column {
         font.weight: Theme.fontWeightSemibold
     }
     Text {
+        textFormat: Text.PlainText
         visible: em.desc !== ""
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(parent.width, Theme.panelSm - Theme.spaceXl - Theme.spaceMd)

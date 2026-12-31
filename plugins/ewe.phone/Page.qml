@@ -239,6 +239,7 @@ Column {
                                     spacing: Theme.spaceXxs
                                     TextStrong { width: parent.width; text: knRow.modelData.title || knRow.modelData.appName }
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         visible: text !== ""
                                         text: knRow.modelData.text || knRow.modelData.ticker
@@ -390,6 +391,7 @@ Column {
                                         border.width: Theme.borderWidth1
                                         opacity: kmRow.modelData.pending ? Theme.opacityApp : 1
                                         Text {
+                                            textFormat: Text.PlainText
                                             id: kmTxt
                                             anchors.fill: parent
                                             anchors.topMargin: Theme.spaceS; anchors.bottomMargin: Theme.spaceS

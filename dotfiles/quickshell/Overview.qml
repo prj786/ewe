@@ -857,6 +857,7 @@ Scope {
                                     source: root.iconFor(card.modelData)
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: titleText
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.min(implicitWidth, titleChip.maxW - Theme.iconMd - Theme.spaceXs - 2 * Theme.spaceS)
