@@ -56,7 +56,7 @@ phase_packages() {
         off=("${keep[@]}")
     fi
 
-    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 8 first-party apps (Komble, Settings, Sync, Cast, Web, ewe Apps, Mail, eep) + 1 source theme (Mocu)"
+    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 8 first-party apps (Komble, Settings, Sync, Cast, Web, ewe Apps, Mail, eep) + ewe's cursors + 1 source theme (Mocu)"
     [ "${DEV:-0}" = "1" ] && info "+ ${#dev[@]} optional dev packages (--dev)"
     [ "${GAMING:-0}" = "1" ] && info "+ ${#game[@]} optional gaming packages (--gaming)"
     if [ "${DRY_RUN:-0}" = "1" ]; then
@@ -65,7 +65,7 @@ phase_packages() {
         [ "${DEV:-0}" = "1" ] && printf '%s   dev:%s    %s\n' "$C_DIM" "$C_0" "${dev[*]}"
         [ "${GAMING:-0}" = "1" ] && printf '%s   gaming:%s %s\n' "$C_DIM" "$C_0" "${game[*]}"
         printf '%s   source:%s mocu-xcursor → /usr/share/icons\n' "$C_DIM" "$C_0"
-        printf '%s   releases:%s komble-arch (the software manager), ewe-settings (Settings), ewe-sync (Sync, the account app), ewe-cast (Cast, the casting daemon), ewe-mail (Mail), eep (apps, one card each) — prebuilt GitHub release, source-build fallback\n' "$C_DIM" "$C_0"
+        printf '%s   releases:%s komble-arch (the software manager), ewe-settings (Settings), ewe-sync (Sync, the account app), ewe-cast (Cast, the casting daemon), ewe-mail (Mail), eep (apps, one card each), ewe-cursor-theme (the ewe cursors) — prebuilt GitHub release, source-build fallback\n' "$C_DIM" "$C_0"
         printf '%s   patched:%s %s — official packages rebuilt with not-yet-released upstream fixes (packages/patched/*, self-retiring)\n' "$C_DIM" "$C_0" "$(ls "$DOTREPO/packages/patched" 2>/dev/null | tr '\n' ' ')"
         return 0
     fi
@@ -176,6 +176,10 @@ phase_packages() {
     # makes /Applications and its install script sets Nix up; ewe never
     # makes the folder.
     install_release_pkg eep prj786/eep https://github.com/prj786/eep.git
+    # ewe's own cursor themes (0.62): Delta Sight and Facet Spine, in Settings →
+    # Keyboard and mouse → Cursor beside Mocu, which stays the default. A
+    # dependency of the ewe PACKAGE; this covers get.sh.
+    install_release_pkg ewe-cursor-theme prj786/ewe-cursors https://github.com/prj786/ewe-cursors.git
     _install_themes
     ok "package phase done"
 }

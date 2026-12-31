@@ -311,12 +311,14 @@ duration, curve per animation) exactly as the Animations pane writes them.
 
 ### `[desktop.cursor]`
 
-`size` (px, default `24`; Mocu draws 24 36 48 60 72 96) · `color` (`auto` —
+`theme` (`mocu`, the default, or ewe's own `delta-sight` and `facet-spine`; a computer
+without the `ewe-cursor-theme` package shows Mocu) ·
+`size` (px, default `24`; one of 24 36 48 60 72 96) · `color` (`auto` —
 white on a dark scheme, black on a light one — `white` or `black`) ·
 `click_effect` (bool, default `true` — the pointer shrinks a little while a
 mouse button is down; not with Reduce motion, in game mode, over a fullscreen
 window, or where an app draws its own pointer, as X11 apps do). Settings
-→ Keyboard & Mouse → Cursor. `colorscheme.sh` writes size and color to every toolkit and
+→ Keyboard & Mouse → Cursor. `colorscheme.sh` writes theme, size and color to every toolkit and
 moves the live pointer (`hyprctl setcursor`); X11 and Qt apps started before
 the change keep the old one until they restart.
 

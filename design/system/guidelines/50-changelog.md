@@ -18,7 +18,7 @@ The system's version is the `version` field in `tokens.json`. The repositories s
 
 **Dock:** an icon that can moves a little under the pointer (States). No new tokens.
 
-**Pointer:** it shrinks a little while a button is down (`[desktop.cursor] click_effect`). No new tokens.
+**Pointer:** it shrinks a little while a button is down (`[desktop.cursor] click_effect`). ewe has two cursor themes of its own, Delta Sight and Facet Spine, each in white and black (`[desktop.cursor] theme`, package `ewe-cursor-theme`); Mocu stays the default. No new tokens.
 
 ## Version 3
 

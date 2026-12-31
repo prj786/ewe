@@ -7,7 +7,7 @@ where every shape shrinks towards its hot spot in a few frames and stays there;
 let go, and it wears "rest", which looks exactly like the pointer you chose.
 The shell sends the two (PointerClick.qml).
 
-Both are made here from the chosen theme's own drawings (Mocu), and they are
+Both are made here from the chosen theme's own drawings, and they are
 small on purpose: Hyprland reads a whole theme at each change, on its main
 thread, and takes about 70 ns for each pixel of it: 30 ms for Mocu at size 48
 (its spinner is 40 frames under seven names), which is two frames of the screen
@@ -42,8 +42,9 @@ MARK = ".ewe-cursor"    # in every folder written here: only those are ever remo
 # the last has no delay, so Hyprland stops there until the button comes up.
 SHRINK = (0.93, 0.87, 0.83, 0.81)
 FRAME_MS = 16
-# a spinner at rest keeps its speed with every fourth frame: a quarter of the pixels
-SPIN_STEP = 4
+# a spinner at rest keeps its speed with fewer frames, so fewer pixels: about this
+# many a turn (Mocu draws 40, ewe's own 24). With fewer it would be seen to jump
+SPIN_KEEP = 10
 # the shapes that shrink frame by frame; the others are small at once
 MOVING = ("left_ptr", "default", "pointer", "text", "grab", "grabbing")
 # what Hyprland is asked for: the cursor-shape names, each with the X name it falls
@@ -201,7 +202,8 @@ def draw(path, size, moving):
     for s in sorted({nearest(have, size * n) for n in (1, 2, 3)}):
         own = [p for p in pics if p[0] == s]
         if len(own) > 1:        # a spinner: it turns at rest, and holds still under a click
-            turn = own[::SPIN_STEP] if len(own) % SPIN_STEP == 0 else own
+            step = len(own) // SPIN_KEEP or 1
+            turn = own[::step] if len(own) % step == 0 else own
             slow = len(own) // len(turn)
             rest += cut([p[:5] + (p[5] * slow, p[6]) for p in turn])
             press += cut([own[0][:5] + (0, own[0][6])])
@@ -257,7 +259,7 @@ def build(theme, size, force=False):
     for n, x in FALLBACK.items():
         if n in files and files[n] == files.get(x):
             del files[n]
-    key = [ENGINE, theme, size, SHRINK, FRAME_MS, SPIN_STEP, MOVING]
+    key = [ENGINE, theme, size, SHRINK, FRAME_MS, SPIN_KEEP, MOVING]
     key += [(n, os.path.getsize(f), int(os.path.getmtime(f))) for n, f in sorted(files.items())]
     tag = hashlib.sha256(json.dumps(key).encode()).hexdigest()[:8]
     names = {k: "Ewe-pointer-%s-%s" % (tag, k) for k in ("rest", "press")}

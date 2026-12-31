@@ -171,7 +171,8 @@ applied by `dotfiles/quickshell/scripts/colorscheme.sh` and changed live in
   and ewe's own apps (Settings, Komble, Sync) take the scheme too; Zed switches to a light theme with
   the scheme's own syntax colours. The lock screen stays Ewe Dark over the
   wallpaper.
-- **Cursor** — **Mocu** (`mocu-xcursor`), forced via `XCURSOR_THEME`,
+- **Cursor** — **Mocu** (`mocu-xcursor`), or ewe's own Delta Sight or Facet
+  Spine (`ewe-cursor-theme`), forced via `XCURSOR_THEME`,
   `~/.icons/default`, GTK, gsettings and qt6ct so it never flips between
   toolkits.
 
@@ -498,10 +499,12 @@ you type to an online service) are off and never asked about; turn them on
 in Language options if you want them.
 `ewe-ime status` shows what is on.
 
-The pointer's **size** (24, 36, 48 or 72 px) and **colour** (automatic —
-white on a dark scheme, black on a light one —, white or black) are in
-Settings → Keyboard and mouse → Cursor, or `ewe-conf set desktop.cursor.size
-48`. Apps that were already open keep the old pointer until they restart.
+The pointer's **style** (Mocu, or ewe's own Delta Sight and Facet Spine),
+**size** (24, 36, 48 or 72 px) and **colour** (automatic — white on a dark
+scheme, black on a light one —, white or black) are in Settings → Keyboard and
+mouse → Cursor, or `ewe-conf set desktop.cursor.theme delta-sight` and
+`ewe-conf set desktop.cursor.size 48`. Apps that were already open keep the old
+pointer until they restart.
 
 The pointer shrinks a little while you hold a mouse button, so a click feels
 like one. `ewe-conf set desktop.cursor.click_effect false` turns it off; it is

@@ -720,7 +720,7 @@ variant (no dark-only literals; take colours from the tokens), and
 `tests/ewe-theme-test.sh` applies Ewe Light to check it. GTK is **primary** (adw-gtk3 + gsettings + `gtk-3.0/4.0/settings.ini`); Qt
 gets the scheme's Fusion palette via `qt6ct` (`QT_QPA_PLATFORMTHEME=qt6ct`) as a fallback
 for stray Qt apps; a `kdeglobals` fallback covers any KDE app added later; plus the
-icons (below) and the Mocu cursor. It is `set -u`
+icons (below) and the cursor. It is `set -u`
 (not `-e`) on purpose so a stray non-zero line never aborts before all files are
 written. Called live by Settings → Theme, at shell startup, and by phase 60.
 
@@ -760,7 +760,7 @@ picture at rest.
 
 **The pointer under a click (0.60, `desktop.cursor.click_effect`):** `bin/ewe-cursor`
 (JSON, exit 0; run by colorscheme.sh) draws two small Xcursor themes from the chosen
-Mocu — `Ewe-pointer-<hash>-rest` and `-press` — and names them in
+one — `Ewe-pointer-<hash>-rest` and `-press` — and names them in
 `~/.config/quickshell/cursor-theme.json`. hyprland.lua passes every mouse button on
 as the global `ewe:pointer-click` (`non_consuming`: the click still reaches the app)
 and `PointerClick.qml` asks Hyprland for one theme or the other over its socket, no
@@ -772,6 +772,12 @@ true over two tiled ones. A `FileView` on a file that does not exist yet is not
 watched: reload it by hand. The nest has no cursor-theme.json until `ewe-cursor build`
 is run against its sandbox (and `XCURSOR_PATH` names the themes): without it the
 effect is simply off. Test: `tests/ewe-cursor-test.sh`.
+
+**ewe's own cursors (0.62, `desktop.cursor.theme` = `mocu` | `delta-sight` | `facet-spine`):**
+package `ewe-cursor-theme` (repo `prj786/ewe-cursors`, a dependency; all geometry in its
+`build.py`, every size drawn for itself) installs `Ewe-White`, `Ewe-Black`, `Ewe-Facet-White` and
+`Ewe-Facet-Black`. `colorscheme.sh` picks one from theme + colour and keeps Mocu where the package
+is missing (ewe.conf syncs). Mocu is the default, and the greeter's. Xcursor only, like Mocu.
 
 **kitty, Zed and the prompt hold no colour of their own** (owner, 2026-12-31): `colorscheme.sh`
 writes all of kitty's colours and a whole Zed theme (`Ewe`) from the scheme's roles and palette;
@@ -973,7 +979,7 @@ for it, listed in `fontconfig/fonts.conf` and rejected there for everybody else.
   does not load `hyprland.lua`: test window rules with `HS_EXTRA_LUA`.
 - **Cursor env (0.43):** the session exports `XCURSOR_THEME=default`
   (`~/.icons/default/index.theme`, which colorscheme.sh points at the
-  chosen Mocu) so apps started after Settings → Cursor follow it; the
+  chosen cursor) so apps started after Settings → Cursor follow it; the
   size stays a number, refreshed in the systemd/D-Bus env by colorscheme.sh.
   `cursor.sync_gsettings_theme = false` (also in the nest: it shares the
   host's session bus and once turned the owner's black cursor white).

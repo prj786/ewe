@@ -532,7 +532,7 @@ itself was Hyprland writing its startup theme into GSettings
 
 ```sh
 gsettings get org.gnome.desktop.interface cursor-theme
-cat ~/.icons/default/index.theme   # Inherits=Mocu-…
+cat ~/.icons/default/index.theme   # Inherits=Mocu-… or Ewe-…
 ```
 
 ## Another file manager opens instead of Files

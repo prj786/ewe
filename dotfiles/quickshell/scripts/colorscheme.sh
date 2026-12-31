@@ -8,7 +8,7 @@
 #   • Qt 5/6                 (qt6ct/qt5ct, Fusion + dark palette) ← any stray Qt app
 #   • KDE / KF6              (kdeglobals)                       ← only if you add a KDE app
 #   • Icon theme             (Papirus painted in the scheme's colours — ewe-icons)
-#   • Cursor                 (Mocu, forced everywhere so it never flips per-toolkit)
+#   • Cursor                 (Mocu or ewe's own, forced everywhere so it never flips per-toolkit)
 #
 # Called by: Settings → Theme (live), Quickshell at startup (re-sync), phase 60
 # (install default). Writes config files always; gsettings is a best-effort live
@@ -52,8 +52,9 @@ ACC="$(tok accent "" | tr 'A-F' 'a-f')"
 if [ "${#ACC}" -ge 6 ]; then ACC="${ACC: -6}"; else ACC="eeb407"; fi
 AR=$((16#${ACC:0:2})); AG=$((16#${ACC:2:2})); AB=$((16#${ACC:4:2}))
 
-# Mocu theme names are Mocu-{White,Black}-{Right,Left}; white reads best on dark.
-CURSOR="Mocu-White-Right"; CURSOR_SIZE=24
+# The pointer's ink: white reads best on dark, black on light. Which theme draws
+# it is decided further down ([desktop.cursor]).
+INK="White"; CURSOR_SIZE=24
 
 GTK_THEME="adw-gtk3-dark"; PREFER_DARK=1; CS="prefer-dark"; ICONS="Papirus-Dark"
 
@@ -80,7 +81,7 @@ S_OK="$(tok success 69d6aa)"; S_INFO="$(tok info 76c7ff)"
 ZED_APPEARANCE="dark"
 if [ "$VARIANT" = "light" ]; then
     GTK_THEME="adw-gtk3"; PREFER_DARK=0; CS="prefer-light"; ICONS="Papirus-Light"
-    CURSOR="Mocu-Black-Right"
+    INK="Black"
     ZED_APPEARANCE="light"
 fi
 # ── the scheme's palette for text on a ground: the terminal's sixteen colours
@@ -117,19 +118,34 @@ if [ -n "$EI" ]; then
     [ -n "$_it" ] && ICONS="$_it"
 fi
 # ── the pointer: [desktop.cursor] in ewe.conf, carried here by
-# user-theme.json (ewe-conf THEME_MAP): a size in px and a colour, auto |
-# white | black. auto is the line above — white on a dark scheme, black on a
-# light one. Only sizes Mocu draws (24 36 48 60 72 96), so the pointer is
-# never scaled and blurry. start-hyprland.sh reads the result back from
-# gtk-3.0/settings.ini at login, so this is the one place it is decided.
+# user-theme.json (ewe-conf THEME_MAP): a theme (mocu | delta-sight |
+# facet-spine), a size in px and a colour, auto | white | black. auto is the
+# line above — white on a dark scheme, black on a light one. Only sizes every
+# theme draws (24 36 48 60 72 96), so the pointer is never scaled and blurry.
+# start-hyprland.sh reads the result back from gtk-3.0/settings.ini at login,
+# so this is the one place it is decided.
 UT="$CFG/quickshell/user-theme.json"
 _cs="$(sed -n 's/.*"cursorSize": *\([0-9][0-9]*\).*/\1/p' "$UT" 2>/dev/null | head -n1)"
 case "$_cs" in 24|36|48|60|72|96) CURSOR_SIZE="$_cs" ;; esac
 _cc="$(sed -n 's/.*"cursorColor": *"\([a-z]*\)".*/\1/p' "$UT" 2>/dev/null | head -n1)"
 case "$_cc" in
-    white) CURSOR="Mocu-White-Right" ;;
-    black) CURSOR="Mocu-Black-Right" ;;
+    white) INK="White" ;;
+    black) INK="Black" ;;
 esac
+CURSOR="Mocu-$INK-Right"
+# ewe's own two are a package (ewe-cursor-theme). ewe.conf syncs, so a computer
+# without it can be asked for one: it keeps Mocu, never a name nobody has.
+_ct="$(sed -n 's/.*"cursorTheme": *"\([a-z-]*\)".*/\1/p' "$UT" 2>/dev/null | head -n1)"
+case "$_ct" in
+    delta-sight) _ct="Ewe-$INK" ;;
+    facet-spine) _ct="Ewe-Facet-$INK" ;;
+    *) _ct="" ;;
+esac
+if [ -n "$_ct" ]; then
+    for _d in "${EWE_CURSOR_BASE:-/usr/share/icons}" "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons"; do
+        [ -e "$_d/$_ct/cursors/left_ptr" ] && { CURSOR="$_ct"; break; }
+    done
+fi
 S_PN_R=$((16#${S_PANEL:0:2})); S_PN_G=$((16#${S_PANEL:2:2})); S_PN_B=$((16#${S_PANEL:4:2}))
 S_EL_R=$((16#${S_ELEV:0:2}));  S_EL_G=$((16#${S_ELEV:2:2}));  S_EL_B=$((16#${S_ELEV:4:2}))
 S_ST_R=$((16#${S_STROKE:0:2}));S_ST_G=$((16#${S_STROKE:2:2}));S_ST_B=$((16#${S_STROKE:4:2}))

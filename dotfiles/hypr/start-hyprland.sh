@@ -174,14 +174,14 @@ export GTK_USE_PORTAL=1
 export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export QT_AUTO_SCREEN_SCALE_FACTOR=1
 # One cursor everywhere (XWayland + every toolkit). colorscheme.sh decides it
-# — [desktop.cursor] size + colour, auto = white on dark, black on light —
+# — [desktop.cursor] theme, size and colour, auto = white on dark, black on light —
 # and writes it to gtk-3.0/settings.ini; read it back here so the session
 # starts with the same pointer (it used to be white/24 even on a light scheme
 # or after Settings → Cursor). Unknown values fall back to the default.
 _cur="Mocu-White-Right"; _cursz=24
 _gtkini="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini"
 if [ -r "$_gtkini" ]; then
-    _v="$(sed -n 's/^gtk-cursor-theme-name=\(Mocu-[A-Za-z-]*\)$/\1/p' "$_gtkini" | head -n1)"
+    _v="$(sed -n 's/^gtk-cursor-theme-name=\(\(Mocu\|Ewe\)-[A-Za-z-]*\)$/\1/p' "$_gtkini" | head -n1)"
     [ -n "$_v" ] && _cur="$_v"
     _v="$(sed -n 's/^gtk-cursor-theme-size=\([0-9][0-9]*\)$/\1/p' "$_gtkini" | head -n1)"
     case "$_v" in 24|36|48|60|72|96) _cursz="$_v" ;; esac
@@ -192,7 +192,7 @@ fi
 # login-time choice into every process the session starts — Quickshell,
 # Hyprland's own exec, systemd — and X11 apps (Steam, Office) kept the old
 # pointer until the next login ("the pointer is not changing").
-if grep -qs '^Inherits=Mocu-' "$HOME/.icons/default/index.theme"; then
+if grep -qs '^Inherits=\(Mocu\|Ewe\)-' "$HOME/.icons/default/index.theme"; then
     export XCURSOR_THEME=default
 else
     export XCURSOR_THEME="$_cur"

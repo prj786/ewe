@@ -687,7 +687,28 @@ HYPRLAND_INSTANCE_SIGNATURE="sig-test" sh dotfiles/quickshell/scripts/colorschem
 check "cursor white/48 wins over the light scheme's black, and moves the live pointer" "grep -q 'gtk-cursor-theme-name=Mocu-White-Right' '$SB/cfg/gtk-3.0/settings.ini' && grep -q 'gtk-cursor-theme-size=48' '$SB/cfg/gtk-3.0/settings.ini' && grep -qx 'setcursor Mocu-White-Right 48' '$SB/hyprctl.log'"
 check "apps started later follow it: session env says XCURSOR_THEME=default (~/.icons/default) at size 48" "grep -q 'systemctl --user set-environment XCURSOR_THEME=default XCURSOR_SIZE=48' '$SB/session-env.log' && grep -q 'dbus-update-activation-environment XCURSOR_THEME=default XCURSOR_SIZE=48' '$SB/session-env.log' && grep -q 'Inherits=Mocu-White-Right' '$SB/home/.icons/default/index.theme'"
 r="$(bin/ewe-conf set --no-hooks desktop.cursor.size 50 2>&1 || true)"
-check "ewe-conf set: a cursor size Mocu does not draw is refused" "echo '$r' | grep -q 'bad-value' && [ \"\$(bin/ewe-conf get desktop.cursor.size)\" = 48 ]"
+check "ewe-conf set: a cursor size no theme draws is refused" "echo '$r' | grep -q 'bad-value' && [ \"\$(bin/ewe-conf get desktop.cursor.size)\" = 48 ]"
+# ewe's own cursors (the ewe-cursor-theme package): theme × colour, Mocu where they are not installed
+export EWE_CURSOR_BASE="$SB/cursors"
+cursor_is() { sh dotfiles/quickshell/scripts/colorscheme.sh dark eeb407 >/dev/null 2>&1 || true; grep -qx "gtk-cursor-theme-name=$1" "$SB/cfg/gtk-3.0/settings.ini" && grep -qx "Inherits=$1" "$SB/home/.icons/default/index.theme"; }
+check "ewe-conf: the cursor theme is Mocu until somebody picks one" "[ \"\$(bin/ewe-conf get desktop.cursor.theme)\" = mocu ]"
+bin/ewe-conf set --no-hooks desktop.cursor.theme '"delta-sight"' >/dev/null
+check "a cursor theme from the account that this computer does not have: Mocu stays" "grep -q '\"cursorTheme\": \"delta-sight\"' '$SB/cfg/quickshell/user-theme.json' && cursor_is Mocu-White-Right"
+for t in Ewe-White Ewe-Black Ewe-Facet-White Ewe-Facet-Black; do mkdir -p "$SB/cursors/$t/cursors"; : > "$SB/cursors/$t/cursors/left_ptr"; done
+check "Delta Sight, white" "cursor_is Ewe-White"
+bin/ewe-conf set --no-hooks desktop.cursor.color '"auto"' >/dev/null
+check "Delta Sight, auto on a light scheme: the black one" "cursor_is Ewe-Black"
+bin/ewe-conf set --no-hooks desktop.cursor.theme '"facet-spine"' >/dev/null
+check "Facet Spine, auto on a light scheme: the black one" "cursor_is Ewe-Facet-Black"
+bin/ewe-conf set --no-hooks desktop.cursor.color '"white"' >/dev/null
+check "Facet Spine, white" "cursor_is Ewe-Facet-White"
+line="$(grep -m1 'gtk-cursor-theme-name=' dotfiles/hypr/start-hyprland.sh)"
+check "the login script reads ewe's cursor back too" "[ \"\$(_gtkini='$SB/cfg/gtk-3.0/settings.ini'; eval \"\$line\"; echo \"\$_v\")\" = Ewe-Facet-White ]"
+r="$(bin/ewe-conf set --no-hooks desktop.cursor.theme '"../evil"' 2>&1 || true)"
+check "ewe-conf set: a cursor theme ewe does not know is refused" "echo '$r' | grep -q 'bad-value' && [ \"\$(bin/ewe-conf get desktop.cursor.theme)\" = facet-spine ]"
+bin/ewe-conf set --no-hooks desktop.cursor.theme '"mocu"' >/dev/null
+check "back to Mocu" "cursor_is Mocu-White-Right"
+unset EWE_CURSOR_BASE
 r="$(bin/ewe-conf set --no-hooks desktop.game.level '"turbo"' 2>&1 || true)"
 check "ewe-conf set: game level must be auto, balanced or ultra; unset it reads auto" "echo '$r' | grep -q 'bad-value' && [ \"\$(bin/ewe-conf get desktop.game.level)\" = auto ] && [ \"\$(bin/ewe-conf get desktop.game.auto)\" = true ]"
 check "ewe-conf get: unset display auto, fullscreen true, fps_cap off" "[ \"\$(bin/ewe-conf get desktop.game.display)\" = auto ] && [ \"\$(bin/ewe-conf get desktop.game.fullscreen)\" = true ] && [ \"\$(bin/ewe-conf get desktop.game.fps_cap)\" = off ]"

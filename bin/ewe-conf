@@ -138,7 +138,7 @@ SECTION_NOTES = {
     "desktop.input": "keyboard layouts + mouse/touchpad; devices = per-device overrides",
     "desktop.layout": "gaps/border/corner radius — user.lua is generated from these + theme",
     "desktop.keybinds": "your own launch bindings: {combo, exec} records",
-    "desktop.cursor": "the pointer: size = 24 | 36 | 48 | 60 | 72 | 96 (px); color = auto (white on dark, black on light) | white | black; click_effect = the pointer shrinks a little under a click (bool, default true)",
+    "desktop.cursor": "the pointer: theme = mocu | delta-sight | facet-spine (the last two are ewe's own; a computer without them shows mocu); size = 24 | 36 | 48 | 60 | 72 | 96 (px); color = auto (white on dark, black on light) | white | black; click_effect = the pointer shrinks a little under a click (bool, default true)",
     "desktop.language": "spelling: spellcheck = the dictionaries apps check with (hunspell names, e.g. [\"en_US\", \"ka_GE\"]; unset = the system language's dictionary + en_US; a name with no dictionary on this machine is skipped there); check_spelling = check as you type (bool, default true). The display language and the regional formats are the machine's locale (localectl), never here",
     "desktop.game": "games (ewe-game): level = auto | balanced | ultra (auto: balanced on a laptop, ultra otherwise); auto = game mode while a game runs; close_apps = Ultra closes ewe's background apps until it ends; display = auto | <connector> (where games open; auto: the largest external display, else the built-in one); fullscreen = games open fullscreen; fps_cap = off | auto | 30-360 (frames per second for games Steam starts; auto: half the refresh rate on a display without VRR)",
     "passwords": "the fill picker (Super+P): provider = auto | ewe | 1password | bitwarden | pass; press_enter; type_delay_ms",
@@ -434,11 +434,13 @@ THEME_MAP = [  # ewe.conf key ↔ user-theme.json key (with defaults)
     ("desktop.power.lid_docked_suspend", "lidDockedSuspend", False),
     ("desktop.power.saver", "saver",
      {"enabled": True, "lock": False, "lockAfterMin": 5, "min": 5, "style": "clock"}),
-    # the pointer (Settings → Keyboard & Mouse → Cursor, 0.42): size in px —
-    # one the Mocu theme draws (24 36 48 60 72 96) — and colour: auto (white
+    # the pointer (Settings → Keyboard & Mouse → Cursor, 0.42): the theme
+    # (0.62: Mocu, or ewe's own Delta Sight and Facet Spine), size in px —
+    # one every theme draws (24 36 48 60 72 96) — and colour: auto (white
     # on a dark scheme, black on a light one) | white | black. colorscheme.sh
     # is the one writer of every toolkit's cursor; start-hyprland.sh reads
     # its result at login.
+    ("desktop.cursor.theme", "cursorTheme", "mocu"),
     ("desktop.cursor.size", "cursorSize", 24),
     ("desktop.cursor.color", "cursorColor", "auto"),
     # the pointer shrinks a little while a button is down (bin/ewe-cursor draws
@@ -3038,7 +3040,8 @@ ENUMS = {
     "desktop.dock.icon_size": ("small", "medium", "large"),
     "desktop.accessibility.text_scale": (100, 115, 130),
     "desktop.workspaces.mode": ("separate", "shared"),
-    "desktop.cursor.size": (24, 36, 48, 60, 72, 96),     # the sizes Mocu draws
+    "desktop.cursor.theme": ("mocu", "delta-sight", "facet-spine"),
+    "desktop.cursor.size": (24, 36, 48, 60, 72, 96),     # the sizes every theme draws
     "desktop.cursor.color": ("auto", "white", "black"),
     "desktop.game.level": ("auto", "balanced", "ultra"),
     "safe.place": ("local", "nextcloud", "webdav", "folder", "sftp", "dropbox", "gdrive"),
