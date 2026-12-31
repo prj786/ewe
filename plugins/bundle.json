@@ -10,8 +10,8 @@
     },
     "ewe.clipboard": {
       "repo": "https://github.com/prj786/ewe-plugin-clipboard",
-      "commit": "866d7071941d86c10dbf681ad9b62e37b7620011",
-      "version": "1.3.0",
+      "commit": "cbaff924bef227a923a9f11a01adfe06a9e58b19",
+      "version": "1.3.1",
       "default": false,
       "migrate": true
     },
@@ -19,15 +19,15 @@
       "repo": "https://github.com/prj786/ewe-plugin-companion",
       "default": false,
       "migrate": false,
-      "commit": "38dfa05cd0cc000079d4d9fb4fa7bb0b66d1b474",
-      "version": "0.10.0"
+      "commit": "d0f5e176e02f2e28f3c5b2b38d33da8d16c3c5d4",
+      "version": "0.10.1"
     },
     "ewe.dock": {
       "repo": "https://github.com/prj786/ewe-plugin-dock",
       "default": false,
       "migrate": true,
-      "commit": "d1790b9c07fdbda0a2800b7142949c6743111557",
-      "version": "1.11.0"
+      "commit": "d2ddaa1c7612ec4263e53ccf8cc52097e55a00c5",
+      "version": "1.11.1"
     },
     "ewe.insomnia": {
       "repo": "https://github.com/prj786/ewe-plugin-insomnia",
@@ -47,13 +47,13 @@
       "repo": "https://github.com/prj786/ewe-plugin-media",
       "default": false,
       "migrate": true,
-      "commit": "6a57513762575a8f271882baac9d6bee31e83487",
-      "version": "1.1.0"
+      "commit": "4f5786181a64ab2cfdd38b640f888e5a5b70eae5",
+      "version": "1.1.1"
     },
     "ewe.passwords": {
       "repo": "https://github.com/prj786/ewe-plugin-passwords",
-      "commit": "9218ff857530c4cf2f0274e9c1efb43205928464",
-      "version": "1.3.2",
+      "commit": "76ac0784a7f96aefc4764c9878705f03b8718f55",
+      "version": "1.3.3",
       "default": false,
       "migrate": true
     },
@@ -61,22 +61,22 @@
       "repo": "https://github.com/prj786/ewe-plugin-phone",
       "default": false,
       "migrate": true,
-      "commit": "969ed798555103b4def9c009d8e8bf35fcfe6dd3",
-      "version": "1.2.2"
+      "commit": "9b4f6009fd92ef64216636b4a475e81b15f39c6b",
+      "version": "1.2.3"
     },
     "ewe.places": {
       "repo": "https://github.com/prj786/ewe-plugin-places",
       "default": false,
       "migrate": true,
-      "commit": "84bc535b85f014fa5859843a033d3ae26305cad2",
-      "version": "1.2.0"
+      "commit": "d424634e94965eb688db02e6a6310a5de22230b5",
+      "version": "1.2.1"
     },
     "ewe.safe": {
       "repo": "https://github.com/prj786/ewe-plugin-safe",
       "default": false,
       "migrate": false,
-      "commit": "981e47233b0efc6c3b2c3c1036a78bd972ffb2eb",
-      "version": "1.2.1"
+      "commit": "d0c2bc1a0b7f8c10ab62576c7da76242535603e4",
+      "version": "1.2.2"
     },
     "ewe.screenshot": {
       "repo": "https://github.com/prj786/ewe-plugin-screenshot",

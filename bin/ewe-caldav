@@ -70,14 +70,28 @@ def account():
     return {"server": j["server"].rstrip("/"), "user": j["user"], "token": j["token"]}
 
 
+class _SameServer(urllib.request.HTTPRedirectHandler):
+    """the app password rides on these requests: a redirect may change the
+    path (or http to https), never the server (as in ewe-cloud)"""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        a, b = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+        if a.hostname != b.hostname or not ((a.scheme, a.port) == (b.scheme, b.port)
+                                            or (a.scheme, b.scheme) == ("http", "https")):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def dav(acc, method, url, body=None, headers=None):
+    # a calendar's address comes from the server's reply, and may be a full URL
+    if urllib.parse.urlsplit(url)[:2] != urllib.parse.urlsplit(acc["server"])[:2]:
+        raise ConnectionError("other-server")
     hdr = {"Authorization": "Basic " + b64encode(("%s:%s" % (acc["user"], acc["token"])).encode()).decode(),
            "User-Agent": "ewe-caldav", "Content-Type": 'application/xml; charset="utf-8"'}
     hdr.update(headers or {})
     req = urllib.request.Request(url, data=body.encode() if isinstance(body, str) else body,
                                  headers=hdr, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
+        with urllib.request.build_opener(_SameServer).open(req, timeout=HTTP_TIMEOUT) as resp:
             return resp.status, resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")

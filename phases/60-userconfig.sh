@@ -28,6 +28,7 @@ phase_userconfig() {
     # replaces upstream's outright. Two live today: Zed (upstream declares only
     # text/plain; ours carries the full text/code MimeType list) and the
     # Nextcloud client (hidden — ewe-sync is the sync app; see the file).
+    # (hidden.list beside them is hide_extra_entries', lib/deploy.sh.)
     if [ -d "$DOTREPO/system/applications" ]; then
         run mkdir -p "$HOME/.local/share/applications"
         for _d in "$DOTREPO/system/applications/"*.desktop; do
@@ -192,35 +193,6 @@ if len(b) != len(a):
         done
     fi
 
-    # Nemo right-click actions: "Compress…" / "Extract Here" / "Extract To…" via
-    # engrampa, "Set as Wallpaper" (+ its script, run from the same folder).
-    # Shipped in the repo, copied to the user's Nemo actions dir (Nemo loads
-    # *.nemo_action). packaging/ewe-setup does the same for pacman installs.
-    if [ -d "$DOTREPO/system/nemo-actions" ] && command -v nemo >/dev/null 2>&1; then
-        run mkdir -p "$HOME/.local/share/nemo/actions"
-        run sh -c "cp -f '$DOTREPO/system/nemo-actions/'*.nemo_action '$DOTREPO/system/nemo-actions/'*.sh '$HOME/.local/share/nemo/actions/' 2>/dev/null || true"
-    fi
-
-    # Nemo: bare window — no sidebar, menubar, toolbar, or status bar; just the
-    # folder contents (the window is already titlebar-less under Hyprland).
-    # Seeded ONCE (stamp): these are the very keys Nemo rewrites when the user
-    # toggles the UI back on (F9 = sidebar, Alt = menubar), so re-applying every
-    # run would keep reverting the user's own choice. gsettings needs a session
-    # DBus — best-effort here; autostart.sh runs the identical seed at login to
-    # cover an install done from a bare TTY.
-    local nemo_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/nemo-chrome.seeded"
-    if command -v gsettings >/dev/null 2>&1 && command -v nemo >/dev/null 2>&1 && [ ! -e "$nemo_stamp" ]; then
-        if run gsettings set org.nemo.window-state start-with-sidebar false 2>/dev/null; then
-            run gsettings set org.nemo.window-state start-with-menu-bar false 2>/dev/null || true
-            run gsettings set org.nemo.window-state start-with-toolbar false 2>/dev/null || true
-            run gsettings set org.nemo.window-state start-with-status-bar false 2>/dev/null || true
-            if [ "${DRY_RUN:-0}" != "1" ]; then mkdir -p "${nemo_stamp%/*}"; touch "$nemo_stamp"; fi
-            ok "nemo set to bare-window mode (pure folder view; F9 brings the sidebar back)"
-        else
-            info "gsettings has no session bus here — nemo bare-window seed will run at first login instead."
-        fi
-    fi
-
     # Nemo "Open in Terminal" now comes from the dconf SYSTEM db that phase 30
     # installs (system/dconf/ewe.d/10-terminal), because a `gsettings set` here
     # only ever helped a machine that reached this phase — and one that had
@@ -249,43 +221,6 @@ if len(b) != len(a):
                 ;;
         esac
         unset _term_now
-    fi
-
-    # RFC-006: the Nextcloud DESKTOP CLIENT is not part of ewe. We depend on
-    # the package only for `nextcloudcmd`, the headless engine ewe-sync drives,
-    # so the package cannot simply be dropped — nextcloudcmd goes with it.
-    #
-    # Hiding the launcher entry (system/applications/) was not enough: the
-    # package also ships a D-Bus activation file, so ANY caller that pokes
-    # com.nextcloudgmbh.Nextcloud makes systemd start `/usr/bin/nextcloud
-    # --background` — a second tray icon, account wizard and sync engine,
-    # competing with ewe-sync over the same folders. A user-level activation
-    # file wins over /usr/share, so point it at true; and mask the user unit
-    # so nothing can enable it later either.
-    if [ -e /usr/share/dbus-1/services/com.nextcloudgmbh.Nextcloud.service ]; then
-        run mkdir -p "$HOME/.local/share/dbus-1/services"
-        run sh -c "printf '%s\n' \
-'[D-BUS Service]' \
-'# ewe: neutralises nextcloud-client D-Bus activation. The package stays for' \
-'# nextcloudcmd (the engine ewe-sync drives); its GUI is not part of ewe.' \
-'Name=com.nextcloudgmbh.Nextcloud' \
-'Exec=/bin/true' \
-> '$HOME/.local/share/dbus-1/services/com.nextcloudgmbh.Nextcloud.service'"
-        # `systemctl --user mask` needs a running user manager, which the
-        # installer (and a first boot's early phases) does not have — on such
-        # machines the unit stayed merely "disabled; preset: enabled" and a
-        # later preset run started the client. The mask IS a symlink to
-        # /dev/null in the user unit dir; make it by hand, unconditionally.
-        run mkdir -p "$HOME/.config/systemd/user"
-        run ln -sfn /dev/null "$HOME/.config/systemd/user/com.nextcloud.desktopclient.nextcloud.service"
-        run systemctl --user daemon-reload 2>/dev/null || true
-        # the client's own "launch on system startup" entry (it writes one the
-        # first time it runs): hide it from any XDG-autostart runner too
-        run mkdir -p "$HOME/.config/autostart"
-        run sh -c "printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Nextcloud' 'Hidden=true' \
-'# ewe: the Nextcloud desktop client is not part of ewe (ewe-sync syncs)' \
-> '$HOME/.config/autostart/Nextcloud.desktop'"
-        ok "nextcloud desktop client neutralised (nextcloudcmd kept for Sync)"
     fi
 
     # (The Mocu cursor and Papirus, the icons' drawings, are installed system-wide

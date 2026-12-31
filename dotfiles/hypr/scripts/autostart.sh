@@ -113,21 +113,7 @@ if [ ! -e "$HOME/.config/hypr/generated/kb-per-window.disabled" ]; then
     run_once "kb-per-window.py" python3 "$HOME/.config/hypr/scripts/kb-per-window.py"
 fi
 
-# ── Nemo: bare-window seed (one-time; same keys as phase 60) — no sidebar/  ───
-# menubar/toolbar/statusbar, pure folder view. Stamp-guarded so the user's own
-# View toggles (F9 sidebar, Alt menubar) stick afterwards instead of being
-# reverted at every login.
-NEMO_STAMP="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/nemo-chrome.seeded"
-if command -v gsettings >/dev/null 2>&1 && command -v nemo >/dev/null 2>&1 && [ ! -e "$NEMO_STAMP" ]; then
-    if gsettings set org.nemo.window-state start-with-sidebar false 2>/dev/null; then
-        gsettings set org.nemo.window-state start-with-menu-bar false 2>/dev/null || true
-        gsettings set org.nemo.window-state start-with-toolbar false 2>/dev/null || true
-        gsettings set org.nemo.window-state start-with-status-bar false 2>/dev/null || true
-        mkdir -p "${NEMO_STAMP%/*}" && touch "$NEMO_STAMP"
-    fi
-fi
-
-# ── Same bare-window treatment for the rest of the built-ins (one-time). ──────
+# ── Bare windows for the small GTK apps (one-time). ───────────────────────────
 # Engrampa exposes toolbar/statusbar via gsettings; galculator keeps its own
 # conf file (which it rewrites on exit — hence seed-once, never a symlink).
 CHROME_STAMP="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/app-chrome.seeded"
@@ -190,6 +176,13 @@ fi
     # user startup applications: a plain JSON list the Settings pane owns;
     # disabled entries are kept but skipped
     SAPPS="$HOME/.config/quickshell/startup-apps.json"
+    # written again first: an entry another computer added is off here until
+    # you allow it, unless it just starts an app that is installed by now
+    # (ewe-conf held)
+    for _c in "$(command -v ewe-conf 2>/dev/null)" "$HOME/.config/quickshell/../../bin/ewe-conf" \
+              "$HOME/.local/share/ewe/bin/ewe-conf"; do
+        [ -x "$_c" ] && { "$_c" apply --only apps --no-hooks >/dev/null 2>&1; break; }
+    done
     if [ -r "$SAPPS" ] && command -v jq >/dev/null 2>&1; then
         jq -r '.apps[] | select(.enabled != false) | .exec' "$SAPPS" 2>/dev/null | while IFS= read -r cmd; do
             [ -n "$cmd" ] && sh -c "$cmd" >/dev/null 2>&1 &
@@ -216,5 +209,9 @@ fi
 # user's first click feels like their second (details + cost model in the
 # script). Battery-aware; page cache only — no steady-state RSS cost.
 run_once "warmup.sh" "$HOME/.config/hypr/scripts/warmup.sh"
+
+# ── What an older ewe installed and nothing uses now: offered once, when the
+# session is quiet (bin/ewe-tidy; it removes nothing without a yes) ──────────
+command -v ewe-tidy >/dev/null 2>&1 && ( sleep 120; ewe-tidy offer ) >/dev/null 2>&1 &
 
 exit 0

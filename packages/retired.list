@@ -1,0 +1,34 @@
+# retired.list — packages ewe used to bring and does not use any more, with what
+# took over. Read by bin/ewe-tidy, which offers to remove the ones that are still
+# installed as a dependency and that nothing needs. Dropping a package from
+# common.list or aur.list: add it here, or it stays on every computer that has it.
+# `nvidia:` in front: only on a computer without an NVIDIA card.
+
+# 0.44: ewe's own apps
+nemo                      # Files
+nemo-fileroller           # Files
+engrampa                  # Files opens archives itself
+imv                       # Viewer
+zathura                   # Viewer
+zathura-pdf-mupdf         # Viewer
+zathura-pdf-poppler       # Viewer
+mpv-mpris                 # Player
+mpv-uosc-git              # Player
+ttf-jetbrains-mono-nerd   # Geist Mono
+qt5-wayland               # no Qt 5 app comes with ewe
+nvidia: nvidia-utils         # pacman picked NVIDIA's driver for "any Vulkan driver"
+nvidia: lib32-nvidia-utils   # the same, for 32-bit games
+
+# 0.54, 0.57: Web is the browser
+helium-browser-bin        # Web
+ewe-browser               # Web
+
+# the apps left WebKitGTK (libewe)
+webkit2gtk-4.1            # ewe's apps draw themselves now
+
+# final beta
+blueman                   # Settings → Bluetooth
+socat                     # nothing calls it
+gnome-themes-extra        # adw-gtk-theme
+ttf-ubuntu-font-family    # Geist
+neofetch                  # fastfetch

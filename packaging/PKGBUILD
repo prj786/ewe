@@ -140,7 +140,11 @@ package() {
     # typing in other languages (fcitx5, on demand — never a dependency):
     # Settings → Keyboard and mouse, the bar's layout indicator and Shaun
     install -Dm755 bin/ewe-ime "$pkgdir/usr/bin/ewe-ime"
-    # Files' "Open in Terminal" (the dconf default, system/dconf/ewe.d/10-terminal):
+    # "Show in folder" from any app opens Files (FileManager1 on D-Bus)
+    install -Dm755 bin/ewe-show-in-files "$pkgdir/usr/bin/ewe-show-in-files"
+    # what an older ewe left installed (packages/retired.list), offered once
+    install -Dm755 bin/ewe-tidy "$pkgdir/usr/bin/ewe-tidy"
+    # Nemo's "Open in Terminal", for whoever keeps it (system/dconf/ewe.d/10-terminal):
     # kitty on the workspace you are on, whatever a Window Rule says (0.43.1)
     install -Dm755 system/bin/ewe-terminal-here "$pkgdir/usr/bin/ewe-terminal-here"
     # the file picker's backend (RFC-011) — on PATH for `ewe-portal status`;

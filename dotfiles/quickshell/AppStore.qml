@@ -220,10 +220,12 @@ Scope {
 
         // ── the parts, in the type styles ──
         component TBody: Text {
+            textFormat: Text.PlainText
             color: Theme.textPrimary
             font.family: Theme.type.body.family; font.pixelSize: Theme.type.body.size; font.weight: Theme.type.body.weight
         }
         component TCaption: Text {
+            textFormat: Text.PlainText
             color: Theme.textMuted
             font.family: Theme.type.caption.family; font.pixelSize: Theme.type.caption.size; font.weight: Theme.type.caption.weight
         }
@@ -263,6 +265,7 @@ Scope {
                 border.color: Theme.focusRing; border.width: Theme.focusWidth
             }
             Text {
+                textFormat: Text.PlainText
                 id: btT
                 anchors.centerIn: parent
                 text: bt.label
@@ -358,6 +361,7 @@ Scope {
                     Item {
                         width: parent.width; height: Theme.lineHeightS
                         Text {
+                            textFormat: Text.PlainText
                             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - pctT.width - Theme.spaceS; elide: Text.ElideRight
                             text: (root.busyKind === "remove" ? "Removing " : "Installing ") + root.busyId + "…"
@@ -517,6 +521,7 @@ Scope {
                         Column {
                             width: parent.width; spacing: Theme.spaceXs
                             Text { width: parent.width; wrapMode: Text.WordWrap
+                                textFormat: Text.PlainText
                                 text: (root.pendKind === "remove" ? "Remove " : "Install ") + (root.pendId || "") + "?"
                                 color: Theme.textPrimary
                                 font.family: Theme.type.h3.family; font.pixelSize: Theme.type.h3.size; font.weight: Theme.type.h3.weight }

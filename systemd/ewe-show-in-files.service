@@ -1,0 +1,12 @@
+# "Show in folder" while Files is closed: started on demand by the session bus
+# (system/files/org.freedesktop.FileManager1.service), answers one request by
+# starting Files, and ends. bin/ewe-show-in-files says why it exists.
+[Unit]
+Description=Show in folder (starts Files)
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.FileManager1
+ExecStart=%h/.local/bin/ewe-show-in-files serve
+# without systemd-run Files is started from here; it must outlive the unit
+KillMode=process

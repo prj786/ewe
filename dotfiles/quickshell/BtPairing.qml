@@ -146,6 +146,7 @@ Scope {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width - Theme.icon2xl - parent.spacing
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.title()
@@ -176,6 +177,7 @@ Scope {
                             color: Theme.textSecondary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.devName
                             color: Theme.textPrimary
@@ -273,6 +275,7 @@ Scope {
                             color: Theme.danger
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: root.inputError
                             color: Theme.danger
                             font.family: Theme.type.caption.family
@@ -282,6 +285,7 @@ Scope {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     text: root.hint()
                     visible: text.length > 0

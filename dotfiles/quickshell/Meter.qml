@@ -44,6 +44,7 @@ Column {
                 color: Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: m.label; color: Theme.textSecondary
                 font.family: Theme.type.label.family
@@ -52,6 +53,7 @@ Column {
             }
         }
         Text {
+            textFormat: Text.PlainText
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             text: m.valueText !== "" ? m.valueText : Math.round(m.frac * 100) + "%"
             color: m.critical ? Theme.danger : Theme.textPrimary

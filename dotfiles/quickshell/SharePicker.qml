@@ -277,6 +277,7 @@ Scope {
                                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom
                                               margins: Theme.spaceS; bottomMargin: Theme.spaceS }
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width; elide: Text.ElideRight
                                         text: root.screenLabel(scard.modelData)
                                         color: Theme.textPrimary
@@ -285,6 +286,7 @@ Scope {
                                         font.weight: Theme.fontWeightSemibold
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width; elide: Text.ElideRight
                                         text: scard.modelData.name + " · " + scard.modelData.width + "×" + scard.modelData.height
                                         color: Theme.textMuted
@@ -360,6 +362,7 @@ Scope {
                                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom
                                                   margins: Theme.spaceS; bottomMargin: Theme.spaceS }
                                         Text {
+                                            textFormat: Text.PlainText
                                             width: parent.width; elide: Text.ElideRight
                                             text: wcard.modelData.title
                                             color: Theme.textPrimary
@@ -368,6 +371,7 @@ Scope {
                                             font.weight: Theme.fontWeightSemibold
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             width: parent.width; elide: Text.ElideRight
                                             text: wcard.modelData.cls
                                             color: Theme.textMuted

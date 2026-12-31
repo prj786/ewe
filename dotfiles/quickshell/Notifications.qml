@@ -104,7 +104,9 @@ Scope {
         id: server
         keepOnReload: false
         bodySupported: true
-        bodyMarkupSupported: true
+        // bodies are drawn as plain text, so say so: an app that is told "markup"
+        // escapes its text and "Q&A" arrives as "Q&amp;A"
+        bodyMarkupSupported: false
         // a phone's notification carries the sender as its title and the phone
         // app's name apart (kdeconnectd checks for this hint), and a reply is
         // typed in the card, never in KDE Connect's own dialog
@@ -301,6 +303,7 @@ Scope {
                                         }
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: groupItem.modelData.name || "Notification"
                                         color: Theme.textSecondary
@@ -372,6 +375,7 @@ Scope {
                                             color: Theme.danger
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             width: parent.width - (groupItem.critical ? Theme.iconMd + parent.spacing : 0)
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: groupItem.latest.summary || ""
@@ -462,6 +466,7 @@ Scope {
 
                     // "N more from App", below the stack
                     Text {
+                        textFormat: Text.PlainText
                         id: more
                         visible: groupItem.count > 1
                         anchors.top: card.bottom; anchors.topMargin: Theme.spaceS + Theme.spaceXs

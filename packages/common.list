@@ -1,4 +1,5 @@
 # common.list — official-repo (pacman) packages, real Arch names, one per line.
+# Dropping one: move its name to retired.list, or it stays on every computer.
 # AUR packages live in aur.list. GPU/Vulkan drivers are installed per-vendor by
 # phase 40, not here. Comments (#) and blank lines are ignored.
 
@@ -85,7 +86,6 @@ gst-plugins-bad         # fdkaacenc / faac — the AAC encoders Cast to TV needs
                         # Pulled in transitively on most desktops; an ISO cannot rely on "most".
 bluez
 bluez-utils
-blueman
 power-profiles-daemon
 upower                  # battery/AC state for the bar, control centre and display re-asserts
 fwupd                   # firmware/BIOS updates from Linux (LVFS) — stale vendor BIOS is the
@@ -125,7 +125,7 @@ fastfetch                # the neofetch replacement (neofetch is gone from the r
 #    (2026-11-19). mpv itself stays installed: mpvpaper (aur.list) links libmpv.
 #    Defaults stay the standard way: ONE ~/.config/mimeapps.list, read natively
 #    by GIO (packaging/ewe-setup, phase 60). ─────────────────────────────────────
-# Codecs. Player and Viewer play through WebKitGTK → GStreamer: base +
+# Codecs. Player and Viewer play through GStreamer: base +
 # good (containers, VP8/9, FLAC, Opus…), bad (AV1, HEVC via libde265, DTS, AAC),
 # ugly (MPEG-2, AC-3, MP3 encoders), libav (FFmpeg — WMV/WMA, DivX/Xvid, ALAC,
 # APE, and everything else; without it a lot of real-world video says "no
@@ -137,7 +137,7 @@ gst-libav
 ffmpeg                  # ffprobe/ffmpeg: video thumbnails, stream info, the screenshot of a frame
 libdvdcss               # reads encrypted (CSS) DVDs — gst-plugins-ugly's dvdread opens the disc, this
                         # unlocks it; without it a bought film DVD shows nothing (50 KB)
-webp-pixbuf-loader      # WebP in GTK3 apps (blueman, pavucontrol's dialogs, file pickers' previews…):
+webp-pixbuf-loader      # WebP in GTK3 apps (pavucontrol's dialogs, file pickers' previews…):
                         # gdk-pixbuf has no WebP loader of its own, so those apps showed a broken image
 guvcview                # camera app (photos + video) — tiny traditional GTK,
                         # the cheese-shaped hole in the default set
@@ -183,11 +183,9 @@ brightnessctl
 playerctl
 libnotify                # notify-send — used by the low-battery watcher (Battery.qml)
 jq
-socat
 
 # ── theming (GTK primary) + fonts ────────────────────────────────────────────
 adw-gtk-theme
-gnome-themes-extra
 papirus-icon-theme       # the icons' drawings — ewe-icons paints them in the scheme's colours (0.58)
 # GTK is the primary toolkit now, so theming flows through adw-gtk3 + gsettings.
 # qt6ct just gives a dark Fusion palette to any stray Qt app you install (the shell
@@ -210,15 +208,13 @@ ttf-nerd-fonts-symbols-mono  # Nerd glyphs for the prompt, now that kitty sets G
 # variable fonts ship in dotfiles/quickshell/fonts/geist/ and dotfiles/fontconfig
 # adds that folder to the font path.
 sound-theme-freedesktop  # event chimes (notifications, volume, shutter) — Globals.playSound
-ttf-ubuntu-font-family  # the pre-2026-09 DE face; kept installed for now so documents
-                        # and configs that still name Ubuntu keep rendering
 
 # ── spell checking ───────────────────────────────────────────────────────────
-# enchant (already pulled in by WebKitGTK) finds hunspell dictionaries in
-# /usr/share/hunspell; with none installed nothing could check spelling. US
+# Web and LibreOffice find hunspell dictionaries in /usr/share/hunspell;
+# with none installed nothing could check spelling. US
 # English ships everywhere; other languages are installed ON DEMAND from
 # Settings → Language → Spell checking (hunspell-de, -ru, -fr…), never here.
-hunspell                # the spell-check engine enchant and LibreOffice use
+hunspell                # the spell-check engine
 hunspell-en_us          # US English dictionary — the fallback every machine has
 
 # ── version control (always) ─────────────────────────────────────────────────

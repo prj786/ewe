@@ -148,11 +148,13 @@ Scope {
                 required property var modelData
                 spacing: Theme.spaceS
                 Text {
+                    textFormat: Text.PlainText
                     text: (modelData && !modelData.separator) ? (modelData.header !== undefined ? String(modelData.header) : String(modelData.label || "")) : ""
                     font.family: Theme.type.body.family
                     font.pixelSize: Theme.type.body.size
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: text !== ""
                     text: (modelData && (modelData.shortcut || modelData.note)) ? String(modelData.shortcut || modelData.note) : ""
                     font.family: Theme.type.caption.family
@@ -187,6 +189,7 @@ Scope {
         }
         // group header: the overline style
         Text {
+            textFormat: Text.PlainText
             visible: row.head
             anchors.left: parent.left; anchors.leftMargin: Theme.spaceS
             anchors.right: parent.right; anchors.rightMargin: Theme.spaceS
@@ -224,6 +227,7 @@ Scope {
                      : row.hi ? Theme.textPrimary : Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.leftMargin: Theme.spaceS + ((row.list !== null && row.list.lead) ? Theme.iconMd + Theme.spaceS : 0)
                 anchors.right: parent.right

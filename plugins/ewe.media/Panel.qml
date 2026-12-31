@@ -182,6 +182,7 @@ Scope {
                         // (the playing source — "Spotify", "mpv" — is the
                         //  head's subtitle)
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             text: box.pl ? (box.pl.trackTitle || "—") : ""
                             color: Theme.textPrimary
@@ -191,6 +192,7 @@ Scope {
                             elide: Text.ElideRight
                         }
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width; visible: text !== ""
                             text: box.pl ? (box.pl.trackArtist || "") : ""
                             color: Theme.textSecondary

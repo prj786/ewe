@@ -268,6 +268,7 @@ Column {
                                 color: modelData.active ? Theme.accentText : Theme.textSecondary
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.left: sig.right; anchors.leftMargin: Theme.spaceS
                                 anchors.right: tail.left; anchors.rightMargin: Theme.spaceS
                                 anchors.verticalCenter: parent.verticalCenter
@@ -389,6 +390,7 @@ Column {
             color: Theme.danger
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width - Theme.iconSm - parent.spacing
             wrapMode: Text.Wrap
             text: root.lastError; color: Theme.danger

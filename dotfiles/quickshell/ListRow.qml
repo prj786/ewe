@@ -92,6 +92,7 @@ Item {
         anchors.right: trail.left; anchors.rightMargin: Theme.spaceS
         anchors.verticalCenter: parent.verticalCenter
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: row.label
             color: row.disabled ? Theme.textDisabled : Theme.textPrimary
@@ -101,6 +102,7 @@ Item {
             elide: Text.ElideRight
         }
         Text {
+            textFormat: Text.PlainText
             visible: row.desc !== ""
             width: parent.width
             text: row.desc
@@ -124,6 +126,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spaceS
         Text {
+            textFormat: Text.PlainText
             visible: row.kind !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: row.kind

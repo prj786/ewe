@@ -5,7 +5,7 @@
 # files. rclone mounts Drive at ~/Google Drive using the SAME identity the
 # broker holds — the refresh token from the keyring and the same OAuth
 # client — so there is no second consent system (and no GNOME Online
-# Accounts). Nemo sees a plain folder; a GTK bookmark puts it in the
+# Accounts). Files sees a plain folder; a GTK bookmark puts it in the
 # sidebar. Shared-with-you files live under "Shared with me" inside it.
 #
 #   ewe-drive setup      one-time: consent (adds the Drive scope), write the
@@ -128,7 +128,7 @@ sync_conf() {
     [ -n "$rt" ] && [ -n "${cid:-}" ] || return 1
     # the same client and token: leave rclone's own refreshed access token be
     if grep -qF "client_id = $cid" "$CONF" 2>/dev/null \
-       && grep -qF "\"refresh_token\":\"$rt\"" "$CONF" 2>/dev/null; then
+       && printf '"refresh_token":"%s"\n' "$rt" | grep -qFf - "$CONF" 2>/dev/null; then   # (a pattern on stdin: arguments are public)
         return 0
     fi
     write_conf "$rt" "$cid" "${csec:-}"
@@ -221,7 +221,7 @@ setup)
     [ -n "${cid:-}" ] || die "no OAuth client configured"
     write_conf "$rt" "$cid" "${csec:-}"
     say "remote written"
-    # 3 · folder + Nemo sidebar bookmark (idempotent)
+    # 3 · folder + sidebar bookmark (idempotent)
     mkdir -p "$MOUNT"
     mkdir -p "$(dirname "$BOOKMARKS")"
     grep -q "Google%20Drive" "$BOOKMARKS" 2>/dev/null \

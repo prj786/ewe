@@ -1,4 +1,5 @@
-# ewe system defaults for Files (Nemo) and the archive manager (Engrampa).
+# ewe system defaults for Nemo and Engrampa, for whoever keeps them (Files
+# replaced both in 0.44).
 # Same system db as 10-terminal: below any choice the user makes, above the
 # schema defaults (0.43 — the Ubuntu-parity pass).
 

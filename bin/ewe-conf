@@ -28,6 +28,9 @@ artifact of `ewe-conf apply`.
                                       account holds a file (remote-exists): pull, push
                                       --force, or --join to merge the two
     ewe-conf sync-status              the remote copy + this machine's sync record
+    ewe-conf held                     commands another computer put in the file
+                                      (startup apps, shortcuts): off here until allowed
+    ewe-conf allow <command>|--all    … allow them on this computer
 
 Python stdlib only: tomllib reads, the constrained emitter below writes (our
 schema is tables, arrays, scalars — nothing exotic). Writes are atomic
@@ -36,7 +39,10 @@ honest. Phase 1 scope: the JSON-state domains; lua/conf generators join in
 RFC Phase 4.
 """
 import fcntl
+import functools
+import glob
 import json
+import math
 import os
 import re
 import shutil
@@ -458,6 +464,7 @@ THEME_MAP = [  # ewe.conf key ↔ user-theme.json key (with defaults)
 
 def do_import():
     doc = load()
+    before = json.loads(json.dumps(doc, default=str))
     ut = _rj("user-theme.json", {})
     for ck, jk, dflt in THEME_MAP:
         node, last = dig(doc, ck, create=True)
@@ -539,6 +546,14 @@ def do_import():
     else:
         sysd.setdefault("development", False)
     doc.setdefault("sync", {}).setdefault("enabled", False)
+    # the runtime files show what is held as off, or not at all: the document
+    # keeps it, and what this computer runs by itself is its own
+    _startup_answers(before, doc)
+    waiting = _held(before, "keybinds")
+    if waiting:
+        node, last = dig(doc, RUNS["keybinds"], create=True)
+        node[last] = _records(node.get(last)) + [r for r in waiting if r not in _records(node.get(last))]
+    _allow_written_here(before, doc)
     save(doc)
     return doc
 
@@ -639,9 +654,233 @@ def effective_accent(doc):
     return acc
 
 
+# ── commands that arrive from the account (2026-12-31) ───────────────────────
+#
+# ewe.conf syncs, and two of its lists are commands: apps.startup runs at every
+# sign-in, desktop.keybinds on a key. Whoever can write the account's copy — a
+# stolen app password, a broken-into server, another computer — could run
+# anything here, unasked. So a command that was not written on THIS computer is
+# HELD: it stays in the document (the computer it came from keeps it), it is off
+# here, and it runs once somebody turns it on here: Settings → Startup, the
+# notification, or `ewe-conf allow`. Not held: what was in the file before this
+# existed, and the plain start of an app installed here (its own launcher
+# entry), so "Bring everything back" brings the apps back too.
+ALLOWED = os.path.join(STATE_DIR, "commands-allowed.json")
+RUNS = {"startup": "apps.startup", "keybinds": "desktop.keybinds"}
+
+
+def _records(v):
+    return [r for r in v if isinstance(r, dict)] if isinstance(v, list) else []
+
+
+def _table(v):
+    return v if isinstance(v, dict) else {}
+
+
+def _cmd_id(kind, r):
+    exe = r.get("exec")
+    if not isinstance(exe, str) or not exe.strip():
+        return ""
+    return exe.strip() if kind == "startup" else "%s\t%s" % (str(r.get("combo", "")).strip(), exe.strip())
+
+
+def _cmd_records(doc, kind):
+    node, last = dig(doc, RUNS[kind])
+    return _records(node.get(last)) if isinstance(node, dict) else []
+
+
+def _cmd_ids(doc, kind):
+    """the commands that would run: a startup entry that is off runs nothing,
+    so switching it on is a decision of its own"""
+    return {_cmd_id(kind, r) for r in _cmd_records(doc, kind)
+            if not (kind == "startup" and r.get("enabled") is False)} - {""}
+
+
+def _allowed():
+    """{kind: ids, "told": ids}, or None when nothing was ever recorded here.
+    A file that cannot be read allows nothing."""
+    try:
+        with open(ALLOWED) as f:
+            j = _table(json.load(f))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        j = {}
+    return {k: {str(x) for x in j[k]} if isinstance(j.get(k), list) else set() for k in (*RUNS, "told")}
+
+
+def _allowed_write(al):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=STATE_DIR, prefix=".commands-allowed.")   # 0600
+    with os.fdopen(fd, "w") as f:
+        json.dump({k: sorted(v) for k, v in al.items()}, f, indent=1)
+        f.write("\n")
+    os.replace(tmp, ALLOWED)
+
+
+def _allow_written_here(old, new):
+    """a write made on this computer: the commands it added are allowed"""
+    al = _allowed()
+    if al is None:
+        al, old = {k: set() for k in (*RUNS, "told")}, {}
+    elif all(_cmd_ids(new, k) <= _cmd_ids(old, k) for k in RUNS):
+        return
+    for k in RUNS:
+        al[k] |= _cmd_ids(new, k) - _cmd_ids(old, k)
+    _allowed_write(al)
+
+
+def _allow_what_is_here(doc):
+    """once per computer, before anything from the account lands in the file"""
+    if _allowed() is None:
+        _allow_written_here({}, doc)
+
+
+def _plain_command(s):
+    """a launcher entry's Exec as Settings stores it: no %U, single spaces"""
+    return " ".join(re.sub(r"%[A-Za-z]", "", str(s)).split())
+
+
+@functools.lru_cache(maxsize=1)
+def _installed_commands():
+    data = [os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")]
+    data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    out = set()
+    for d in data:
+        for path in glob.glob(os.path.join(glob.escape(d), "applications", "*.desktop")) if d else []:
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    main_group = False
+                    for line in f:
+                        if line.startswith("["):
+                            main_group = line.strip() == "[Desktop Entry]"
+                        elif main_group and line.startswith("Exec="):
+                            out.add(_plain_command(line[5:]))
+            except OSError:
+                pass
+    return out - {""}
+
+
+def _held(doc, kind):
+    """the records of `kind` that wait for a yes on this computer"""
+    al = _allowed()
+    if al is None:
+        return []
+    ids = _cmd_ids(doc, kind) - al[kind]
+    return [r for r in _cmd_records(doc, kind) if _cmd_id(kind, r) in ids
+            and not (kind == "startup" and r.get("enabled") is False)
+            # a line break is two commands to a shell, never the plain start of one app
+            and (re.search(r"[\r\n]", r["exec"].strip())
+                 or _plain_command(r["exec"]) not in _installed_commands())]
+
+
+def _startup_here(doc):
+    """apps.startup as startup-apps.json shows it: what is held is off, and
+    marked `held` so that the page's answer can be told from its silence"""
+    held = _held(doc, "startup")
+    out = []
+    for r in _cmd_records(doc, "startup"):
+        waits = r in held
+        r = {k: v for k, v in r.items() if k != "held"}
+        out.append({**r, "enabled": False, "held": True} if waits else r)
+    return out
+
+
+def _startup_answers(old, new):
+    """a Settings page writes back the list it read from startup-apps.json. A
+    held entry switched on there is a yes; one still off is no answer, and the
+    document keeps what it said."""
+    node, last = dig(new, RUNS["startup"])
+    if not isinstance(node, dict) or not isinstance(node.get(last), list):
+        return
+    waits = {_cmd_id("startup", r): r for r in _held(old, "startup")}
+    out, yes = [], set()
+    for r in node[last]:
+        if isinstance(r, dict):
+            before = waits.get(_cmd_id("startup", r))
+            marked = "held" in r
+            r = {k: v for k, v in r.items() if k != "held"}
+            if before is not None:
+                if marked and r.get("enabled") is not False and "held" not in before:
+                    yes.add(_cmd_id("startup", r))
+                else:                      # still off, or the document's own list written back
+                    r = {k: v for k, v in before.items() if k != "held"}
+        out.append(r)
+    node[last] = out
+    al = _allowed()
+    if yes and al is not None:
+        al["startup"] |= yes
+        _allowed_write(al)
+
+
+def _held_list(doc):
+    return [{"kind": k, "name": str(r.get("name") or r.get("combo") or ""), "command": r["exec"].strip()}
+            for k in RUNS for r in _held(doc, k)]
+
+
+def _tell_held(doc):
+    """one notification per command that newly waits, from a process of its
+    own (it waits for the answer). EWE_CONF_NO_NOTIFY: tests."""
+    al = _allowed()
+    if al is None:
+        return
+    new = {"%s\t%s" % (k, _cmd_id(k, r)) for k in RUNS for r in _held(doc, k)} - al["told"]
+    if not new:
+        return
+    al["told"] |= new
+    _allowed_write(al)
+    if not os.environ.get("EWE_CONF_NO_NOTIFY") and shutil.which("notify-send"):
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "held", "--ask"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def allow(which=None):
+    """a yes from this computer: `which` is the command (None = all that wait)"""
+    with locked():
+        doc = load()
+        al = _allowed() or {k: set() for k in (*RUNS, "told")}
+        done = []
+        for k in RUNS:
+            for r in _held(doc, k):
+                if which is None or which in (r["exec"].strip(), _cmd_id(k, r)):
+                    al[k].add(_cmd_id(k, r))
+                    done.append({"kind": k, "command": r["exec"].strip()})
+        if done:
+            _allowed_write(al)
+            for k in {d["kind"] for d in done}:
+                do_apply(doc, only="apps" if k == "startup" else "keybinds")
+    return {"ok": True, "allowed": done}
+
+
+def ask_held():
+    held = _held_list(load())
+    note = ["notify-send", "--app-name=Sync", "--icon=ewe-sync"]
+    if len(held) > 3:
+        subprocess.run(note + ["%d commands came from another computer" % len(held),
+                               "They stay off here until you turn them on: Settings → Startup, "
+                               "or run ewe-conf held in a terminal."], timeout=30)
+        return {"ok": True, "asked": len(held)}
+    asked = []
+    for h in held:
+        title = ("Start “%s” when you sign in?" if h["kind"] == "startup" else "Use the shortcut %s here?") % h["name"]
+        asked.append((h, subprocess.Popen(
+            note + ["--action=allow=Allow", "--action=no=Keep off", title,
+                    "Another computer added it to your account. It runs: %s" % h["command"]],
+            stdout=subprocess.PIPE, text=True)))
+    for h, p in asked:
+        try:
+            if p.communicate(timeout=900)[0].strip() == "allow":
+                allow(h["command"])
+        except subprocess.TimeoutExpired:
+            p.kill()
+    return {"ok": True, "asked": len(held)}
+
+
 def do_apply(doc, only=None, hooks=True):
     def want(domain):
         return only is None or only == domain
+
+    _allow_what_is_here(doc)
 
     if want("theme"):
         ut = _rj("user-theme.json", {})
@@ -653,7 +892,7 @@ def do_apply(doc, only=None, hooks=True):
     if want("animations"):
         node, last = dig(doc, "desktop.animations.detail")
         detail = no_overshoot((node or {}).get(last) if node else None)
-        if detail:
+        if isinstance(detail, dict) and detail:
             _wj("animations.json", detail)
             node, last = dig(doc, "desktop.animations.speed")
             mult = (node or {}).get(last, 1) if node else 1
@@ -667,7 +906,7 @@ def do_apply(doc, only=None, hooks=True):
             _wj("pinned-apps.json", node[last])
         node, last = dig(doc, "apps.startup")
         if node and last in node:
-            _wj("startup-apps.json", {"apps": node[last]})
+            _wj("startup-apps.json", {"apps": _startup_here(doc)})
         node, last = dig(doc, "apps.places")
         if node and last in node:
             _wj("places.json", node[last])
@@ -725,16 +964,19 @@ def do_apply(doc, only=None, hooks=True):
         if node and last in node and isinstance(node[last], list):
             # trailing extra \n matches the shell's heredoc atomicWrite
             _wtext(os.path.join(HYPR_GEN, "keybinds.lua"),
-                   gen_keybinds_lua(node[last]) + "\n")
+                   gen_keybinds_lua([b for b in _records(node[last])
+                                     if b not in _held(doc, "keybinds")]) + "\n")
     if want("input"):
         node, last = dig(doc, "desktop.input")
         if node and last in node:
-            st = dict(node[last])
+            st = dict(_table(node[last]))
             devices = st.pop("devices", {}) or {}
             _wj("input-devices.json", devices)
             # trailing extra \n matches the shell's heredoc atomicWrite
             _wtext(os.path.join(HYPR_GEN, "input.lua"),
                    gen_input_lua(st, devices) + "\n")
+    if want("apps") or want("keybinds"):
+        _tell_held(doc)
     # typing in other languages: fcitx5's group follows the FIRST keyboard
     # layout, so a layout change re-applies it too (not a hook — Settings
     # writes desktop.input with --no-hooks and fcitx5 must still follow)
@@ -897,8 +1139,8 @@ def no_overshoot(detail):
     preset, keeping whether animations are on. Anything else is untouched."""
     if not isinstance(detail, dict):
         return detail
-    curves = [(detail.get("global") or {}).get("curve")]
-    curves += [(a or {}).get("curve") for a in (detail.get("anims") or {}).values() if isinstance(a, dict)]
+    curves = [_table(detail.get("global")).get("curve")]
+    curves += [a.get("curve") for a in _table(detail.get("anims")).values() if isinstance(a, dict)]
     if not any(c in RETIRED_CURVES for c in curves):
         return detail
     out = json.loads(json.dumps(ANIM_DEFAULT))
@@ -917,22 +1159,31 @@ def _bool_lua(b):
     return "true" if b else "false"
 
 
+# what the file may say in an animation: the document syncs, and this text is
+# Lua that Hyprland runs — a name that is not one of these is not written
+_CURVE_IDS = {c[0] for c in ANIM_CURVES} | {"default"}
+_STYLE_RE = re.compile(r"[A-Za-z]{1,20}( [A-Za-z0-9%]{1,10})?\Z")
+
+
 def _anim_leaf(leaf, a, mult):
     if not a.get("on"):
         return f'hl.animation({{ leaf = "{leaf}", enabled = false }})'
-    sp = max(0.1, a["ms"] / 100 / (mult if mult > 0 else 1))
+    sp = max(0.1, _num(a.get("ms"), 300) / 100 / (mult if mult > 0 else 1))
+    curve = a.get("curve")
+    curve = curve if isinstance(curve, str) and curve in _CURVE_IDS else "snap"
     s = f'hl.animation({{ leaf = "{leaf}", enabled = true, speed = {sp:.2f}'
-    kind = "spring" if a["curve"] in _SPRING else "bezier"
-    s += f', {kind} = "{a["curve"]}"'
+    kind = "spring" if curve in _SPRING else "bezier"
+    s += f', {kind} = "{curve}"'
     style = a.get("style") or ""
     if style == "popin":
-        style = f"popin {round(a.get('pct', 88))}%"
-    if style:
+        style = f"popin {round(_num(a.get('pct'), 88))}%"
+    if style and _STYLE_RE.match(str(style)):
         s += f', style = "{style}"'
     return s + " })"
 
 
 def gen_animations_lua(detail, mult):
+    mult = _num(mult, 1)
     lines = []
     for cid, pts, spring in ANIM_CURVES:
         if spring:
@@ -946,19 +1197,15 @@ def gen_animations_lua(detail, mult):
     on = bool(detail.get("enabled", True)) and mult > 0
     lines.append(f"hl.config({{ animations = {{ enabled = {_bool_lua(on)} }} }})")
     if on:
-        g = detail.get("global", {"ms": 300, "curve": "snap"})
-        lines.append(_anim_leaf("global", {"on": True, "ms": g["ms"], "curve": g["curve"]}, mult))
+        g = _table(detail.get("global"))
+        lines.append(_anim_leaf("global", {"on": True, "ms": g.get("ms", 300), "curve": g.get("curve", "snap")}, mult))
         for leaf in ANIM_LEAVES:
-            a = detail.get("anims", {}).get(leaf)
+            a = _table(_table(detail.get("anims")).get(leaf))
             if a:
                 lines.append(_anim_leaf(leaf, a, mult))
     return ("-- AUTO-GENERATED by Settings → Animations (ewe-settings). Do not edit by hand.\n"
             "-- Sourced after user.lua, so these win over the fallback speed-multiplier block.\n"
             + "\n".join(lines) + "\n")
-
-
-def _lua_esc(s):
-    return str(s).replace("\\", "\\\\").replace('"', '\\"')
 
 
 def _regex_esc(s):
@@ -1026,15 +1273,21 @@ def _wallpapers_here(w):
 
 
 def gen_wallpapers_conf(w):
+    w = _table(w)
+    outputs = _table(w.get("outputs"))
+
+    def line(k, v):                       # one line per setting, whatever `v` holds
+        return "".join(c for c in f"{k}={v}" if ord(c) >= 32 and ord(c) != 127) + "\n"
+
     s = "# AUTO-GENERATED by Settings → Wallpaper. Do not edit by hand.\n"
-    s += f"mode={w.get('mode', 'fill')}\n"
-    s += f"mute={1 if w.get('mute', True) else 0}\n"
+    s += line("mode", w.get("mode", "fill"))
+    s += line("mute", 1 if w.get("mute", True) else 0)
     if w.get("backend"):
-        s += f"backend={w['backend']}\n"
+        s += line("backend", w["backend"])
     if w.get("default"):
-        s += f"*={w['default']}\n"
-    for out in sorted(w.get("outputs") or {}):
-        s += f"{out}={w['outputs'][out]}\n"
+        s += line("*", w["default"])
+    for out in sorted(outputs):
+        s += line(out, outputs[out])
     return s
 
 
@@ -1054,14 +1307,29 @@ INPUT_DEFAULTS = {
 
 
 def _lua_esc(s):
-    return str(s).replace("\\", "\\\\").replace('"', '\\"')
+    """inside a Lua "string": a line break would end it, and with it the file"""
+    s = str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return "".join(c for c in s if ord(c) >= 32 and ord(c) != 127)
+
+
+def _num(v, default):
+    """a number, whatever arrived: "6" is one too, anything else the default"""
+    if isinstance(v, str) and re.match(r"-?[0-9]{1,9}(\.[0-9]{1,9})?\Z", v.strip()):
+        v = float(v) if "." in v else int(v)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        return default
+    return v
 
 
 def _lua_bool(b):
     return "true" if b else "false"
 
 
-def _lua_num(v):
+def _lua_num(v, default):
+    """a number in generated Lua — never the text that stood in the file: the
+    document comes from the account, and Hyprland RUNS these files (a string
+    gaps_in was code on every signed-in computer, 2026-12-31)"""
+    v = _num(v, default)
     # match JS ToString: 1.0 prints as 1, 0.5 as 0.5
     if isinstance(v, float) and v.is_integer():
         return str(int(v))
@@ -1069,26 +1337,27 @@ def _lua_num(v):
 
 
 def gen_input_lua(inp, devices):
-    p = {**INPUT_DEFAULTS, **inp}
+    p = {**INPUT_DEFAULTS, **_table(inp)}
     line = ('hl.config({ input = { kb_layout = "%s", kb_variant = "%s", kb_options = "%s"'
             % (_lua_esc(p["kb_layout"]), _lua_esc(p["kb_variant"]), _lua_esc(p["kb_options"])))
-    line += ", repeat_rate = %s, repeat_delay = %s" % (_lua_num(p["repeat_rate"]), _lua_num(p["repeat_delay"]))
+    line += ", repeat_rate = %s, repeat_delay = %s" % (_lua_num(p["repeat_rate"], 25), _lua_num(p["repeat_delay"], 600))
     line += ", numlock_by_default = " + _lua_bool(p["numlock_by_default"])
-    line += ", sensitivity = " + _lua_num(p["sensitivity"])
+    line += ", sensitivity = " + _lua_num(p["sensitivity"], 0)
     if p.get("accel_profile", "") != "":
         line += ', accel_profile = "%s"' % _lua_esc(p["accel_profile"])
     line += ", natural_scroll = %s, left_handed = %s" % (_lua_bool(p["natural_scroll"]), _lua_bool(p["left_handed"]))
-    line += ", scroll_factor = " + _lua_num(p["scroll_factor"])
+    line += ", scroll_factor = " + _lua_num(p["scroll_factor"], 1)
     line += ", touchpad = { natural_scroll = %s, tap_to_click = %s" % (_lua_bool(p["tp_natural_scroll"]), _lua_bool(p["tp_tap"]))
     line += ", disable_while_typing = %s, clickfinger_behavior = %s" % (_lua_bool(p["tp_dwt"]), _lua_bool(p["tp_clickfinger"]))
-    line += ", scroll_factor = %s, middle_button_emulation = %s" % (_lua_num(p["tp_scroll_factor"]), _lua_bool(p["tp_mbe"]))
+    line += ", scroll_factor = %s, middle_button_emulation = %s" % (_lua_num(p["tp_scroll_factor"], 1), _lua_bool(p["tp_mbe"]))
     line += ", drag_lock = %s, tap_and_drag = %s } } })" % (_lua_bool(p["tp_drag_lock"]), _lua_bool(p["tp_tap_drag"]))
     out = "-- AUTO-GENERATED by Settings → Keyboard & Mouse. Do not edit by hand.\n" + line + "\n"
-    for name in sorted(devices or {}):
-        o = devices[name]
+    devices = _table(devices)
+    for name in sorted(devices):
+        o = _table(devices[name])
         L = 'hl.device({ name = "%s"' % _lua_esc(name)
         if "sensitivity" in o:
-            L += ", sensitivity = " + _lua_num(o["sensitivity"])
+            L += ", sensitivity = " + _lua_num(o["sensitivity"], 0)
         if "natural_scroll" in o:
             L += ", natural_scroll = " + _lua_bool(o["natural_scroll"])
         if "left_handed" in o:
@@ -1130,7 +1399,8 @@ def _anim_lua_lines(m):
 
 def _hex6(c):
     s = str(c).replace("#", "")
-    return s[2:] if len(s) == 8 else s
+    s = s[2:] if len(s) == 8 else s
+    return s if re.match(r"[0-9A-Fa-f]{6}\Z", s) else "eeb407"   # (this is Lua too)
 
 
 # desktop.theme.bar_opacity < 100: Glass. The bar, the dock and every panel,
@@ -1184,14 +1454,14 @@ def gen_user_lua(doc):
         node, last = dig(doc, key)
         return (node or {}).get(last, dflt) if node else dflt
 
-    lay = {**LAYOUT_DEFAULTS, **(gv("desktop.layout", {}) or {})}
+    lay = {**LAYOUT_DEFAULTS, **_table(gv("desktop.layout", {}))}
     s = "-- AUTO-GENERATED by the Quickshell Settings app. Do not edit by hand.\n"
     gen = "hl.config({ general = { gaps_in = %s, gaps_out = %s, border_size = %s" % (
-        _lua_num(lay["gaps_in"]), _lua_num(lay["gaps_out"]), _lua_num(lay["border_size"]))
+        tuple(_lua_num(lay[k], LAYOUT_DEFAULTS[k]) for k in ("gaps_in", "gaps_out", "border_size")))
     if gv("desktop.theme.tint_borders", True):
         gen += ', col = { active_border = "rgba(%sff)" }' % _hex6(effective_accent(doc))
     s += gen + " } })\n"
-    s += "hl.config({ decoration = { rounding = %s } })\n" % _lua_num(lay["rounding"])
+    s += "hl.config({ decoration = { rounding = %s } })\n" % _lua_num(lay["rounding"], LAYOUT_DEFAULTS["rounding"])
     # window layout (0.8): dwindle is hyprland.lua's default and emits nothing;
     # master, scrolling (Hyprland >= 0.55's PaperWM-style tape) and monocle
     # (>= 0.54: one window at a time, filling the screen; 0.36) override
@@ -1201,14 +1471,14 @@ def gen_user_lua(doc):
         s += 'hl.config({ general = { layout = "%s" } })\n' % mode
     if mode == "scrolling":
         s += ("hl.config({ scrolling = { column_width = %s, follow_focus = true, "
-              "fullscreen_on_one_column = true } })\n") % _lua_num(lay.get("column_width", 0.5))
+              "fullscreen_on_one_column = true } })\n") % _lua_num(lay.get("column_width"), 0.5)
     # app_blur (desktop.theme): every window at APP_OPACITY with blur behind
     # it, fullscreen opaque — one material for terminal, browser and the ewe
     # apps alike. Otherwise the old hair of unfocused translucency, if asked.
     app_blur = _on(gv("desktop.theme.app_blur", False))
     # Reduce transparency: no blur, every window solid, the bar solid.
     # Increase contrast makes Glass solid too (its blur is pointless then).
-    a11y = gv("desktop.accessibility", {}) or {}
+    a11y = _table(gv("desktop.accessibility", {}))
     reduce_t = _on(a11y.get("reduce_transparency", False))
     inc_c = _on(a11y.get("increase_contrast", False))
     if reduce_t:
@@ -1239,10 +1509,10 @@ def gen_user_lua(doc):
         s += BAR_BLUR_RULE_LUA
         if not app_blur:
             s += APP_NO_BLUR_LUA
-    speed = gv("desktop.animations.speed", 1)
+    speed = _num(gv("desktop.animations.speed", 1), 1)
     if abs(speed - 1) >= 0.001:
         s += "\n".join(_anim_lua_lines(speed)) + "\n"
-    tiling = gv("desktop.tiling", {}) or {}
+    tiling = _table(gv("desktop.tiling", {}))
     if not tiling.get("enabled", True):
         s += 'hl.window_rule({ name = "float-all", match = { class = ".*" }, float = true })\n'
     # workspaces.lua reads it lazily; separate (the default) writes nothing
@@ -1317,9 +1587,16 @@ SSH_NEVER_SYNC = {
     "host", "match", "include",                       # structure: a new block or file
     "proxycommand", "localcommand", "permitlocalcommand", "remotecommand",
     "knownhostscommand", "pkcs11provider", "securitykeyprovider",
+    # what would make another computer's host look like yours without a question,
+    # or lend it your keys (2026-12-31)
+    "stricthostkeychecking", "userknownhostsfile", "globalknownhostsfile",
+    "verifyhostkeydns", "checkhostip", "nohostauthenticationforlocalhost",
+    "updatehostkeys", "forwardagent", "forwardx11", "forwardx11trusted",
 }
-_SSH_HOST_RE = re.compile(r"^[A-Za-z0-9._@:\[\]-]{1,253}$")
-_SSH_KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
+# \Z, never $: $ also matches BEFORE a last line break, and "SendEnv\n" as an
+# option opened a line of its own in ~/.ssh/config (2026-12-31)
+_SSH_HOST_RE = re.compile(r"[A-Za-z0-9._@:\[\]-]{1,253}\Z")
+_SSH_KEY_RE = re.compile(r"[A-Za-z][A-Za-z0-9]{0,63}\Z")
 
 
 def _ssh_text_ok(v):
@@ -1416,6 +1693,9 @@ def _nmcli(args):
         return None
 
 
+_VPN_SECRET = re.compile(r"(password|passwd|secret|psk|passphrase|private-key-data|token)\Z", re.I)
+
+
 def _vpn_data_definition(data):
     """vpn.data as nmcli prints it ("k = v, k = v"), minus the *-flags entries:
     password-flags / ipsec-psk-flags say WHERE a secret is stored on THIS
@@ -1428,6 +1708,8 @@ def _vpn_data_definition(data):
         if not sep or not k.strip():
             continue
         if k.strip().endswith("-flags"):
+            continue
+        if _VPN_SECRET.search(k.strip()):       # an old L2TP profile keeps its shared key here
             continue
         keep.append("%s = %s" % (k.strip(), v.strip()))
     return ", ".join(keep)
@@ -1527,7 +1809,7 @@ def parse_keybinds_lua(text):
 
 
 def _lua_unesc(s):
-    return s.replace('\\"', '"').replace("\\\\", "\\")
+    return re.sub(r"\\(.)", lambda m: "\n" if m.group(1) == "n" else m.group(1), s)
 
 
 def parse_input_lua(text):
@@ -1857,6 +2139,22 @@ def _adopt_sync_identity(cfg):
         save(doc)
 
 
+def _same_server_opener():
+    """urlopen, but a redirect may change the path (or http to https), never
+    the server: the app password rides on every request (2026-12-31)"""
+    import urllib.parse
+    import urllib.request
+
+    class SameServer(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            a, b = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+            if a.hostname != b.hostname or not ((a.scheme, a.port) == (b.scheme, b.port)
+                                                or (a.scheme, b.scheme) == ("http", "https")):
+                return None
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+    return urllib.request.build_opener(SameServer)
+
+
 class _Nc:
     """one signed-in Nextcloud: the WebDAV folder + basic auth"""
     def __init__(self, base, auth):
@@ -1876,7 +2174,7 @@ class _Nc:
         h["Authorization"] = "Basic " + base64.b64encode(("%s:%s" % self.auth).encode()).decode()
         r = urllib.request.Request(self.url(name), method=method, data=body, headers=h)
         try:
-            with urllib.request.urlopen(r, timeout=timeout) as resp:
+            with _same_server_opener().open(r, timeout=timeout) as resp:
                 return resp.status, dict(resp.headers), resp.read()
         except urllib.error.HTTPError as e:
             return e.code, dict(e.headers), e.read()
@@ -1981,6 +2279,8 @@ def _nc_find(nc):
             meta = {}
     return {"id": props["etag"], "etag": props["etag"],
             "modifiedTime": meta.get("saved_at") or props["modified"],
+            # the server's own clock: `saved_at` is whatever the last writer said
+            "serverModified": props["modified"],
             "appProperties": {"machine": str(meta.get("machine", "")),
                               "machine_id": str(meta.get("machine_id", "")),
                               "schema": str(meta.get("schema", ""))},
@@ -2257,6 +2557,22 @@ def _is_this_machine(remote):
     return rid == _machine_id()
 
 
+def _pulled(raw, mine):
+    """the account's file as it lands here: byte for byte, but for Shaun's
+    server address, which stays this computer's own (LOCAL_ONLY says why; a
+    pull takes the whole file, so the merge's rule does not reach it)"""
+    doc = tomllib.loads(raw.decode())
+    shaun = _table(_table(_table(doc.get("plugins")).get("settings")).get("ewe.companion"))
+    own = _table(_table(_table(mine.get("plugins")).get("settings")).get("ewe.companion")).get("base_url")
+    if shaun.get("base_url") in (None, "", own):
+        return raw
+    if own is None:
+        del shaun["base_url"]
+    else:
+        shaun["base_url"] = own
+    return emit(doc).encode()
+
+
 def do_pull(out_path=None):
     cfg = sync_cfg()
     be, err = _backend(cfg)
@@ -2288,10 +2604,17 @@ def do_pull(out_path=None):
         if os.path.exists(CONF):
             backed_up = CONF + "." + _t.strftime("%Y%m%d-%H%M%S") + ".bak"
             shutil.copy2(CONF, backed_up)
-        _wbytes(CONF, raw)
+        try:
+            mine = load()
+        except (OSError, ValueError):
+            mine = {}
+        _allow_what_is_here(mine)
+        here = _pulled(raw, mine)
+        _wbytes(CONF, here)
         st = _sync_record(remote.get("id", ""), remote.get("modifiedTime", ""),
                           (remote.get("appProperties") or {}).get("machine", ""),
-                          provider=cfg["provider"], sha256=_sha(raw))
+                          provider=cfg["provider"], sha256=_sha(raw),
+                          **({} if here == raw else {"local_sha": _sha(here)}))
         _base_write(raw)
     return {"ok": True, "bytes": len(raw), "modified": remote.get("modifiedTime", ""),
             "provider": cfg["provider"], "machine": st["remote_machine"],
@@ -2333,6 +2656,9 @@ LOCAL_ONLY = {
     ("plugins", "sources"),
     ("plugins", "removed"),
     ("plugins", "widgets"),               # placed on this machine's screens
+    # where Shaun's questions and the API key go: an address from the account
+    # would send both to whoever wrote it there
+    ("plugins", "settings", "ewe.companion", "base_url"),
     ("remote",),                          # sharing THIS computer is this computer's choice (RFC-009)
 }
 _GONE = object()
@@ -2511,7 +2837,8 @@ def _sync_once(cfg, be, hooks, join=False):
     prefer = "theirs"
     if known and not own:
         try:
-            if os.path.getmtime(CONF) > _rfc3339_epoch(remote.get("modifiedTime", "")):
+            if os.path.getmtime(CONF) > _rfc3339_epoch(remote.get("serverModified")
+                                                       or remote.get("modifiedTime", "")):
                 prefer = "mine"
         except OSError:
             pass
@@ -2521,6 +2848,7 @@ def _sync_once(cfg, be, hooks, join=False):
         except OSError:
             cur = b""
         mine = tomllib.loads(cur.decode()) if cur else {"schema": SCHEMA}
+        _allow_what_is_here(mine)              # …and nothing that arrives now
         merged = _merge_shared(base, mine, theirs, prefer)
         changed = _changed_paths(mine, merged)
         backup = ""
@@ -2907,8 +3235,13 @@ def main(argv):
             return 1
         with locked():
             doc = load()
+            before = json.loads(json.dumps(doc, default=str))
+            _allow_what_is_here(before)
             node, last = dig(doc, argv[1], create=True)
             node[last] = val
+            if argv[1].split(".")[0] == "apps":
+                _startup_answers(before, doc)
+            _allow_written_here(before, doc)
             save(doc)
             do_apply(doc, only=_domain(argv[1]), hooks=hooks)
             maybe_auto_push(doc, hooks)
@@ -2958,6 +3291,14 @@ def main(argv):
             outp = argv[argv.index("--out") + 1]
         res = do_pull(outp)
         print(json.dumps(res if outp else _sync_log("pull", res)))
+    elif cmd == "held":
+        print(json.dumps(ask_held() if "--ask" in argv else {"ok": True, "held": _held_list(load())}))
+    elif cmd == "allow":
+        which = [a for a in argv[1:] if a != "--all"]
+        if not which and "--all" not in argv:
+            print(json.dumps({"ok": False, "error": "usage", "message": "ewe-conf allow <command> | --all"}))
+        else:
+            print(json.dumps(allow(which[0] if which else None)))
     elif cmd == "import":
         with locked():
             do_import()

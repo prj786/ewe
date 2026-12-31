@@ -538,6 +538,7 @@ Scope {
                                                                   - parent.spacing - enterKey.width - Theme.spaceS
                                     anchors.verticalCenter: parent.verticalCenter
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: row.modelData.name || ""
                                         width: Math.min(implicitWidth, parent.textW)
                                         horizontalAlignment: Text.AlignLeft
@@ -548,6 +549,7 @@ Scope {
                                         font.weight: Theme.fontWeightMedium
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: row.modelData.sub || ""
                                         visible: text.length > 0
                                         color: Theme.textMuted

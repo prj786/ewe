@@ -19,7 +19,7 @@ import Quickshell.Wayland
 //   icon       iconMd in textSecondary, or the status colour for success,
 //              warning and danger; a Spinner while something is in progress
 //   message    the body style in textPrimary, one line, sentence case —
-//              StyledText, so the thing itself can be named in <b>
+//              the thing itself can be named in <b> (the only markup)
 //   action     one, the body-strong style in accentText, controlLg tall on
 //              the radiusPrimary corner; hover surfaceHover, and the focus
 //              ring inside its edge
@@ -38,6 +38,13 @@ import Quickshell.Wayland
 //     qs ipc call toast action "Moved 3 windows" Undo "hyprctl dispatch …"
 Scope {
     id: root
+
+    // <b> is the one tag a toast has. The rest is shown as it was written: a
+    // file or a computer can be named "<img src=…>", which Qt would go and fetch.
+    function marked(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                        .replace(/&lt;(\/?)b&gt;/g, "<$1b>")
+    }
 
     property string message: ""
     property string icon: ""
@@ -185,7 +192,7 @@ Scope {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth,
                                     Theme.panelLg - Theme.spaceLg - actionBtn.width - closeBtn.width)
-                    text: root.message
+                    text: root.marked(root.message)
                     textFormat: Text.StyledText
                     color: Theme.textPrimary
                     font.family: Theme.type.body.family
@@ -208,6 +215,7 @@ Scope {
                     border.color: actionBtn.activeFocus ? Theme.focusRing : "transparent"
                     border.width: actionBtn.activeFocus ? Theme.focusWidth : 0
                     Text {
+                        textFormat: Text.PlainText
                         id: actionTxt
                         anchors.centerIn: parent
                         text: root.actionLabel

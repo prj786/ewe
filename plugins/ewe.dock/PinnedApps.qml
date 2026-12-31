@@ -204,6 +204,7 @@ Scope {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
                         text: parent.searching ? "No apps match “" + root.query.trim() + "”" : "No pinned apps yet"
                         color: Theme.textPrimary
@@ -285,6 +286,7 @@ Scope {
                                                 : Quickshell.iconPath(modelData.icon || "application-x-executable", "application-x-executable")   // a generic app icon when the entry names none
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: tile.width - 2 * Theme.spaceS
                                         horizontalAlignment: Text.AlignHCenter
                                         text: modelData.name || ""

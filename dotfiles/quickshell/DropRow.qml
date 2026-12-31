@@ -33,6 +33,7 @@ Column {
     Item {
         width: parent.width; height: Theme.controlMd
         Text {
+            textFormat: Text.PlainText
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             text: dr.label
             color: dr.dim ? Theme.textDisabled : Theme.textPrimary
@@ -56,6 +57,7 @@ Column {
             Keys.onReturnPressed: Globals.openDd = dr.open ? "" : dr.ddId
             Keys.onEscapePressed: Globals.openDd = ""
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left; anchors.leftMargin: Theme.spaceS
                 anchors.right: drChev.left; anchors.rightMargin: Theme.spaceXs
                 anchors.verticalCenter: parent.verticalCenter
@@ -105,6 +107,7 @@ Column {
                         color: drOMa.containsMouse ? Theme.surfaceHover : "transparent"
                         Behavior on color { ColorAnimation { duration: Theme.durFast; easing.type: Theme.easeFast } }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.left: parent.left; anchors.leftMargin: Theme.spaceS
                             anchors.right: parent.right; anchors.rightMargin: Theme.spaceS + Theme.iconMd
                             anchors.verticalCenter: parent.verticalCenter

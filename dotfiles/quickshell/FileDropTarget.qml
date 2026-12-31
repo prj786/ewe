@@ -95,6 +95,7 @@ Rectangle {
             bottomPadding: Theme.spaceXs
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: root.error !== "" ? root.error : root.hovering ? root.dragLabel : root.label
@@ -105,6 +106,7 @@ Rectangle {
             elide: Text.ElideRight
         }
         Text {
+            textFormat: Text.PlainText
             visible: root.hint !== ""
             width: parent.width
             horizontalAlignment: Text.AlignHCenter

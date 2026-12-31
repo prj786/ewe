@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""ewe-show-in-files — "Show in folder" from any app, while Files is closed.
+
+Apps ask for "show this file in its folder" on the session bus, by the name
+org.freedesktop.FileManager1. Files answers it while it is open. While it is
+closed the bus starts whoever left an activation file for the name — and the
+only one there was Nemo's, on every computer that had ewe before 0.44: the
+dock's Downloads opened a second, different "Files" (owner, 2026-12-31). On a
+computer without Nemo nobody answered, and the file was not selected.
+
+The bus starts this instead (system/files/, ewe-show-in-files.service, both
+deployed per user by lib/deploy.sh: a user's activation file wins over the
+system's). It takes the first request, gives the name back BEFORE it starts
+Files — Files asks for the name once, when it starts, and would go without it —
+and ends. From then on Files answers by itself.
+
+  ewe-show-in-files serve               what the unit runs
+  ewe-show-in-files argv METHOD URI…    what a request would run, as JSON
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from urllib.parse import unquote
+
+NAME = "org.freedesktop.FileManager1"
+PATH = "/org/freedesktop/FileManager1"
+XML = """<node><interface name="org.freedesktop.FileManager1">
+<method name="ShowFolders"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+<method name="ShowItems"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+<method name="ShowItemProperties"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+</interface></node>"""
+MOST = 200          # files in one request; an app that sends more gets the first ones
+IDLE_MS = 10000     # started and never asked: leave
+LAST_MS = 300       # calls that were already on their way
+
+
+def paths_of(uris):
+    """Local paths of file:// URIs, absolute, nothing else (as Files reads them)."""
+    out = []
+    for u in uris[:MOST]:
+        if not u.startswith("file://"):
+            continue
+        p = u[len("file://"):]
+        if p.startswith("localhost/"):
+            p = p[len("localhost"):]
+        p = unquote(p)
+        if p.startswith("/") and "\0" not in p:
+            out.append(p)
+    return out
+
+
+def other_manager():
+    """True when the person CHOSE another app for folders (their own line in
+    mimeapps.list, still installed): then the folder opens there. Not GIO's
+    "default", which without a choice is any app that says it opens folders."""
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    chosen, section = "", ""
+    try:
+        with open(os.path.join(config, "mimeapps.list"), encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("["):
+                    section = line
+                elif section == "[Default Applications]" and line.startswith("inode/directory="):
+                    chosen = line.split("=", 1)[1].split(";")[0].strip()
+                    break
+    except OSError:
+        return False
+    return (chosen not in ("", "ewe-files-app.desktop") and "/" not in chosen
+            and any(os.path.exists(os.path.join(d, "applications", chosen)) for d in (data, "/usr/share")))
+
+
+def argv_for(method, uris, other=False):
+    """The command for a request. Every path is absolute, so none can be read
+    as an option."""
+    paths = paths_of(uris)
+    if other and paths:
+        return ["xdg-open", paths[0] if method == "ShowFolders" else os.path.dirname(paths[0])]
+    if not paths:
+        return ["ewe-files-app"]
+    if method == "ShowFolders":
+        return ["ewe-files-app", "--folders"] + paths
+    # Files opens a folder it is told to select; its parent with the folder in
+    # it is not something its command line can say
+    argv = ["ewe-files-app", "--select=" + paths[0]] + paths[1:]
+    return argv + (["--properties"] if method == "ShowItemProperties" else [])
+
+
+def start(argv):
+    """Outside this unit: ending it must not end Files."""
+    run = shutil.which("systemd-run")
+    if run and subprocess.run(
+            [run, "--user", "--quiet", "--collect", "--slice=app.slice", "--"] + argv,
+            stdin=subprocess.DEVNULL).returncode == 0:
+        return
+    subprocess.Popen(argv, stdin=subprocess.DEVNULL, start_new_session=True)
+
+
+def serve():
+    from gi.repository import Gio, GLib
+    loop = GLib.MainLoop()
+    owner = [0]
+    iface = Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0]
+
+    def called(_conn, _sender, _path, _iface, method, params, invocation):
+        uris = params.unpack()[0]
+        invocation.return_value(None)
+        if owner[0]:
+            _conn.flush_sync(None)
+            Gio.bus_unown_name(owner[0])
+            owner[0] = 0
+            _conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                            "GetId", None, None, Gio.DBusCallFlags.NONE, 2000, None)   # the name IS free now
+            GLib.timeout_add(LAST_MS, loop.quit)
+        start(argv_for(method, uris, other_manager()))
+
+    def acquired(conn, _name):
+        conn.register_object(PATH, iface, called, None, None)
+
+    # somebody holds the name (Files opened a moment ago): nothing to do here
+    owner[0] = Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
+                                acquired, None, lambda *_: loop.quit())
+    GLib.timeout_add(IDLE_MS, loop.quit)
+    loop.run()
+
+
+def main(args):
+    if args[:1] == ["serve"]:
+        return serve()
+    if args[:1] == ["argv"] and len(args) > 1:
+        print(json.dumps({"ok": True, "argv": argv_for(args[1], args[2:])}))
+        return None
+    print(json.dumps({"ok": False, "error": "usage: ewe-show-in-files serve | argv METHOD URI…"}))
+    return None
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

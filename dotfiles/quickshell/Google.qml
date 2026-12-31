@@ -230,7 +230,7 @@ QtObject {
                         goo.sessionReady()
                         // one sign-in, files too: the fresh token carries the
                         // Drive scope, so finish the ~/Google Drive plumbing
-                        // (rclone remote + Nemo bookmark + mount) consent-free
+                        // (rclone remote + Files bookmark + mount) consent-free
                         Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/quickshell/../../bin/ewe-drive", "setup", "--have-scope"])
                     } else {
                         goo.errorCode = String(j.error || "")

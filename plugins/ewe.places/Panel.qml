@@ -149,8 +149,8 @@ Scope {
         var out = [
             { header: root.baseName(path) },
             { label: "Open", action: function () { root.activate(path, isDir); if (!isDir) root.close() } },
-            { label: "Open with…", action: function () { Quickshell.execDetached(["nemo", path]); root.close() } },
-            { label: "Show in Files", icon: Theme.icFolder, action: function () { Quickshell.execDetached(["nemo", isDir ? path : root.parentOf(path)]); root.close() } },
+            { label: "Open with…", action: function () { Quickshell.execDetached(["ewe-files-app", "--open-with=" + path]); root.close() } },
+            { label: "Show in Files", icon: Theme.icFolder, action: function () { Quickshell.execDetached(["ewe-files-app", isDir ? path : "--select=" + path]); root.close() } },
             { separator: true },
             { label: "Copy path", icon: Theme.icClipboard, action: function () { Quickshell.execDetached(["wl-copy", "--", path]); Shell.toast("Path copied") } }
         ]
@@ -397,6 +397,7 @@ Scope {
                         color: fr.rIsDir ? Theme.accentText : Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: fr.rName; color: Theme.textPrimary
                         font.family: Theme.type.body.family

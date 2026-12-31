@@ -60,6 +60,32 @@ PATH).
   `SSH_AUTH_SOCK=/home/<user>/.1password/agent.sock git push origin main`
 - **Commit/push only when asked.** Branch off if on the default branch otherwise.
 
+## What comes from the account is data, never code (decision 111)
+
+`ewe.conf` syncs, so whoever can write the account's copy writes yours. That must never be
+enough to run something here (`docs/SETTINGS-BACKEND.md` has the contract):
+- **Generators check, they do not trust.** In `bin/ewe-conf`: `_num`/`_lua_num` (finite),
+  `_hex6`, `_CURVE_IDS`, `_STYLE_RE`, `_lua_esc`, `_SSH_*`; the twins are
+  `libewe/crates/ewe-conf`, `HyprMon.qml` (`luaNum`, `luaMode`, `luaEsc`) and
+  ewe-settings' `settings-core`. Change one, change all, and add the hostile value to
+  `tests/ewe-conf-untrusted-test.sh`.
+- **Commands are held.** A start-up command or custom keybind another computer added is off
+  here until allowed (`ewe-conf held [--ask]`, `ewe-conf allow <command>|--all`, or its switch in
+  Settings → Startup apps). `startup-apps.json` marks it `held: true, enabled: false`; pages pass
+  the mark along untouched. Record: `~/.local/state/ewe/commands-allowed.json`, per computer.
+  Tests set `EWE_CONF_NO_NOTIFY=1`.
+- **`textFormat: Text.PlainText`** on every `Text` whose words ewe did not write (the
+  `Text*` components have it): QML's default reads HTML and fetches `<img>`.
+
+## One app per job (decision 112)
+
+`bin/ewe-show-in-files` answers `org.freedesktop.FileManager1` while Files is closed (else D-Bus
+starts Nemo where it is still installed). `system/applications/hidden.list` = launcher entries that
+only came along with a package. **Dropping a package from `packages/*.list`: add it to
+`packages/retired.list`**, or it stays on every computer that has it; `bin/ewe-tidy` (`list`,
+`review`, `offer`; JSON, exit 0) offers to remove those and never does it by itself. Tests:
+`tests/ewe-one-files-test.sh`, `tests/ewe-tidy-test.sh`.
+
 ## Commands
 
 Iterate on the Quickshell QML and Hyprland Lua **without installing**, via the
@@ -747,6 +773,13 @@ watched: reload it by hand. The nest has no cursor-theme.json until `ewe-cursor 
 is run against its sandbox (and `XCURSOR_PATH` names the themes): without it the
 effect is simply off. Test: `tests/ewe-cursor-test.sh`.
 
+**kitty, Zed and the prompt hold no colour of their own** (owner, 2026-12-31): `colorscheme.sh`
+writes all of kitty's colours and a whole Zed theme (`Ewe`) from the scheme's roles and palette;
+`flock.omp.json` names ANSI colours, `bat`/fzf/micro use the terminal's sixteen.
+`tests/ewe-theme-test.sh` fails on a colour that is not in the scheme. **Zed cannot read a
+woff2** (its text engine takes TTF and OTF): `dotfiles/quickshell/fonts/geist-ttf/` holds Geist
+for it, listed in `fontconfig/fonts.conf` and rejected there for everybody else.
+
 ### Key design decisions (don't relitigate)
 
 - **The QML shell's successor is ewe-shell (RFC-016, `docs/RFC-016-libewe-shell-plugins.md`)**
@@ -958,9 +991,10 @@ effect is simply off. Test: `tests/ewe-cursor-test.sh`.
   workspace of that display (`moveToNew`: last number in use + 1, lowest
   free once 10 is taken, a toast when all ten are in use). Hit-test the drop
   BEFORE flipping `dragActive` — the strip starts closing on it.
-- **One logo (2026-12-30):** the sheep of five tiled windows everywhere: the
-  windows are the desktop, the head is ewe and its own apps (it wears the accent),
-  the earring is plugins. In QML it is `EweMark { size: … }` (drawn, so it follows
+- **One logo (2026-12-30):** the sheep of five tiled windows everywhere. It is a
+  character and its parts are traits, never features (owner, 2026-12-31): the
+  windows are calm, the head has a mind of its own (it wears the accent), the
+  earring is open to more, the lines underneath have nothing to hide. In QML it is `EweMark { size: … }` (drawn, so it follows
   the scheme live), never an image tinted by an effect; one drawing for every size,
   no bold cut. It stands for the system: an app's header shows the app's own icon.
   Under ~40 real pixels the coloured head stops reading as a sheep; use one ink
