@@ -292,7 +292,7 @@ and unlocks it with your login password — but a machine carrying an older
 Google is an extra, not the account: Google **Calendar** in Calendar and the
 Control Center, **Google Drive** as `~/Google Drive`, and **Gmail** in Mail (and
 so in the Mail plugin). ewe ships **no Google client** — to use
-it, create your own OAuth client of type *Desktop app* (Gmail + Drive APIs)
+it, create your own OAuth client of type *Desktop app* (Calendar, Gmail and Drive APIs)
 and save it as `~/.config/ewe/oauth-client.json`
 ([GOOGLE-CLIENT.md](GOOGLE-CLIENT.md)); **Sync → Google** says whether
 the file parses and connects the account. A personal client needs no Google verification — the
