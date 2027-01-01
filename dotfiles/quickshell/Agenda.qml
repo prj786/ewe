@@ -227,12 +227,13 @@ QtObject {
         for (var k in ag._notified) if (ag._notified[k] < now - 7 * 86400000) { delete ag._notified[k]; dirty = true }
         if (dirty) HyprMon.atomicWrite(ag._notifWriter, ag.notifiedPath, JSON.stringify(ag._notified))
     }
-    // somebody else's text: the notification server reads markup, so escape it
-    function _plain(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+    // somebody else's text, as it is: Notifications.qml draws bodies as plain
+    // text and says so (bodyMarkupSupported: false) — escaped, "Q&A" would
+    // read "Q&amp;A"
     function _remind(ev, start, lead) {
-        var body = ag._plain((lead <= 0 ? "Now" : "In " + lead + " min") + " · " + Globals.formatTime(new Date(start), true)
+        var body = (lead <= 0 ? "Now" : "In " + lead + " min") + " · " + Globals.formatTime(new Date(start), true)
                  + (ev.location ? "\n" + ev.location : "")
-                 + (ev.video ? "\n" + ev.video : ""))
+                 + (ev.video ? "\n" + ev.video : "")
         if (ag.app !== 1) {
             Quickshell.execDetached(["notify-send", "-a", "Calendar", "-i", "x-office-calendar", "--", ev.summary, body])
             return

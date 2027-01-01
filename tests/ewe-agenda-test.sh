@@ -86,7 +86,7 @@ day = now.date() + dt.timedelta(days=1)
 print(json.dumps({"ok": True, "connected": True, "offline": mode == "offline", "fetched_at": 1798812000.0,
     "waiting": 0, "accounts": [], "events": [
     {"id": "nextcloud:work/a", "summary": "Design <b>review</b>", "start": start.isoformat(),
-     "end": (start + dt.timedelta(minutes=45)).isoformat(), "allDay": False, "location": "Room 2",
+     "end": (start + dt.timedelta(minutes=45)).isoformat(), "allDay": False, "location": "Room <2> & hall",
      "video": "", "color": "#0082c9", "calendar": "Work", "calendarId": "nextcloud:work",
      "source": "nextcloud", "reminders": [15]},
     {"id": "google:c", "summary": "Reminded before the update", "start": other.isoformat(),
@@ -160,7 +160,9 @@ echo ok > "$MODE"; ipc agenda refresh; until_is offline False
 # the reminder timer runs once a minute
 for _ in $(seq 150); do grep -q ' --open ' "$CALLS" && break; sleep 0.5; done
 check "the reminder fired once, and not for what the old shell reminded of" "[ \$(calls notify-send) = 1 ]"
-check "…escaped, with an Open action" "grep -q 'default=Open' '$CALLS' && grep -q 'Design <b>review</b>' '$CALLS' && grep -q 'Room 2' '$CALLS'"
+# Notifications.qml draws plain text (bodyMarkupSupported: false): escaping it
+# would show the entities
+check "…its words as they are, with an Open action" "grep -q 'default=Open' '$CALLS' && grep -q 'Design <b>review</b>' '$CALLS' && grep -q 'Room <2> & hall' '$CALLS'"
 check "a click opens the event" "grep -qx 'ewe-calendar --open nextcloud:work/a' '$CALLS'"
 check "remembered by id and by what it says" "grep -q 'nextcloud:work/a@' '$NOTIFIED' && grep -q '\"~[0-9]*~Design' '$NOTIFIED'"
 # the same reminder under another id (another source) stays quiet

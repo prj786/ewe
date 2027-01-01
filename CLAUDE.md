@@ -21,7 +21,7 @@ with an earring (2026-12-30; the line-art sheep in a circle before)). The logo's
 source is `design/system/assets/Logos/` (its README has the meaning of the parts,
 the colours and which file goes where); `system/branding/ewe-logo-{dark,light}.png`
 and `dotfiles/fastfetch/ewe-logo.png` are rendered from it. **Apps go by plain
-names** (Settings, Sync, Files, Player, Viewer, Web, Safe, Mail, Mobile, Komble;
+names** (Settings, Sync, Files, Player, Viewer, Web, Safe, Mail, Calendar, Mobile, Komble;
 no "ewe" in front, owner 2026-12-30); ids, binaries, packages and repos keep
 `ewe-…`. The deep
 rename landed 2026-08-19: the user unit is `ewe.service`, state lives in
@@ -600,7 +600,7 @@ writes the same generated files as the in-shell panel (see
 External control (keybinds, scripts) uses **`qs ipc call <target> <fn>`** against an
 `IpcHandler { target: "<name>" }` in a component — core targets: `bar picker quicksettings
 lock osd overview settings applauncher store updates plugins widgets sync cloud google
-display power saver welcome toast game filepicker appchooser` (plus each plugin's own, `ewe.clipboard ewe.screenshot
+agenda display power saver welcome toast game filepicker appchooser` (plus each plugin's own, `ewe.clipboard ewe.screenshot
 ewe.passwords ewe.safe ewe.companion ewe.slack`…; the legacy targets `cast launcher places player mail` are the first-party
 plugins' `ipcAliases` now — present only while that plugin is installed). Most expose
 `toggle`/`show`/`hide`. Gotcha: `qs ipc call <t> show` collides with the `qs ipc
@@ -817,6 +817,16 @@ for it, listed in `fontconfig/fonts.conf` and rejected there for everybody else.
   alone. Super+B falls back to `ewe-web`; its four-finger swipe sends
   Ctrl+Alt+→/← (`hl.dsp.send_shortcut`);
   RemoteState's "Browse from" runs `ewe-web --ewe-remote-workspace <id>`.
+
+- **The calendar is Calendar's (0.63, decision 114)** — `prj786/ewe-calendar`,
+  package, binary and window class `ewe-calendar`, a dependency of `ewe`.
+  `Agenda.qml` asks `ewe-calendar --agenda --days 14` (15 min, a wake,
+  `qs ipc call agenda refresh` after a change in the app) and then nothing
+  else in the shell reads a calendar: `Cloud`'s and `Google`'s fetches run
+  only at `Agenda.app === 0` (no app). Reminders stay in `Agenda.qml`,
+  remembered by id AND by what the event says, so a change of source never
+  reminds twice; bodies go out unescaped (the server draws plain text).
+  Test: `tests/ewe-agenda-test.sh`.
 
 - **Folders, media and documents are ewe's own apps (0.44, decision 56)** —
   Files (`ewe-files-app`), Player (`ewe-player`), Viewer (`ewe-viewer`),
