@@ -61,6 +61,8 @@ depends=('pipewire-jack'            # claims 'jack' before ffmpeg/mpv/portaudio 
                                     # package's icon-theme provider. It took over from
                                     # reversal-icon-theme, which only had 12 fixed folder colours
          'mocu-cursor-theme'
+         'ewe-cursor-theme'         # ewe's own pointers (0.62): Delta Sight and Facet Spine, chosen in
+                                    # Settings; Mocu stays the default. Served from [ewe]
          'python')   # ewe-conf; + the lists, appended in package()
 # The IPsec backend moved from strongswan to libreswan (packages/aur.list —
 # strongSwan 6.1 has no IKEv1, L2TP/IPsec needs it). The two conflict, and

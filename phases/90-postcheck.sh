@@ -36,6 +36,7 @@ phase_postcheck() {
     _check "theming: Papirus icons installed"      test -d /usr/share/icons/Papirus-Dark
     _check "theming: icons in the scheme's colours" sh -c 'd="$(sed -n "s/^gtk-icon-theme-name=//p" "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini")"; case "$d" in Ewe-*) test -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/$d/index.theme" ;; *) false ;; esac'
     _check "theming: Mocu cursor installed"        test -d /usr/share/icons/Mocu-White-Right
+    _check "theming: ewe's cursors installed"      test -e /usr/share/icons/Ewe-White/cursors/left_ptr
     _check "session target active"                systemctl --user is-active hyprland-session.target
     _check "portal: xdg-desktop-portal active"    systemctl --user is-active xdg-desktop-portal.service
     _check "portal: hyprland backend active"      systemctl --user is-active xdg-desktop-portal-hyprland.service

@@ -30,6 +30,7 @@ m.write(d + "left_ptr", [i for s in (24, 48, 96) for i in square(s)])
 m.write(d + "pointer", [i for s in (24, 48, 96) for i in square(s)])
 m.write(d + "zoom-in", [i for s in (24, 48, 96) for i in square(s)])
 m.write(d + "wait", [i for s in (24, 48, 96) for i in square(s, 40, 25)])
+m.write(d + "progress", [i for s in (24, 48, 96) for i in square(s, 24, 30)])   # as ewe's own themes turn
 PY
 ln -s left_ptr "$SB/base/Test-Pointer/cursors/default"
 
@@ -48,6 +49,7 @@ check "press: the hot spot stays inside the picture" "py 'assert all(p[3] < p[1]
 check "premultiplied: no channel above its alpha" "py 'assert all(max(v & 255, v >> 8 & 255, v >> 16 & 255) <= v >> 24 for p in frames(\"$PRESS\", \"left_ptr\", 48) for v in p[6])'"
 check "a shape nobody clicks with is small at once (one frame)" "py 'assert len(frames(\"$PRESS\", \"zoom-in\", 24)) == 1'"
 check "a spinner turns at rest at its own speed, with a quarter of the frames, and holds still under a click" "py 'r = frames(\"$REST\", \"wait\", 24); assert len(r) == 10 and sum(p[5] for p in r) == 1000; assert len(frames(\"$PRESS\", \"wait\", 24)) == 1'"
+check "a spinner of 24 frames keeps 12, never so few that it jumps" "py 'r = frames(\"$REST\", \"progress\", 24); assert len(r) == 12 and sum(p[5] for p in r) == 720, len(r)'"
 check "a name Hyprland maps to the same picture itself is left out" "[ ! -e '$SB/data/icons/$REST/cursors/default' ] && [ -e '$SB/data/icons/$REST/cursors/left_ptr' ]"
 check "the sizes the display scales can ask for: 24, 48 and the nearest to 72" "py 'assert sorted({p[0] for p in m.read(m.ICONS + \"/$REST/cursors/left_ptr\")}) == [24, 48]'"
 r="$(bin/ewe-cursor build --theme Test-Pointer --size 24)"
