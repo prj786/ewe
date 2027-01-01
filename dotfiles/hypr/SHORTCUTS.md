@@ -21,7 +21,7 @@ while that plugin is on. Your own launch keys live in ewe.conf
 | `Super` + `Return` / `Ctrl` + `Alt` + `T` | Terminal | `kitty` |
 | `Super` + `E` | Files | `ewe-files-app` |
 | `Super` + `B` | Web browser: brings the open one forward (out of a minimized stash too), else starts the default browser (Settings → Default apps), else Web | default browser |
-| `Super` + `C` | Calendar: GNOME Calendar when installed, else this month as a notification | `calendar.sh` |
+| `Super` + `C` | Calendar (else GNOME Calendar, else this month as a notification) | `calendar.sh` |
 | `Super` + `,` | **Settings** | `ewe-settings` |
 | `Super` + `N` | Quick settings | Quickshell |
 | `Super` + `Shift` + `W` | Arrange desktop widgets (drag, pin, lock, hide; Esc ends it) | Quickshell |

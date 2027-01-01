@@ -106,7 +106,8 @@ QtObject {
                 restoreSummary: cl.restoreSummary, restoreApps: cl.restoreApps, pendingRestore: cl.pendingRestore,
                 restorePlugins: cl.restorePlugins, restoredPlugins: cl.restoredPlugins,
                 filesMounted: cl.filesMounted, filesPath: cl.filesPath, loginName: cl.loginName,
-                calState: cl.calState, eventCount: cl.events.length
+                calState: Agenda.app === 1 ? Agenda.state : cl.calState,
+                eventCount: Agenda.app === 1 ? Agenda.events.length : cl.events.length
             })
         }
     }
@@ -685,7 +686,8 @@ QtObject {
     property double lastFetch: 0
     property bool _calBusy: false
     function fetchCalendar(force) {
-        if (!cl.signedIn || cl._calBusy) return
+        // Calendar, when installed, is the one that reads calendars (Agenda.qml)
+        if (!cl.signedIn || cl._calBusy || Agenda.app !== 0) return
         cl._calBusy = true
         _calProc.command = force ? ["python3", cl.eweCaldav, "events", "--days", "14", "--no-cache"]
                                  : ["python3", cl.eweCaldav, "events", "--days", "14"]
@@ -706,11 +708,11 @@ QtObject {
         }
     }
     property Timer _calPoll: Timer {
-        interval: 15 * 60 * 1000; running: cl.signedIn; repeat: true
+        interval: 15 * 60 * 1000; running: cl.signedIn && Agenda.app === 0; repeat: true
         onTriggered: cl.fetchCalendar(true)
     }
     property Timer _calRetry: Timer {
-        interval: 60 * 1000; running: cl.signedIn && cl.calState === "offline"; repeat: true
+        interval: 60 * 1000; running: cl.signedIn && Agenda.app === 0 && cl.calState === "offline"; repeat: true
         onTriggered: cl.fetchCalendar(true)
     }
     property Connections _qsHook: Connections {

@@ -74,6 +74,7 @@ APPS = {"ewe-settings": "preferences-system", "io.github.prj786.ewe-sync": "free
         "komble": "system-software-install", "ewe-files-app": "system-file-manager",
         "ewe-player": "multimedia-video-player", "ewe-viewer": "document-viewer", "ewe-web": "web-browser",
         "ewe-safe": "password-manager", "io.github.prj786.ewe-mail": "internet-mail",
+        "io.github.prj786.ewe-calendar": "office-calendar",
         "io.github.prj786.ewe-mobile": "devices/smartphone", "ewe.overview": "multitasking-view"}
 # a dock button that opens an app wears the app's icon
 ALIAS = {"ewe.phone": "io.github.prj786.ewe-mobile", "ewe.store": "komble", "ewe.media": "multimedia-audio-player"}

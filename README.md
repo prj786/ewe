@@ -105,6 +105,9 @@ Then reboot, pick **Ewe** at the greeter, and you're in —
   split view by dragging a tab onto the page, and Safe filling, suggesting
   and saving passwords ([prj786/ewe-web](https://github.com/prj786/ewe-web)).
 - **Komble + Settings** — first-party software manager and settings app.
+- **Calendar** — your Nextcloud, Google and local calendars in one window, and
+  the one source of the bar's, Quick settings' and the reminders' calendar
+  ([prj786/ewe-calendar](https://github.com/prj786/ewe-calendar)).
 - **Top bar and dock, or one bar** — the bar on top and the dock below, or,
   in Settings → Layout → Top bar, **Merged**: one full-width bar at the
   bottom like a Windows taskbar — the dock's apps, workspaces and windows on

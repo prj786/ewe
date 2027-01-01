@@ -8,7 +8,8 @@ future apps stop doing their own OAuth and ask this broker instead.
 Subcommands (every one prints a single JSON object and exits 0 — callers
 never hang on it; `token` prints the bare token unless --json):
   status   -> {configured, client, keyring, signed_in, scopes, mail, profile}
-              (mail: none | read | full — gmail.modify / mail.google.com = full)
+              (mail: none | read | full — gmail.modify / mail.google.com = full;
+              calendar: none | read | full — calendar.events / calendar = full)
   login    -> browser consent -> refresh token into the keyring
   token    -> a valid access token (runtime-cached; refreshes under flock)
   refresh  -> like token, but always JSON and never the runtime cache's copy
@@ -74,12 +75,20 @@ USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 # and test-listed accounts can grant; the shell already degrades cleanly
 # when the token lacks it (mailState "scope").
 # Personal clients (ewe, legacy, env) ask for gmail.modify instead (read,
-# label, archive, trash, send — no permanent delete): Mail needs it.
+# label, archive, trash, send — no permanent delete): Mail needs it. They also
+# ask for calendar.events, so Calendar can add and change events;
+# calendar.readonly stays, it is what lists the calendars.
 BASE_SCOPES = ("openid email profile "
                "https://www.googleapis.com/auth/calendar.readonly "
                "https://www.googleapis.com/auth/drive.appdata")
 MAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 MAIL_SCOPE_FULL = "https://www.googleapis.com/auth/gmail.modify"
+CALENDAR_SCOPE_FULL = "https://www.googleapis.com/auth/calendar.events"
+# scopes that let Calendar write (status: calendar = "full"), and the ones that
+# only let it look ("read")
+CALENDAR_FULL_SCOPES = (CALENDAR_SCOPE_FULL, "https://www.googleapis.com/auth/calendar")
+CALENDAR_READ_SCOPES = ("https://www.googleapis.com/auth/calendar.readonly",
+                        "https://www.googleapis.com/auth/calendar.events.readonly")
 # scopes that let Mail send and organise (status: mail = "full")
 MAIL_FULL_SCOPES = (MAIL_SCOPE_FULL, "https://mail.google.com/")
 # full Drive is ALSO restricted-tier: needed only for the ~/Google Drive
@@ -423,6 +432,19 @@ def mail_level(signed_in, scopes):
     return "none"
 
 
+def calendar_level(signed_in, scopes):
+    """none | read | full — what Google Calendar access the token has."""
+    if not signed_in:
+        return "none"
+    if scopes is None:
+        return "read"
+    if any(x in CALENDAR_FULL_SCOPES for x in scopes):
+        return "full"
+    if any(x in CALENDAR_READ_SCOPES for x in scopes):
+        return "read"
+    return "none"
+
+
 def record_scopes(scope_value):
     """Refresh `scopes` in auth.json from a token response's `scope` string."""
     if not isinstance(scope_value, str) or not scope_value.strip():
@@ -450,6 +472,7 @@ def cmd_status():
          "signed_in": signed_in,
          "scopes": scopes or [],
          "mail": mail_level(signed_in, scopes),
+         "calendar": calendar_level(signed_in, scopes),
          "profile": read_json(PROFILE_CACHE)})
 
 
@@ -526,8 +549,12 @@ def cmd_login(argv=()):
     # consent screen); the shipped project client keeps mail opt-in
     with_mail = "--with-mail" in argv or (which in ("ewe", "legacy", "env")
                                           and "--base-only" not in argv)
-    mail_scope = MAIL_SCOPE_FULL if which in ("ewe", "legacy", "env") else MAIL_SCOPE
+    personal = which in ("ewe", "legacy", "env")
+    mail_scope = MAIL_SCOPE_FULL if personal else MAIL_SCOPE
     scopes = BASE_SCOPES + (" " + mail_scope if with_mail else "")
+    # writing events is a personal client's, like writing mail
+    if personal and "--base-only" not in argv:
+        scopes += " " + CALENDAR_SCOPE_FULL
     if "--with-drive" in argv or drive_set_up():
         scopes += " " + DRIVE_SCOPE
     # Keyring check WITHOUT a prompt (busctl, never secret-tool): the old

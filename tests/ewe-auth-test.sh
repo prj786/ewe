@@ -89,8 +89,50 @@ echo "openid email" > "$SB/scope"
 rm -f "$SB/run/ewe-auth-token.json"; ./bin/ewe-auth refresh >/dev/null
 [ "$(st 'd["mail"]')" = "none" ] && echo "ok  no mail scope granted → mail none" || fail "no mail scope"
 grep -q refresh "$SB/cfg/ewe/auth.json" && fail "auth.json must hold no token"
+# calendar: none | read | full, as mail
+[ "$(st 'd["calendar"]')" = "none" ] && echo "ok  no calendar scope granted → calendar none" || fail "no calendar scope"
+cal() {
+    echo "openid email $1" > "$SB/scope"
+    rm -f "$SB/run/ewe-auth-token.json"; ./bin/ewe-auth refresh >/dev/null
+    [ "$(st 'd["calendar"]')" = "$2" ] && echo "ok  $3 → calendar $2" || fail "$3 ($(st 'd["calendar"]'))"
+}
+G=https://www.googleapis.com/auth
+cal "$G/calendar.readonly" read calendar.readonly
+cal "$G/calendar.readonly $G/calendar.events" full calendar.events
+cal "$G/calendar" full "the whole calendar scope"
+cal "$G/calendar.events.readonly" read calendar.events.readonly
+# an auth.json from before scopes were recorded: every sign-in asked for read
+printf '{"client_id":"ewe-id","email":"t@t"}' > "$SB/cfg/ewe/auth.json"
+[ "$(st 'd["calendar"]')" = "read" ] && echo "ok  scopes unknown → calendar read" || fail "calendar unknown scopes"
 rm -f "$SB/scope"
-# the scopes a login asks for per client kind (no browser: read the source)
+# the scopes a login asks for per client kind: the real login, with no browser,
+# and the consent URL it prints (killed before anyone answers it)
+asked() {   # asked <login args…> → the scope list of the consent URL
+    : > "$SB/consent"
+    EWE_AUTH_NO_BROWSER=1 ./bin/ewe-auth login "$@" >/dev/null 2> "$SB/consent" &
+    local pid=$!
+    for _ in $(seq 100); do grep -q '^consent-url: ' "$SB/consent" && break; sleep 0.1; done
+    kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null || true
+    python3 -c 'import sys,urllib.parse as u
+url=open(sys.argv[1]).read().split("consent-url: ")[1].split()[0]
+print(" ".join(s.rsplit("/",1)[-1] for s in dict(u.parse_qsl(u.urlsplit(url).query))["scope"].split()))' "$SB/consent"
+}
+s=" $(asked) "
+[[ $s == *" calendar.readonly "* && $s == *" calendar.events "* && $s == *" gmail.modify "* ]] \
+    && echo "ok  a personal client asks for calendar.events beside calendar.readonly" || fail "personal scopes ($s)"
+s=" $(asked --base-only) "
+[[ $s == *" calendar.readonly "* && $s != *" calendar.events "* ]] \
+    && echo "ok  --base-only asks for neither write scope" || fail "base-only scopes ($s)"
+mv "$SB/cfg/ewe/oauth-client.json" "$SB/personal.json"; mv "$SB/cfg/quickshell/google-oauth.json" "$SB/legacy.json"
+if [ -r /usr/share/ewe/system/oauth-client.json ]; then
+    s=" $(asked) "
+    [[ $s == *" calendar.readonly "* && $s != *" calendar.events "* ]] \
+        && echo "ok  the shipped client keeps read-only" || fail "shipped scopes ($s)"
+else
+    echo "skip  no shipped client on this machine"
+fi
+mv "$SB/personal.json" "$SB/cfg/ewe/oauth-client.json"; mv "$SB/legacy.json" "$SB/cfg/quickshell/google-oauth.json"
+# and the names those scopes are kept under
 grep -q '^MAIL_SCOPE_FULL = ".*gmail.modify"' bin/ewe-auth && grep -q '^MAIL_SCOPE = ".*gmail.readonly"' bin/ewe-auth \
     && echo "ok  personal clients ask gmail.modify, the shipped client keeps readonly" || fail scope-constants
 

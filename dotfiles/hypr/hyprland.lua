@@ -505,7 +505,7 @@ local function browser_forward_or_launch()
     hl.dispatch(hl.dsp.focus({ window = addr }))
 end
 hl.bind(mainMod .. " + B",      browser_forward_or_launch)
-hl.bind(mainMod .. " + C",      ws.launch(scripts .. "/calendar.sh"))
+hl.bind(mainMod .. " + C",      ws.launch(scripts .. "/calendar.sh", "ewe-calendar"))
 hl.bind(mainMod .. " + N",      hl.dsp.global("ewe:quicksettings"))  -- Quick Settings
 hl.bind(mainMod .. " + comma",  hl.dsp.global("ewe:settings"))       -- Super+, Settings
 -- Super+P (fill a login) is the ewe.passwords plugin's keybind since 0.21;

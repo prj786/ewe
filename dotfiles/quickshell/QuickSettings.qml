@@ -132,9 +132,11 @@ Scope {
     readonly property int firstW: (new Date(calYear, calMonth, 1).getDay() - firstDow + 7) % 7
     readonly property int daysIn: new Date(calYear, calMonth + 1, 0).getDate()
     readonly property var monthNames: ["January","February","March","April","May","June","July","August","September","October","November","December"]
-    // calendar events — Agenda picks the source: the Nextcloud account
-    // (CalDAV), the optional Google client, or the GOA/EDS pipeline;
-    // empty → no dots, no agenda, a gentle hint.
+    // calendar events — Agenda picks the source: Calendar when it is installed,
+    // else the Nextcloud account (CalDAV), the optional Google client, or the
+    // GOA/EDS pipeline; empty → no dots, no agenda, a gentle hint. With
+    // Calendar, a day and an event open in it.
+    readonly property bool hasCalendarApp: Agenda.app === 1
     readonly property var calEvents: Agenda.events
     // all-day events carry a bare YYYY-MM-DD — parse as LOCAL midnight, not UTC
     function evDate(e) {
@@ -1906,6 +1908,16 @@ Scope {
                                 QsPageHead {
                                     title: "Calendar"
                                     note: root.monthNames[root.calMonth] + " " + root.calYear
+                                    QsIconButton {
+                                        visible: root.hasCalendarApp
+                                        ic: Theme.icPlus; tip: "New event"
+                                        onGo: Agenda.openApp(["--new"])
+                                    }
+                                    QsIconButton {
+                                        visible: root.hasCalendarApp
+                                        ic: Theme.icExternal; tip: "Open Calendar"
+                                        onGo: Agenda.openApp([])
+                                    }
                                 }
                                 Grid {
                                     id: calGrid
@@ -1935,6 +1947,22 @@ Scope {
                                             // the sixth week only when the month reaches it
                                             visible: index < 35 || root.firstW + root.daysIn > 35
                                             width: calGrid.cellW; height: Theme.controlMd + Theme.spaceXxs
+                                            // a day opens in Calendar
+                                            Rectangle {
+                                                anchors.centerIn: parent
+                                                width: Theme.controlMd; height: Theme.controlMd
+                                                radius: Theme.radiusSecondary
+                                                visible: dayMa.containsMouse && !calDay.isToday
+                                                color: Theme.surfaceHover
+                                            }
+                                            MouseArea {
+                                                id: dayMa
+                                                anchors.fill: parent
+                                                enabled: root.hasCalendarApp && calDay.valid
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: Agenda.openApp(["--date", Qt.formatDate(new Date(root.calYear, root.calMonth, calDay.dayNum), "yyyy-MM-dd")])
+                                            }
                                             Rectangle {
                                                 anchors.centerIn: parent
                                                 width: Theme.controlMd; height: Theme.controlMd
@@ -2006,7 +2034,16 @@ Scope {
                                                 width: agDay.width
                                                 height: Math.max(Theme.controlXl, evText.implicitHeight + 2 * Theme.spaceXs)
                                                 radius: Theme.radiusSecondary
-                                                color: evRow.now ? Theme.accentSubtle : "transparent"
+                                                color: evRow.now ? Theme.accentSubtle : evMa.containsMouse ? Theme.surfaceHover : "transparent"
+                                                // an event opens in Calendar
+                                                MouseArea {
+                                                    id: evMa
+                                                    anchors.fill: parent
+                                                    enabled: root.hasCalendarApp
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: Agenda.openApp(["--open", evRow.modelData.id])
+                                                }
                                                 TextMono {
                                                     id: evTime
                                                     anchors.left: parent.left; anchors.leftMargin: Theme.spaceS

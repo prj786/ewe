@@ -356,7 +356,8 @@ QtObject {
     readonly property string eventsCachePath: Quickshell.env("HOME") + "/.config/quickshell/google-events.json"
 
     function fetchCalendar() {
-        if (!goo.signedIn || goo._calPending > 0) return
+        // Calendar, when installed, is the one that reads calendars (Agenda.qml)
+        if (!goo.signedIn || goo._calPending > 0 || Agenda.app !== 0) return
         var now = new Date()
         var t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate())
         var timeMin = encodeURIComponent(t0.toISOString())
@@ -434,12 +435,12 @@ QtObject {
     }
     // poll every 15 min while signed in; QS opening refreshes when >5 min stale
     property Timer _calPoll: Timer {
-        interval: 15 * 60 * 1000; running: goo.signedIn; repeat: true
+        interval: 15 * 60 * 1000; running: goo.signedIn && Agenda.app === 0; repeat: true
         onTriggered: goo.fetchCalendar()
     }
     // a failed fetch retries every minute (boot-time Wi-Fi race, flaky network)
     property Timer _calRetry: Timer {
-        interval: 60 * 1000; running: goo.signedIn && goo.calState === "offline"; repeat: true
+        interval: 60 * 1000; running: goo.signedIn && Agenda.app === 0 && goo.calState === "offline"; repeat: true
         onTriggered: goo.fetchCalendar()
     }
     property Connections _qsHook: Connections {
