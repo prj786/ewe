@@ -120,7 +120,9 @@ through the shared `FileDropTarget` component (portal chooser + drop zone).
   name/email/avatar-URL. Access tokens live in shell memory, single-flight
   refreshed with queued waiters; `api()` injects the Bearer header and
   retries exactly once on 401. Sign-out revokes at Google and clears
-  everything. Scopes: `openid email profile calendar.readonly drive.appdata`.
+  everything. Scopes: `openid email profile calendar.readonly drive.appdata`;
+  a personal client adds `gmail.modify` and `calendar.events`
+  (`ewe-auth status`: `mail` and `calendar` are `none | read | full`).
 - **Settings sync**: `scripts/settings-bundle.py collect|apply` serializes /
   re-applies the files in the table above plus the avatar (`~/.face`,
   base64 in the bundle; apply also refreshes the AccountsService icon so the
@@ -137,7 +139,12 @@ through the shared `FileDropTarget` component (portal chooser + drop zone).
   "Packages from backup…" card diffs the bundle against `pacman -Qq` and
   installs the checked selection visibly in a kitty terminal
   (`sudo pacman -S --needed`, AUR via `paru`).
-- **Calendar**: 14-day window over every selected calendar
+- **Calendar**: with Calendar (`ewe-calendar`) installed, `Agenda.qml` asks
+  `ewe-calendar --agenda --days 14` instead and neither this nor the Nextcloud
+  fetch runs. IPC target `agenda`: `refresh` (the app calls it after a change)
+  and `status` (one JSON line: `source`, `connected`, `offline`, `count`,
+  `fetched_at`). Test: `tests/ewe-agenda-test.sh` (needs `qs` and `cage`).
+  Without the app: 14-day window over every selected calendar
   (`calendarList` → `events.list`, `singleEvents`, per-calendar colours),
   polled every 15 min + on sign-in + when Quick Settings opens stale;
   cached to `google-events.json` so offline shows the last sync. Boot-race

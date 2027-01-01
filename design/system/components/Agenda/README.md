@@ -13,7 +13,8 @@ The agenda shows the month and upcoming events inside Quick settings, and remind
 - No account: Empty state, "No calendar connected" / "Sign in to Nextcloud or Google to see events here." with "Open Settings".
 
 ## Behavior
-- Sources in order: Nextcloud, Google, then local calendars.
+- With Calendar installed it is the one source, and the page head has "New event" and "Open Calendar"; an event or a day opens in Calendar. Without it: Nextcloud, Google, then local calendars.
+- A click on a reminder opens its event in Calendar.
 - Reminders arrive as Notifications from "Calendar", once per event.
 - While an event starts within the hour or is running, the bar shows a `calendar` indicator.
 
@@ -21,7 +22,7 @@ The agenda shows the month and upcoming events inside Quick settings, and remind
 - Events are a list; each says its time, title and place.
 
 ## Where it lives
-`dotfiles/quickshell/Agenda.qml` (data) and the calendar section of `QuickSettings.qml`.
+`dotfiles/quickshell/Agenda.qml` (data; Calendar, `ewe-calendar`, when installed) and the calendar section of `QuickSettings.qml`.
 
 ## What a build provides
 `events` · `state` (online, offline, signed out) · `onOpenEvent` · `onSignIn`.

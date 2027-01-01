@@ -100,6 +100,8 @@ phase_userconfig() {
         # Mail (0.51) writes the mail a mailto: link starts — unless you chose
         # another mail app (Settings → Default apps → Mail)
         _mime io.github.prj786.ewe-mail.desktop x-scheme-handler/mailto
+        # Calendar opens invitations and .ics files, on the same terms
+        _mime io.github.prj786.ewe-calendar.desktop text/calendar
         local apps_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/ewe/default-apps-0.44.done"
         if [ ! -e "$apps_stamp" ] && [ -r /usr/share/applications/ewe-files-app.desktop ]; then
             _mime_take nemo.desktop ewe-files-app.desktop inode/directory

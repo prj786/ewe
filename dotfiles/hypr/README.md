@@ -36,7 +36,7 @@ Hyprland straight from the official repos (installed by phase 20).
 │   ├── power.sh          # Quick Settings power actions (lock/logout/suspend/reboot/poweroff)
 │   ├── screenshot.sh     # grim/slurp → ~/Pictures/Screenshots + clipboard
 │   ├── wallpaper.sh      # per-monitor wallpaper (swww/hyprpaper/swaybg)
-│   ├── calendar.sh       # Super+C calendar popup
+│   ├── calendar.sh       # Super+C: Calendar
 │   ├── idle-suspend.sh   # battery-only idle suspend helper
 │   ├── lid.sh            # reports the lid switch (policy lives in Lid.qml)
 │   ├── open-url.sh       # $BROWSER: links open in the chosen default browser (via GIO)

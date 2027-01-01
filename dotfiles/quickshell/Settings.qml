@@ -33,7 +33,7 @@ Scope {
         { key: "system",    ic: 0xE0A9, label: "System",        desc: "Sound, desktop portals and the state of this computer." },
         { key: "displays",  ic: 0xE11D, label: "Displays",      desc: "Arrange your displays and choose how they look." },
         { key: "network",   ic: 0xE1AE, label: "Network",       desc: "Wired, Wi-Fi, VPN and SSH connections." },
-        { key: "defaults",  ic: 0xE426, label: "Default apps",  desc: "The apps that open links, mail, text, pictures, video and folders." },
+        { key: "defaults",  ic: 0xE426, label: "Default apps",  desc: "The apps that open links, mail, calendars, text, pictures, video and folders." },
         { key: "input",     ic: 0xE284, label: "Keyboard and mouse", desc: "Layouts, typing, the pointer and the touchpad." },
         { key: "shortcuts", ic: 0xE09A, label: "Shortcuts",     desc: "Every keyboard shortcut on this desktop." },
         { key: "layout",    ic: 0xE1C1, label: "Layout",        desc: "Space between windows, their border and their corners." },
@@ -568,6 +568,7 @@ Scope {
     readonly property var appCats: [
         { key: "Browser",      ic: 0xE0E8, mime: "x-scheme-handler/https", mimes: ["x-scheme-handler/https", "x-scheme-handler/http", "text/html"] },
         { key: "Mail",         ic: 0xE10F, mime: "x-scheme-handler/mailto", mimes: ["x-scheme-handler/mailto"] },
+        { key: "Calendar",     ic: 0xE063, mime: "text/calendar", mimes: ["text/calendar"] },
         { key: "Text Editor",  ic: 0xE0CC, mime: "text/plain", mimes: ["text/plain"] },
         { key: "Image Viewer", ic: 0xE0F6, mime: "image/png", mimes: ["image/png", "image/jpeg", "image/gif", "image/webp"] },
         { key: "Video Player", ic: 0xE0D0, mime: "video/mp4", mimes: ["video/mp4", "video/x-matroska", "video/webm"] },
@@ -684,7 +685,8 @@ Scope {
             'echo "Text Editor=$(xdg-mime query default text/plain 2>/dev/null)";' +
             'echo "Image Viewer=$(xdg-mime query default image/png 2>/dev/null)";' +
             'echo "Video Player=$(xdg-mime query default video/mp4 2>/dev/null)";' +
-            'echo "File Manager=$(xdg-mime query default inode/directory 2>/dev/null)"' ]
+            'echo "File Manager=$(xdg-mime query default inode/directory 2>/dev/null)";' +
+            'echo "Calendar=$(xdg-mime query default text/calendar 2>/dev/null)"' ]
         stdout: StdioCollector { onStreamFinished: { var d = {}, ls = this.text.split("\n"); for (var i = 0; i < ls.length; i++) { var k = ls[i].indexOf("="); if (k > 0) d[ls[i].slice(0, k)] = ls[i].slice(k + 1) } root.defaults = d } }
     }
     Timer { id: defRefresh; interval: 400; onTriggered: { defProc.running = true; choicesProc.running = true } }
@@ -692,7 +694,7 @@ Scope {
     Process {
         id: choicesProc
         command: ["sh", "-c",
-            'for pair in "Browser:x-scheme-handler/https" "Mail:x-scheme-handler/mailto" "Text Editor:text/plain" "Image Viewer:image/png" "Video Player:video/mp4" "File Manager:inode/directory"; do ' +
+            'for pair in "Browser:x-scheme-handler/https" "Mail:x-scheme-handler/mailto" "Text Editor:text/plain" "Image Viewer:image/png" "Video Player:video/mp4" "File Manager:inode/directory" "Calendar:text/calendar"; do ' +
             '  cat="${pair%%:*}"; mime="${pair#*:}"; ' +
             '  ids=$(gio mime "$mime" 2>/dev/null | awk "/Recommended applications:/{f=1;next} /^[^\\t]/{f=0} f{gsub(/^\\t/,\\\"\\\");print}"); ' +
             '  [ -z "$ids" ] && ids=$(gio mime "$mime" 2>/dev/null | awk "/Registered applications:/{f=1;next} /Recommended applications:/{f=0} /^[^\\t]/{f=0} f{gsub(/^\\t/,\\\"\\\");print}"); ' +

@@ -56,7 +56,7 @@ phase_packages() {
         off=("${keep[@]}")
     fi
 
-    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 8 first-party apps (Komble, Settings, Sync, Cast, Web, ewe Apps, Mail, eep) + ewe's cursors + 1 source theme (Mocu)"
+    info "${#off[@]} official packages + ${#aur[@]} AUR packages + 9 first-party apps (Komble, Settings, Sync, Cast, Web, ewe Apps, Mail, Calendar, eep) + ewe's cursors + 1 source theme (Mocu)"
     [ "${DEV:-0}" = "1" ] && info "+ ${#dev[@]} optional dev packages (--dev)"
     [ "${GAMING:-0}" = "1" ] && info "+ ${#game[@]} optional gaming packages (--gaming)"
     if [ "${DRY_RUN:-0}" = "1" ]; then
@@ -65,7 +65,7 @@ phase_packages() {
         [ "${DEV:-0}" = "1" ] && printf '%s   dev:%s    %s\n' "$C_DIM" "$C_0" "${dev[*]}"
         [ "${GAMING:-0}" = "1" ] && printf '%s   gaming:%s %s\n' "$C_DIM" "$C_0" "${game[*]}"
         printf '%s   source:%s mocu-xcursor → /usr/share/icons\n' "$C_DIM" "$C_0"
-        printf '%s   releases:%s komble-arch (the software manager), ewe-settings (Settings), ewe-sync (Sync, the account app), ewe-cast (Cast, the casting daemon), ewe-mail (Mail), eep (apps, one card each), ewe-cursor-theme (the ewe cursors) — prebuilt GitHub release, source-build fallback\n' "$C_DIM" "$C_0"
+        printf '%s   releases:%s komble-arch (the software manager), ewe-settings (Settings), ewe-sync (Sync, the account app), ewe-cast (Cast, the casting daemon), ewe-mail (Mail), ewe-calendar (Calendar), eep (apps, one card each), ewe-cursor-theme (the ewe cursors) — prebuilt GitHub release, source-build fallback\n' "$C_DIM" "$C_0"
         printf '%s   patched:%s %s — official packages rebuilt with not-yet-released upstream fixes (packages/patched/*, self-retiring)\n' "$C_DIM" "$C_0" "$(ls "$DOTREPO/packages/patched" 2>/dev/null | tr '\n' ' ')"
         return 0
     fi
@@ -168,6 +168,10 @@ phase_packages() {
     # handler, the Mail plugin's one source. Tauri like the apps above; a
     # dependency of the ewe PACKAGE; this covers get.sh.
     install_release_pkg ewe-mail prj786/ewe-mail https://github.com/prj786/ewe-mail.git
+    # Calendar — your days: Nextcloud, Google and calendars on this computer,
+    # and the shell's one calendar source. A dependency of the ewe PACKAGE;
+    # this covers get.sh.
+    install_release_pkg ewe-calendar prj786/ewe-calendar https://github.com/prj786/ewe-calendar.git
     # eep — the app manager (RFC-010, 0.49): apps live in /Applications
     # (eep 0.5, ewe 0.53) — a folder per app eep installed, a card for every
     # app already on the machine. ewe needs 0.5 or newer: the ewe PACKAGE

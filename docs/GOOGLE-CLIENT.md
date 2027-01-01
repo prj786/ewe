@@ -18,6 +18,7 @@ Google tiers scopes, and the tiers decide what an unverified client may do:
 | openid/email/profile | basic | fine |
 | drive.appdata | non-sensitive | fine |
 | calendar.readonly | sensitive | works, shows the "unverified" warning |
+| calendar.events | sensitive | works, shows the "unverified" warning (personal clients only) |
 | gmail.readonly | **restricted** | **blocked** except listed test users; full verification = CASA security audit |
 
 So the shipped client signs everyone in with **base scopes** (identity,
@@ -31,7 +32,10 @@ maximum Google allows.
 
 Personal clients (`~/.config/ewe/oauth-client.json`) still override the
 shipped one and get the full scope set by default — the owner's setup keeps
-working unchanged.
+working unchanged. That set includes `calendar.events`, which Calendar needs to
+add and change Google events (`calendar.readonly` stays: it lists the
+calendars). A sign-in from before it keeps reading only (`ewe-auth status`:
+`calendar: read`) until Google is reconnected.
 
 ## Minting the project client (owner, once)
 

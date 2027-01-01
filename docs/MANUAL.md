@@ -129,6 +129,27 @@ to one of the old apps moves to the new one once (marker
 GTK apps are still themed through adw-gtk3; the dconf defaults
 (`system/dconf/ewe.d/`) remain for anyone who keeps Nemo installed.
 
+## Calendar
+
+**Calendar** (repo `prj786/ewe-calendar`, package, binary and app id
+`ewe-calendar`) is your days: your Nextcloud calendars, your Google calendars
+and calendars that live on this computer, in one window. It is a dependency of
+`ewe`, opens `.ics` files and invitations (`text/calendar`, seeded once;
+Settings → Default apps → Calendar changes it) and **Super+C** opens it.
+
+While it is installed it is the **one source of the desktop's calendar**: the
+shell asks `ewe-calendar --agenda` every 15 minutes, after a wake and when
+Calendar changes something, and reads no calendar server itself. Quick
+settings' Calendar page opens an event or a day in it, and has **New event**
+and **Open Calendar** in its head; clicking a reminder opens that event.
+Without the app the page reads Nextcloud and Google as before. Scripts:
+`qs ipc call agenda refresh` and `qs ipc call agenda status` (one JSON line:
+`source`, `connected`, `offline`, `count`, `fetched_at`).
+
+Accounts are **Sync's**. Adding and changing Google events needs the
+`calendar.events` permission: a Google account connected before Calendar
+shows events only until you reconnect it on **Sync → Google**.
+
 ## Mail (0.51)
 
 **Mail** (repo `prj786/ewe-mail`, package `ewe-mail`, binary
@@ -236,7 +257,7 @@ lights up around it:
 | **the one file** | `ewe.conf` syncs to `ewe/` in the account; every change — Settings, Komble, the terminal — pushes ~20 s later once this machine has made its first backup ([EWE-CONF](EWE-CONF.md)) |
 | **restore** | a machine that signs in and finds a backup is offered it, out loud; your apps line up in Komble → For you |
 | **files** | the account mounted at `~/Nextcloud` (Files → sidebar); full folder sync, your machines and a tray are the account app, Sync (below) |
-| **calendar** | CalDAV — the Control Center's calendar and reminders |
+| **calendar** | CalDAV — Calendar, the Control Center's calendar and reminders |
 | **mail** | any IMAP account (Sync → Mail adds it): the **Mail plugin** (`ewe.mail`, Komble → Plugins) shows the unread badge, the latest mail and new-mail notifications (its *Notifications for new mail* option) |
 
 Signing in asks for the server, your username or email and your password,
@@ -268,8 +289,8 @@ and unlocks it with your login password — but a machine carrying an older
 
 ## Google (optional)
 
-Google is an extra, not the account: Google **Calendar** in the Control
-Center, **Google Drive** as `~/Google Drive`, and **Gmail** in Mail (and
+Google is an extra, not the account: Google **Calendar** in Calendar and the
+Control Center, **Google Drive** as `~/Google Drive`, and **Gmail** in Mail (and
 so in the Mail plugin). ewe ships **no Google client** — to use
 it, create your own OAuth client of type *Desktop app* (Gmail + Drive APIs)
 and save it as `~/.config/ewe/oauth-client.json`
@@ -277,8 +298,9 @@ and save it as `~/.config/ewe/oauth-client.json`
 the file parses and connects the account. A personal client needs no Google verification — the
 consent screen shows a warning you click through once. A personal client asks
 for `gmail.modify` (read, label, archive, send — never a permanent delete) so
-Mail can answer and organise; `ewe-auth status` says `mail: read` until
-you connect again. Settings sync never uses Google.
+Mail can answer and organise, and for `calendar.events` so Calendar can add
+and change events; `ewe-auth status` says `mail: read` and
+`calendar: read` until you connect again. Settings sync never uses Google.
 
 ## VPN
 
